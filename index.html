@@ -83,15 +83,15 @@
   #prompt{position:absolute;bottom:140px;left:50%;transform:translateX(-50%);
     background:rgba(255,247,235,.95);color:#3a2a17;padding:6px 14px;border-radius:12px;
     font-size:14px;font-weight:700;border:2px solid #c99a5f;white-space:nowrap}
-  #joy{position:absolute;bottom:14px;right:14px;width:106px;height:106px;border-radius:50%;
+  #joy{position:absolute;bottom:14px;left:14px;width:106px;height:106px;border-radius:50%;
     background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.35);pointer-events:auto}
   #joyKnob{position:absolute;top:50%;left:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;
     background:rgba(255,247,235,.85);box-shadow:0 2px 8px rgba(0,0,0,.35)}
-  #useBtn{position:absolute;bottom:22px;left:18px;width:88px;height:88px;border-radius:50%;
+  #useBtn{position:absolute;bottom:22px;right:18px;width:88px;height:88px;border-radius:50%;
     border:3px solid rgba(255,255,255,.55);background:#e0863c;color:#fff9ef;font-family:inherit;
     font-size:16px;font-weight:800;pointer-events:auto;box-shadow:0 4px 12px rgba(0,0,0,.35)}
   #useBtn:active{background:#c96f2b}
-  #lookZone{position:absolute;top:0;bottom:0;left:0;right:130px;pointer-events:auto}
+  #lookZone{position:absolute;top:0;bottom:0;right:0;left:130px;pointer-events:auto}
 
   /* فقاعات الطلبات */
   #bubbles,#tags{position:fixed;inset:0;z-index:9;pointer-events:none;overflow:hidden}
@@ -103,7 +103,9 @@
   .bub.late .bar i{background:#d1495b}
 
   .big{font-size:19px;font-weight:800;color:#8a4b1e;text-align:center;margin:0 0 6px}
-  .stat{display:flex;justify-content:space-between;font-size:15px;padding:4px 2px;border-bottom:1px dashed #d9b98d}
+  .stat{display:flex;justify-content:flex-start;gap:8px;font-size:15px;padding:4px 2px;border-bottom:1px dashed #d9b98d}
+  .stat span{color:#6c5a45}
+  .stat b{font-variant-numeric:tabular-nums}
   .stat b{color:#8a4b1e}
   .stat.net{border-bottom:none;font-size:17px}
   .stat.net b{color:#2f7a45}
@@ -118,7 +120,7 @@
     #end .card{max-width:680px;padding:6px 12px}
     #end h1{font-size:17px}
     #end .big{font-size:13px;margin:0 0 3px}
-    #end .stat{display:inline-flex;width:49%;justify-content:space-between;
+    #end .stat{display:inline-flex;width:49%;justify-content:flex-start;gap:5px;
       font-size:12px;padding:1px 3px;border-bottom:1px dashed #d9b98d;vertical-align:top}
     #end .stat.net{font-size:13px}
     #end .sec-title{margin:4px 0 2px;font-size:10px}
@@ -259,6 +261,7 @@
     <div class="stat"><span>كام زبون جه</span><b id="eArrivals">0</b></div>
     <div class="stat"><span>كام زبون رضي</span><b id="eServed">0</b></div>
     <div class="stat"><span>كام زبون مشي زعلان</span><b id="eMissed">0</b></div>
+    <div class="stat"><span>كانوا لسه في المحل</span><b id="eInside">0</b></div>
     <div class="stat"><span>رضا الزباين</span><b id="eRating">—</b></div>
     <div class="stat"><span>الفلوس معاك</span><b id="eMoney2">0</b></div>
     <div class="sec-title">تطوير المطعم</div>
@@ -278,7 +281,7 @@
     document.write('<script src="https://unpkg.com/three@0.150.1/build/three.min.js"><\/script>');
   }
 </script>
-<script src="character.js?v=3"></script>
-<script src="game.js?v=3"></script>
+<script src="character.js?v=5"></script>
+<script src="game.js?v=5"></script>
 </body>
 </html>
