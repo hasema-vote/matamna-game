@@ -264,13 +264,14 @@
     }
     var fist = new THREE.Mesh(new THREE.SphereGeometry(0.062, 8, 6), mat(save.skin));
     fist.position.set(0, 0, -0.36); g.add(fist);
-    g.position.set(side * 0.2, -0.24, -0.62);
-    g.rotation.set(0.2, side * 0.24, side * -0.14);
+    g.position.set(side * 0.3, -0.42, -0.62);
+    g.rotation.set(0.5, side * 0.3, side * -0.2);
     g.userData.side = side;
     return g;
   }
   var armR = armMesh(1), armL = armMesh(-1);
   hands.add(armR); hands.add(armL);
+  hands.visible = false;
 
   var heldItem = new THREE.Group();
   var plate = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.025, 10), mat(0xf6f1e6));
@@ -545,6 +546,7 @@
   }
 
   function refreshCarry() {
+    hands.visible = !!carrying;
     if (carrying) {
       elCarry.classList.remove('hidden');
       elCarryName.textContent = carrying.dish.name;
@@ -755,7 +757,7 @@
     c.el.style.top = ((-projV.y * 0.5 + 0.5) * window.innerHeight) + 'px';
     var pct = Math.max(0, c.patience / c.maxPatience);
     if (c.state === 'wait_order') {
-      c.tx.textContent = 'طلب: ' + c.dish.name;
+      c.tx.textContent = 'عايز يطلب';
     } else {
       c.tx.textContent = 'مستني: ' + c.dish.name;
     }
@@ -823,6 +825,10 @@
     game.mode = 'end';
     if (toastEl) toastEl.style.display = 'none';
     hudEl.classList.add('hidden');
+    var stillInside = 0;
+    customers.forEach(function (c) {
+      if (c.state === 'wait_order' || c.state === 'wait_food' || c.state === 'walk_in') stillInside++;
+    });
     customers.slice().forEach(function (c) { removeCustomer(c, false); });
     game.expenses += RENT;
     var net = game.sales - game.expenses;
@@ -832,6 +838,7 @@
     $('eArrivals').textContent = game.arrivals;
     $('eServed').textContent = game.served;
     $('eMissed').textContent = game.missed;
+    $('eInside').textContent = stillInside;
     var stars = 0;
     if (game.ratingCount > 0) stars = (game.ratingSum / game.ratingCount) * 5 - game.burns * 0.3;
     stars = Math.max(0, Math.min(5, stars));
@@ -963,8 +970,8 @@
 
   /* ---------- الجرافيك ---------- */
   var QUALITY = {
-    low: { dpr: 1, shadows: false, decor: false, maxCustomers: 1, lamp: false,
-      note: 'أخف حاجة: دقة أقل، من غير ديكور، وزبون واحد' },
+    low: { dpr: 1, shadows: false, decor: true, maxCustomers: 1, lamp: false,
+      note: 'أخف حاجة: دقة أقل، من غير ظلال، وزبون واحد' },
     med: { dpr: 1.35, shadows: false, decor: true, maxCustomers: 2, lamp: true,
       note: 'متوسط: الديكور كله وزبونين، من غير ظلال' },
     high: { dpr: 2, shadows: true, decor: true, maxCustomers: 3, lamp: true,
