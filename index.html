@@ -115,6 +115,15 @@
     background:rgba(28,22,16,.85);color:#ffe9c9;padding:9px 16px;border-radius:14px;font-size:16px;font-weight:700}
 
   @media (max-height:520px){
+    #end .card{max-width:680px;padding:6px 12px}
+    #end h1{font-size:17px}
+    #end .big{font-size:13px;margin:0 0 3px}
+    #end .stat{display:inline-flex;width:49%;justify-content:space-between;
+      font-size:12px;padding:1px 3px;border-bottom:1px dashed #d9b98d;vertical-align:top}
+    #end .stat.net{font-size:13px}
+    #end .sec-title{margin:4px 0 2px;font-size:10px}
+    #shop{display:flex;gap:5px}
+    #shop .btn{flex:1;margin-top:2px !important;font-size:11px !important;padding:5px !important}
     .card{padding:7px 14px;border-radius:15px}
     #menu .sub{display:none}
     .slots{margin:2px 0 0}
@@ -251,6 +260,9 @@
     <div class="stat"><span>كام زبون رضي</span><b id="eServed">0</b></div>
     <div class="stat"><span>كام زبون مشي زعلان</span><b id="eMissed">0</b></div>
     <div class="stat"><span>رضا الزباين</span><b id="eRating">—</b></div>
+    <div class="stat"><span>الفلوس معاك</span><b id="eMoney2">0</b></div>
+    <div class="sec-title">تطوير المطعم</div>
+    <div id="shop"></div>
     <div class="row">
       <button class="btn primary" id="nextDayBtn">اليوم اللي بعده</button>
       <button class="btn ghost" id="menuBtn" style="flex:0 0 30%">القائمة</button>
@@ -266,7 +278,7 @@
     document.write('<script src="https://unpkg.com/three@0.150.1/build/three.min.js"><\/script>');
   }
 </script>
-<script src="character.js?v=2"></script>
-<script src="game.js?v=2"></script>
+<script src="character.js?v=3"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>
