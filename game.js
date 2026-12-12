@@ -11,7 +11,8 @@
 
   var save = { name: '', gender: 'boy', outfit: 'chef', shirt: '#f6f3ea', skin: '#d8a87a',
     hat: '#f6f3ea', shopName: '', quality: 'med', sound: 'on' };
-  var rest = { money: 0, day: 1, upgrades: {}, best: 0 };
+  var rest = { money: 0, day: 1, upgrades: {}, best: 0, stock: null };
+  function freshStock() { return { meat: 2, pizza: 2, veg: 2, potato: 2 }; }
   var slots = [null, null, null];
   var activeSlot = 0;
 
@@ -26,11 +27,13 @@
       for (var k in save) if (s[k] !== undefined) save[k] = s[k];
       rest.money = s.money || 0; rest.day = s.day || 1;
       rest.upgrades = s.upgrades || {}; rest.best = s.best || 0;
+      rest.stock = (s.stock && typeof s.stock === 'object') ? s.stock : freshStock();
     } else {
       save.name = ''; save.gender = 'boy'; save.outfit = 'chef';
       save.shirt = '#f6f3ea'; save.skin = '#d8a87a'; save.hat = '#f6f3ea';
       save.shopName = 'مطعم ' + (i + 1);
       rest.money = 0; rest.day = 1; rest.upgrades = {}; rest.best = 0;
+      rest.stock = freshStock();
     }
     try { localStorage.setItem(ACTIVE_KEY, JSON.stringify(i)); } catch (e) {}
   }
@@ -39,7 +42,8 @@
     slots[activeSlot] = {
       created: true, name: save.name, gender: save.gender, outfit: save.outfit,
       shirt: save.shirt, skin: save.skin, hat: save.hat, shopName: save.shopName,
-      money: rest.money, day: rest.day, upgrades: rest.upgrades, best: rest.best
+      money: rest.money, day: rest.day, upgrades: rest.upgrades, best: rest.best,
+      stock: rest.stock || freshStock()
     };
     try {
       localStorage.setItem(slotKey(activeSlot), JSON.stringify(slots[activeSlot]));
@@ -154,6 +158,61 @@
   var ROOM = { minX: -7, maxX: 7, minZ: -6, maxZ: 6, h: 3 };
   var stoveGlow = null;
 
+  /* ---------- الترابيزات والكراسي ---------- */
+  var furniture = new THREE.Group();
+  var TABLE_SPOTS = [[-4.6, 2.4], [0, 2.4], [4.6, 2.4], [-4.6, 4.6]];
+  var tablesBuilt = 0;
+  function addTable(i) {
+    var p = TABLE_SPOTS[i];
+    if (!p) return;
+    furniture.add(box(1.2, 0.09, 1.2, 0x8a5a34, p[0], 0.74, p[1]));
+    furniture.add(box(0.16, 0.7, 0.16, 0x6b4a30, p[0], 0.36, p[1]));
+    var plate = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.02, 10), mat(0xf6f1e6));
+    plate.position.set(p[0], 0.795, p[1]);
+    furniture.add(plate);
+    addCollider(p[0], p[1], 1.2, 1.2, false);
+    [[-0.95, 0], [0.95, 0], [0, -0.95], [0, 0.95]].forEach(function (o) {
+      furniture.add(box(0.44, 0.06, 0.44, 0xc2703e, p[0] + o[0], 0.45, p[1] + o[1]));
+      furniture.add(box(0.1, 0.45, 0.1, 0x6b4a30, p[0] + o[0], 0.22, p[1] + o[1]));
+      furniture.add(box(0.44, 0.34, 0.05, 0xc2703e, p[0] + o[0] * 1.2, 0.63, p[1] + o[1] * 1.2));
+    });
+    tablesBuilt = i + 1;
+  }
+  scene.add(furniture);
+
+  /* ---------- الكمبيوتر + الميكروويف ---------- */
+  var COMPUTER = { x: -6.3, z: -2.4 };
+  var BOARD = { x: -3.0, z: -2.0 };
+  var microMesh = null;
+  function buildComputer() {
+    var g = new THREE.Group();
+    g.add(box(0.8, 0.06, 1.5, 0x8a5a34, COMPUTER.x, 0.78, COMPUTER.z));
+    g.add(box(0.1, 0.76, 0.1, 0x6b4a30, COMPUTER.x, 0.38, COMPUTER.z - 0.6));
+    g.add(box(0.1, 0.76, 0.1, 0x6b4a30, COMPUTER.x, 0.38, COMPUTER.z + 0.6));
+    g.add(box(0.12, 0.34, 0.5, 0x3a3f46, COMPUTER.x + 0.18, 0.98, COMPUTER.z));
+    var scr = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.3, 0.44),
+      new THREE.MeshBasicMaterial({ color: 0x4fb3e0 }));
+    scr.position.set(COMPUTER.x + 0.12, 0.98, COMPUTER.z);
+    g.add(scr);
+    g.add(box(0.22, 0.03, 0.5, 0xdcd3c2, COMPUTER.x + 0.3, 0.83, COMPUTER.z));
+    var chair = box(0.42, 0.05, 0.42, 0xc2703e, COMPUTER.x + 0.95, 0.45, COMPUTER.z);
+    g.add(chair);
+    g.add(box(0.42, 0.32, 0.05, 0xc2703e, COMPUTER.x + 1.15, 0.62, COMPUTER.z));
+    g.add(box(0.1, 0.45, 0.1, 0x6b4a30, COMPUTER.x + 0.95, 0.22, COMPUTER.z));
+    scene.add(g);
+    addCollider(COMPUTER.x + 0.15, COMPUTER.z, 0.9, 1.5);
+  }
+  function addMicrowave() {
+    if (microMesh) return;
+    microMesh = new THREE.Group();
+    microMesh.add(box(1.3, 0.86, 0.9, 0xd9d2c4, 2.7, 0.43, -5.2));
+    microMesh.add(box(1.12, 0.56, 0.72, 0x8f979e, 2.7, 1.14, -5.2));
+    microMesh.add(box(0.76, 0.42, 0.03, 0x2c3035, 2.7, 1.14, -4.83));
+    microMesh.add(box(0.08, 0.08, 0.04, 0xe0b93c, 3.16, 1.14, -4.83));
+    scene.add(microMesh);
+    addCollider(2.7, -5.2, 1.3, 0.9);
+  }
+
   function buildWorld() {
     scene.add(decor);
     var floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 12), new THREE.MeshLambertMaterial({ map: floorTexture() }));
@@ -169,6 +228,10 @@
     scene.add(box(5.8, ROOM.h, 0.3, wallC, 4.1, ROOM.h / 2, 6));
     scene.add(box(2.4, 1.0, 0.3, wallC, 0, 2.5, 6));
     scene.add(box(2.4, 0.35, 0.4, 0x6b4a30, 0, 1.1, 6));
+    /* برة الباب: ليل دافي مش فراغ أسود */
+    scene.add(box(2.6, 2.6, 0.16, 0x2b2a33, 0, 1.3, 6.55));
+    scene.add(box(1.1, 0.5, 0.1, 0xffd9a0, 0, 2.05, 6.45));
+    scene.add(box(2.6, 0.12, 0.9, 0x3a3630, 0, 0.06, 6.4));
     scene.add(box(14, 0.9, 0.34, baseC, 0, 0.45, -5.82));
     scene.add(box(0.34, 0.9, 12, baseC, -6.82, 0.45, 0));
     scene.add(box(0.34, 0.9, 12, baseC, 6.82, 0.45, 0));
@@ -181,10 +244,11 @@
       scene.add(box(0.12, 0.5, 0.12, 0x6b4a30, x, 0.26, -1.15));
     });
 
-    scene.add(box(2.6, 0.95, 1.1, 0x6d747c, 0, 0.475, -5.0));
-    scene.add(box(2.7, 0.08, 1.2, 0x8b9299, 0, 0.97, -5.0));
+    scene.add(box(2.6, 0.95, 1.1, 0x5c6066, 0, 0.475, -5.0));
+    scene.add(box(2.7, 0.08, 1.2, 0x8d7a63, 0, 0.97, -5.0));
     scene.add(box(3.4, 1.3, 0.1, 0xdcd3c2, 0, 1.7, -5.88));
     scene.add(box(3.6, 0.5, 0.9, 0x7a8189, 0, 2.45, -5.5));
+    scene.add(box(0.9, 0.6, 0.5, 0x6f767e, 0, 2.85, -5.6));
     [-0.9, 0.9].forEach(function (x) {
       var j = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.22, 8), mat(0xe0b93c));
       j.position.set(x, 1.35, -5.78); scene.add(j);
@@ -192,11 +256,17 @@
     scene.add(box(3.2, 0.06, 0.3, 0x9a8570, 0, 1.24, -5.78));
     addCollider(0, -5.0, 2.7, 1.2);
     [-0.7, 0.7].forEach(function (x) {
-      var pan = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.16, 10), mat(0x2c3035));
-      pan.position.set(x, 1.09, -5.0); scene.add(pan);
+      var burner = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 12), mat(0x3a3f46));
+      burner.position.set(x, 1.03, -5.0); scene.add(burner);
+      var pan = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.13, 12), mat(0x59616b));
+      pan.position.set(x, 1.1, -5.0); scene.add(pan);
+      var rim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.32, 0.04, 12), mat(0x77808a));
+      rim.position.set(x, 1.18, -5.0); scene.add(rim);
+      var handle = box(0.05, 0.05, 0.26, 0x2c3035, x, 1.14, -4.68);
+      scene.add(handle);
     });
-    stoveGlow = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff8a3c }));
-    stoveGlow.position.set(0.7, 1.06, -4.86);
+    stoveGlow = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff8a3c }));
+    stoveGlow.position.set(0.7, 1.05, -4.78);
     stoveGlow.visible = false;
     scene.add(stoveGlow);
 
@@ -216,15 +286,13 @@
       decor.add(box(0.04, 0.22, 0.26, 0xfff8ea, -6.62, 2.15 - i * 0.3, -1.6 + (i % 2 ? 0.3 : -0.3)));
     }
 
-    [[-4.6, 1.8], [0, 3.6], [4.6, 1.8]].forEach(function (p) {
-      decor.add(box(1.2, 0.09, 1.2, 0x8a5a34, p[0], 0.74, p[1]));
-      decor.add(box(0.16, 0.7, 0.16, 0x6b4a30, p[0], 0.36, p[1]));
-      addCollider(p[0], p[1], 1.2, 1.2, true);
-      [[-0.95, 0], [0.95, 0], [0, -0.95], [0, 0.95]].forEach(function (o) {
-        decor.add(box(0.44, 0.06, 0.44, 0xc2703e, p[0] + o[0], 0.45, p[1] + o[1]));
-        decor.add(box(0.1, 0.45, 0.1, 0x6b4a30, p[0] + o[0], 0.22, p[1] + o[1]));
-      });
-    });
+    addTable(0); addTable(1); addTable(2);
+    if (rest.upgrades && rest.upgrades.tables) addTable(3);
+    buildComputer();
+    scene.add(box(1.0, 0.07, 0.56, 0xd9b98d, BOARD.x, 0.93, BOARD.z));
+    scene.add(box(0.26, 0.03, 0.06, 0x9aa6ad, BOARD.x + 0.32, 0.99, BOARD.z - 0.1));
+    scene.add(box(0.12, 0.05, 0.055, 0x6b4a30, BOARD.x + 0.47, 0.99, BOARD.z - 0.1));
+    if (rest.upgrades && rest.upgrades.microwave) addMicrowave();
 
     [[-6.2, 4.6], [6.2, 4.6]].forEach(function (p) {
       var pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.36, 8), mat(0xb5793f));
@@ -236,12 +304,35 @@
   }
   buildWorld();
 
-  var cookFood = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), mat(0x8a5a2b));
-  cookFood.visible = false;
-  cookFood.position.set(0.7, 1.17, -5.0);
-  scene.add(cookFood);
+  /* ---------- لوحة اسم المطعم ---------- */
+  var signMesh = null;
+  function refreshSign() {
+    if (signMesh) {
+      scene.remove(signMesh);
+      try { signMesh.geometry.dispose(); signMesh.material.map.dispose(); signMesh.material.dispose(); } catch (e) {}
+    }
+    var cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 128;
+    var g2 = cv.getContext('2d');
+    g2.fillStyle = '#33251a'; g2.fillRect(0, 0, 512, 128);
+    g2.strokeStyle = '#e0b47c'; g2.lineWidth = 8; g2.strokeRect(6, 6, 500, 116);
+    g2.fillStyle = '#ffe9c9';
+    g2.font = 'bold 58px "Segoe UI", Tahoma, Arial, sans-serif';
+    g2.textAlign = 'center'; g2.textBaseline = 'middle';
+    g2.fillText(save.shopName || 'مطعمنا', 256, 68);
+    var tex = new THREE.CanvasTexture(cv);
+    if ('encoding' in tex && THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.55), new THREE.MeshBasicMaterial({ map: tex }));
+    m.position.set(0, 2.35, 5.8);
+    m.rotation.y = Math.PI;
+    scene.add(m);
+    signMesh = m;
+  }
+  refreshSign();
 
-  /* ---------- إيدين اللاعب ---------- */
+  var cookFood = null;
+
+  /* ---------- دراعات اللاعب (بتطلع من تحت الشاشة) ---------- */
   var hands = new THREE.Group();
   camera.add(hands);
   scene.add(camera);
@@ -253,19 +344,23 @@
     var def = currentOutfit();
     var rolled = def.sleeve === 'rolled';
     var g = new THREE.Group();
-    var sleeveLen = rolled ? 0.2 : 0.42;
-    var sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, sleeveLen), mat(save.shirt));
-    sleeve.position.set(0, 0, 0.08 - sleeveLen / 2);
-    g.add(sleeve);
-    if (rolled) {
-      var fore = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.26), mat(save.skin));
-      fore.position.set(0, 0, -0.2);
-      g.add(fore);
+    var foreLen = 0.15;
+    var fore = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.072, foreLen), mat(save.skin));
+    fore.position.set(0, 0, -foreLen / 2);
+    g.add(fore);
+    if (!rolled) {
+      var cuff = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.09), mat(save.shirt));
+      cuff.position.set(0, 0, 0.02);
+      g.add(cuff);
     }
-    var fist = new THREE.Mesh(new THREE.SphereGeometry(0.062, 8, 6), mat(save.skin));
-    fist.position.set(0, 0, -0.36); g.add(fist);
-    g.position.set(side * 0.3, -0.42, -0.62);
-    g.rotation.set(0.5, side * 0.3, side * -0.2);
+    var hand = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.085, 0.125), mat(save.skin));
+    hand.position.set(0, 0.005, -foreLen - 0.035);
+    g.add(hand);
+    var thumb = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.05, 0.06), mat(save.skin));
+    thumb.position.set(side * -0.055, 0.03, -foreLen - 0.02);
+    g.add(thumb);
+    g.position.set(side * 0.22, -0.44, -0.55);
+    g.rotation.set(0.62, side * 0.3, 0);
     g.userData.side = side;
     return g;
   }
@@ -274,11 +369,13 @@
   hands.visible = false;
 
   var heldItem = new THREE.Group();
-  var plate = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.025, 10), mat(0xf6f1e6));
-  heldItem.add(plate);
-  var heldFood = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), mat(0x8a5a2b));
-  heldFood.position.y = 0.055; heldItem.add(heldFood);
-  heldItem.position.set(0.2, -0.13, -0.72);
+  var heldPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.165, 0.028, 16), mat(0xf6f1e6));
+  heldItem.add(heldPlate);
+  var heldFood = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), mat(0x8a5a2b));
+  heldFood.position.y = 0.05;
+  heldFood.scale.set(1, 0.72, 1);
+  heldItem.add(heldFood);
+  heldItem.position.set(0, -0.30, -0.80);
   heldItem.visible = false;
   camera.add(heldItem);
 
@@ -348,9 +445,12 @@
   var keys = {};
   window.addEventListener('keydown', function (e) {
     keys[e.key.toLowerCase()] = true;
-    if (e.key === ' ' || e.key.toLowerCase() === 'e') { e.preventDefault(); doAction(); }
+    if (e.key === ' ' || e.key.toLowerCase() === 'e') { e.preventDefault(); useDown(); }
   });
-  window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
+  window.addEventListener('keyup', function (e) {
+    keys[e.key.toLowerCase()] = false;
+    if (e.key === ' ' || e.key.toLowerCase() === 'e') useUp();
+  });
   // ماوس للف على الكانفس
   canvas.addEventListener('mousedown', function (e) {
     lookActive = true; lookId = 'mouse'; lastX = e.clientX; lastY = e.clientY;
@@ -364,7 +464,17 @@
   });
   window.addEventListener('mouseup', function () { if (lookId === 'mouse') { lookActive = false; lookId = null; } });
 
-  elUse.addEventListener('pointerdown', function (e) { e.preventDefault(); doAction(); }, { passive: false });
+  function useDown() {
+    useHeld = true;
+    var t = nearestTarget();
+    if (t && t.type === 'board' && board && !board.done) { chopping = true; return; }
+    doAction();
+  }
+  function useUp() { useHeld = false; chopping = false; }
+  elUse.addEventListener('pointerdown', function (e) { e.preventDefault(); useDown(); }, { passive: false });
+  elUse.addEventListener('pointerup', function (e) { e.preventDefault(); useUp(); }, { passive: false });
+  elUse.addEventListener('pointercancel', useUp);
+  elUse.addEventListener('pointerleave', useUp);
 
   function blocked(x, z) {
     if (x < ROOM.minX + RADIUS || x > ROOM.maxX - RADIUS) return true;
@@ -411,19 +521,32 @@
 
     hands.position.y = player.moving ? Math.sin(player.bob * 2) * 0.014 : 0;
     hands.position.x = player.moving ? Math.cos(player.bob) * 0.008 : 0;
-    heldItem.position.y = -0.13 + hands.position.y;
+    heldItem.position.y = -0.30 + hands.position.y;
   }
 
   /* ---------- الأكل ---------- */
   var DISHES = [
-    { id: 'burger', name: 'برجر',   color: 0x8a5a2b, price: 20, cost: 7 },
-    { id: 'pizza',  name: 'بيتزا',  color: 0xd9822b, price: 24, cost: 9 },
-    { id: 'soup',   name: 'شوربة',  color: 0xd9542b, price: 16, cost: 5 },
-    { id: 'salad',  name: 'سلطة',   color: 0x5aa469, price: 14, cost: 4 },
-    { id: 'fries',  name: 'بطاطس',  color: 0xe0b93c, price: 12, cost: 3 }
+    { id: 'burger', name: 'برجر',   color: 0x8a5a2b, price: 20, cost: 7, ing: 'meat' },
+    { id: 'pizza',  name: 'بيتزا',  color: 0xd9822b, price: 24, cost: 9, ing: 'pizza' },
+    { id: 'soup',   name: 'شوربة',  color: 0xd9542b, price: 16, cost: 5, ing: 'meat' },
+    { id: 'salad',  name: 'سلطة',   color: 0x5aa469, price: 14, cost: 4, ing: 'veg' },
+    { id: 'fries',  name: 'بطاطس',  color: 0xe0b93c, price: 12, cost: 3, ing: 'potato' }
+  ];
+  /* المكونات اللي تتشرى من الكمبيوتر */
+  var INGREDIENTS = [
+    { id: 'meat',   name: 'لحمة',          price: 9 },
+    { id: 'pizza',  name: 'عجينة وجبنة',   price: 11 },
+    { id: 'veg',    name: 'خضار',          price: 6 },
+    { id: 'potato', name: 'بطاطس',         price: 5 }
   ];
   var DAY_SECONDS = 600;
-  var SEATS = [{ x: -3.2, z: -1.45 }, { x: 0, z: -1.45 }, { x: 3.2, z: -1.45 }];
+  /* الكراسي اللي الزباين يقعدوا عليها — كل كرسي قصاد ترابيزة، والزبون يستقبل اللاعب */
+  var SEATS = [
+    { x: -4.6, z: 3.35, path: [[0, 5.6], [-2.6, 4.0]] },
+    { x: 0,    z: 3.35, path: [[0, 5.6]] },
+    { x: 4.6,  z: 3.35, path: [[0, 5.6], [2.6, 4.0]] },
+    { x: -4.6, z: 5.55, path: [[0, 5.6], [-2.6, 5.55]] }
+  ];
   var CUSTOMER_SHIRTS = [0x4a86c8, 0xd1495b, 0x5aa469, 0x8e6bbf, 0xe0863c, 0x3b4a5a];
   var CUSTOMER_HATS = [0x2f6f4f, 0xb0303f, 0x2b3a55, 0x6d4c9a, 0x3a3a3a];
   var CUSTOMER_NAMES = ['أحمد', 'منى', 'سعيد', 'نور', 'كريم', 'سلمى', 'حسن', 'ليلى',
@@ -432,13 +555,13 @@
 
   var customers = [];
   var tickets = [];
-  var carrying = null;   // { dish, ticket }
-  var cook = null;       // { dish, ticket, t, dur, ready, burn }
   var RENT = 30;
   var UPGRADES = [
-    { id: 'stove', name: 'بوتاجاز أسرع', price: 60 },
-    { id: 'tables', name: 'ترابيزة زيادة', price: 80 }
+    { id: 'stove', name: 'بوتاجاز أسرع', price: 60, note: 'الأكل يستوي أسرع' },
+    { id: 'microwave', name: 'ميكروويف أوسع', price: 120, note: 'تطبخ طلبين في نفس الوقت' },
+    { id: 'tables', name: 'ترابيزة زيادة', price: 80, note: 'ترابيزة وزبون زيادة' }
   ];
+  function cookSlots() { return (rest.upgrades && rest.upgrades.microwave) ? 2 : 1; }
   function cookDuration() { return (rest.upgrades && rest.upgrades.stove) ? COOK_DUR * 0.62 : COOK_DUR; }
   var game = { mode: 'menu', day: 1, time: DAY_SECONDS, money: 0,
     sales: 0, expenses: 0, arrivals: 0, served: 0, missed: 0, burns: 0,
@@ -446,6 +569,8 @@
 
   /* ---------- صوت بسيط ---------- */
   var actx = null;
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+  function bell() { beep(1318, 0.14); setTimeout(function () { beep(988, 0.18); }, 130); }
   function beep(freq, dur, type) {
     if (save.sound !== 'on') return;
     try {
@@ -513,10 +638,11 @@
     var c = {
       mesh: mesh, seat: seat, dish: dish, state: 'walk_in',
       x: 0, z: 7.2, patience: 46, maxPatience: 46,
-      el: b.el, tx: b.tx, fill: b.fill, tagEl: tagEl, y: 0
+      el: b.el, tx: b.tx, fill: b.fill, tagEl: tagEl, y: 0, wp: 0, path: SEATS[seat].path
     };
     customers.push(c);
     game.arrivals++;
+    bell();
   }
 
   function removeCustomer(c, angry) {
@@ -527,125 +653,294 @@
     if (i >= 0) customers.splice(i, 1);
     // شيل تذكرته لو لسه موجودة
     for (var k = tickets.length - 1; k >= 0; k--) if (tickets[k].c === c) tickets.splice(k, 1);
-    if (carrying && carrying.ticket && carrying.ticket.c === c) { carrying = null; refreshCarry(); }
-    if (cook && cook.ticket && cook.ticket.c === c) cook = null;
+    if (hand && hand.ticket && hand.ticket.c === c) { hand = null; refreshCarry(); }
+    if (board && board.ticket && board.ticket.c === c) { board = null; showBoardItem(null); }
+    for (var q = cooks.length - 1; q >= 0; q--) if (cooks[q].ticket && cooks[q].ticket.c === c) cooks.splice(q, 1);
     if (angry) { game.missed++; beep(150, 0.25, 'square'); }
   }
 
   /* ---------- تذاكر الطلبات ---------- */
+  var ticketBars = [];
+  function ticketState(t) {
+    if (t.state === 'cooked') return 'جاهز';
+    if (t.state === 'cooking') return 'على النار';
+    if (t.state === 'board') return 'بيتقطع';
+    return 'في المطبخ';
+  }
   function refreshTickets() {
     var html = '';
     for (var i = 0; i < tickets.length; i++) {
       var t = tickets[i];
-      var st = t.cooked ? (t.carried ? 'شايلها' : 'مستوية') : 'في المطبخ';
-      html += '<div class="ticket"><span class="dot" style="background:#' +
-        ('000000' + t.dish.color.toString(16)).slice(-6) + '"></span>' + t.dish.name +
-        ' <span class="st">' + st + '</span></div>';
+      var col = ('000000' + t.dish.color.toString(16)).slice(-6);
+      html += '<div class="ticket"><div class="tt"><span class="dot" style="background:#' + col + '"></span>' +
+        t.dish.name + ' <span class="st">' + ticketState(t) + '</span></div>' +
+        '<div class="tbar"><i style="width:100%"></i></div></div>';
     }
     elTickets.innerHTML = html;
+    ticketBars = [];
+    var els = elTickets.getElementsByTagName('i');
+    for (var k = 0; k < els.length; k++) ticketBars.push(els[k]);
+    updateTicketBars();
+  }
+  function updateTicketBars() {
+    for (var i = 0; i < tickets.length; i++) {
+      var b = ticketBars[i], c = tickets[i].c;
+      if (!b || !c) continue;
+      var r = Math.max(0, Math.min(1, c.patience / c.maxPatience));
+      b.style.width = (r * 100) + '%';
+      b.style.background = r > 0.5 ? '#5aa469' : (r > 0.25 ? '#e0b93c' : '#d1495b');
+    }
   }
 
+  /* ---------- الإيد: مكونة واحدة بس ---------- */
+  var hand = null;        // { dish, ticket, stage: raw|chopped|cooked }
+  var board = null;       // { dish, ticket, chop, done }
+  var chopping = false, useHeld = false;
+  var boardItem = null;
+  var CHOP_TIME = 1.7;
+
   function refreshCarry() {
-    hands.visible = !!carrying;
-    if (carrying) {
+    hands.visible = !!hand;
+    if (hand) {
       elCarry.classList.remove('hidden');
-      elCarryName.textContent = carrying.dish.name;
+      var lbl = hand.dish.name;
+      if (hand.stage === 'raw') { var ig = ingOf(hand.dish); if (ig) lbl = ig.name; }
+      if (hand.stage === 'chopped') lbl += ' — متقطع';
+      if (hand.stage === 'cooked') lbl += ' — جاهز';
+      elCarryName.textContent = lbl;
       heldItem.visible = true;
-      heldFood.material = mat(carrying.dish.color);
+      heldPlate.visible = hand.stage === 'cooked';
+      heldFood.visible = true;
+      heldFood.material = mat(hand.dish.color);
+      var sc = hand.stage === 'chopped' ? 0.8 : 1;
+      heldFood.scale.set(sc, sc * 0.8, sc);
     } else {
       elCarry.classList.add('hidden');
       heldItem.visible = false;
     }
   }
 
-  /* ---------- الطبخ ---------- */
-  var COOK_DUR = 2.3, READY_WINDOW = 3.0;
-
-  function startCook() {
-    var t = null;
-    for (var i = 0; i < tickets.length; i++) if (!tickets[i].cooked) { t = tickets[i]; break; }
-    if (!t) return;
-    cook = { dish: t.dish, ticket: t, t: 0, ready: false, burn: 0 };
-    game.expenses += t.dish.cost;
-    persistRest();
-    cookFood.visible = true;
-    cookFood.material = mat(t.dish.color);
-    stoveGlow.visible = true;
-    beep(420, 0.08);
+  function showBoardItem(dish, chopped) {
+    if (boardItem) { scene.remove(boardItem); boardItem = null; }
+    if (!dish) return;
+    var g = new THREE.Group();
+    if (chopped) {
+      for (var i = 0; i < 3; i++) {
+        var b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.12), mat(dish.color));
+        b.position.set(-0.14 + i * 0.14, 0, (i % 2 ? 0.07 : -0.06));
+        g.add(b);
+      }
+    } else {
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.18), mat(dish.color)));
+    }
+    g.position.set(BOARD.x, 1.0, BOARD.z);
+    scene.add(g);
+    boardItem = g;
   }
 
-  function updateCook(dt) {
-    if (!cook) { stoveGlow.visible = false; cookFood.visible = false; return; }
-    stoveGlow.visible = Math.sin(performance.now() * 0.02) > -0.3;
-    var prog = cook.t / cookDuration();
-    cookFood.position.set(0.7, 1.17, -5.0);
-    var sc = 0.45 + 0.55 * Math.min(1, prog);
-    cookFood.scale.set(sc, sc * 0.8, sc);
-    if (!cook.ready) {
-      cook.t += dt;
-      if (cook.t >= cookDuration()) { cook.ready = true; cook.t = cookDuration(); beep(880, 0.12); }
-    } else {
-      cook.burn += dt;
-      if (cook.burn >= READY_WINDOW) {
-        cook.ticket.cooked = false;
-        game.burns++;
-        cook = null;
-        stoveGlow.visible = false;
-        cookFood.visible = false;
-        beep(180, 0.3, 'sawtooth');
-        toast('احترق! جرّبه تاني');
-      }
+  function updateChop(dt) {
+    if (!chopping || !board || board.done) return;
+    board.chop += dt / CHOP_TIME;
+    if (board.chop >= 1) {
+      board.chop = 1; board.done = true; chopping = false;
+      showBoardItem(board.dish, true);
+      beep(900, 0.08);
+      toast('خلص التقطيع — شيله');
+      refreshTickets();
     }
   }
 
-  function takeFromPan() {
-    if (!cook || !cook.ready) return;
-    var t = cook.ticket;
-    t.cooked = true; t.carried = true;
-    carrying = { dish: cook.dish, ticket: t };
-    cook = null;
-    stoveGlow.visible = false;
-    cookFood.visible = false;
+  /* ---------- الطبخ: حط → اقلب → شيل ---------- */
+  var COOK_DUR = 3.4, READY_WINDOW = 3.6, FLIP_AT = 0.4, FLIP_END = 0.8;
+  var PAN_X = [0.7, -0.7];
+  var cooks = [];
+  var panFood = [];
+  for (var pi = 0; pi < 2; pi++) {
+    var pf = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), mat(0x8a5a2b));
+    pf.position.set(PAN_X[pi], 1.22, -5.0);
+    pf.visible = false;
+    scene.add(pf);
+    panFood.push(pf);
+  }
+
+  function cookAt(slot) {
+    for (var i = 0; i < cooks.length; i++) if (cooks[i].slot === slot) return cooks[i];
+    return null;
+  }
+  function freeTicketForRaw() {
+    for (var i = 0; i < tickets.length; i++) if (tickets[i].state === 'queued') return tickets[i];
+    return null;
+  }
+  function ingOf(dish) {
+    for (var i = 0; i < INGREDIENTS.length; i++) if (INGREDIENTS[i].id === dish.ing) return INGREDIENTS[i];
+    return null;
+  }
+  function stockOf(ing) { return (rest.stock && rest.stock[ing]) || 0; }
+  function totalStock() {
+    var n = 0;
+    for (var i = 0; i < INGREDIENTS.length; i++) n += stockOf(INGREDIENTS[i].id);
+    return n;
+  }
+
+  function startCook(slot) {
+    if (cookAt(slot) || !hand || hand.stage !== 'chopped') return;
+    var t = hand.ticket;
+    if (t) t.state = 'cooking';
+    cooks.push({ slot: slot, dish: hand.dish, ticket: t, t: 0, flipped: false, ready: false, burn: 0 });
+    hand = null;
+    panFood[slot].visible = true;
+    panFood[slot].material = mat(t ? t.dish.color : 0x8a5a2b);
+    panFood[slot].scale.set(0.5, 0.4, 0.5);
+    beep(420, 0.08);
+    refreshCarry(); refreshTickets();
+  }
+
+  function burnCook(c) {
+    panFood[c.slot].visible = false;
+    game.burns++;
+    buzz(80);
+    beep(180, 0.3, 'sawtooth');
+    toast(c.flipped ? 'احترق! شيله في وقته' : 'احترق! كنت لازم تقلبه');
+  }
+
+  function updateCook(dt) {
+    for (var i = cooks.length - 1; i >= 0; i--) {
+      var c = cooks[i];
+      var dur = cookDuration();
+      if (!c.ready) {
+        c.t += dt;
+        var p = c.t / dur;
+        if (!c.flipped && p >= FLIP_END) { burnCook(c); cooks.splice(i, 1); continue; }
+        if (p >= 1) { c.ready = true; c.t = dur; beep(880, 0.12); }
+        var sc = 0.5 + 0.5 * Math.min(1, p);
+        panFood[c.slot].scale.set(sc, sc * 0.8, sc);
+      } else {
+        c.burn += dt;
+        if (c.burn >= READY_WINDOW) { burnCook(c); cooks.splice(i, 1); continue; }
+      }
+    }
+    stoveGlow.visible = cooks.length > 0 && Math.sin(performance.now() * 0.02) > -0.3;
+    updateSmoke(dt);
+  }
+
+  function takeFromPan(slot) {
+    var c = cookAt(slot);
+    if (!c || !c.ready) return;
+    var t = c.ticket;
+    if (t) t.state = 'cooked';
+    hand = { dish: c.dish, ticket: t, stage: 'cooked' };
+    cooks.splice(cooks.indexOf(c), 1);
+    panFood[slot].visible = false;
     refreshCarry(); refreshTickets();
     beep(700, 0.1);
   }
 
-  /* ---------- وش بيلف في إيده ---------- */
-  function facing(x, z) {
-    var fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
-    var dx = x - player.x, dz = z - player.z;
-    var d = Math.sqrt(dx * dx + dz * dz) || 1;
-    return (fx * dx + fz * dz) / d > 0.15;
+  /* ---------- دخان لما الأكل يقرّب يحترق ---------- */
+  var smoke = [];
+  for (var si = 0; si < 8; si++) {
+    var sp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5),
+      new THREE.MeshBasicMaterial({ color: 0x9a9a9a, transparent: true, opacity: 0 }));
+    sp.visible = false;
+    scene.add(sp);
+    smoke.push({ m: sp, life: 0, slot: 0 });
+  }
+  var smokeTimer = 0;
+  function updateSmoke(dt) {
+    var burning = -1;
+    for (var i = 0; i < cooks.length; i++) {
+      var c = cooks[i];
+      if (c.ready && c.burn > 0.6) burning = c.slot;
+    }
+    smokeTimer -= dt;
+    if (burning >= 0 && smokeTimer <= 0) {
+      smokeTimer = 0.22;
+      for (var k = 0; k < smoke.length; k++) {
+        if (smoke[k].life <= 0) {
+          smoke[k].life = 1.1;
+          smoke[k].slot = burning;
+          smoke[k].m.position.set(PAN_X[burning] + (Math.random() - 0.5) * 0.12, 1.3, -5.0);
+          smoke[k].m.visible = true;
+          beep(220, 0.09, 'sawtooth');
+          break;
+        }
+      }
+    }
+    for (var j = 0; j < smoke.length; j++) {
+      var s2 = smoke[j];
+      if (s2.life <= 0) continue;
+      s2.life -= dt;
+      s2.m.position.y += dt * 0.55;
+      var op = Math.max(0, s2.life / 1.1) * 0.55;
+      s2.m.material.opacity = op;
+      s2.m.scale.setScalar(1 + (1.1 - s2.life) * 0.7);
+      if (s2.life <= 0) s2.m.visible = false;
+    }
   }
 
+  /* ---------- أقرب حاجة صالحة للإيد ---------- */
+  function dist2(x, z) { return Math.sqrt(Math.pow(player.x - x, 2) + Math.pow(player.z - z, 2)); }
+
   function nearestTarget() {
-    // البوتاجاز
-    var ds = Math.sqrt(Math.pow(player.x - 0, 2) + Math.pow(player.z - (-4.5), 2));
-    var best = null, bestD = 999;
-    if (ds < 1.6 && facing(0, -4.9)) { best = { type: 'stove' }; bestD = ds; }
+    var best = null, bestD = 1e9;
+    function consider(t, x, z, r) {
+      var d = dist2(x, z);
+      if (d < r && d < bestD) { best = t; bestD = d; }
+    }
+    consider({ type: 'stove', slot: stoveSlot() }, 0, -4.6, 1.9);
+    consider({ type: 'board' }, BOARD.x, BOARD.z, 1.9);
+    consider({ type: 'fridge' }, 5.0, -4.6, 1.9);
+    consider({ type: 'computer' }, COMPUTER.x, COMPUTER.z, 1.8);
     for (var i = 0; i < customers.length; i++) {
       var c = customers[i];
       if (c.state !== 'wait_order' && c.state !== 'wait_food') continue;
-      var d = Math.sqrt(Math.pow(player.x - c.x, 2) + Math.pow(player.z - c.z, 2));
-      if (d < 2.2 && d < bestD && facing(c.x, c.z)) { best = { type: 'customer', c: c }; bestD = d; }
+      consider({ type: 'customer', c: c }, c.x, c.z, 2.4);
+    }
+    return best;
+  }
+
+  function stoveSlot() {
+    var n = cookSlots(), best = 0, bd = 1e9;
+    for (var i = 0; i < n; i++) {
+      var d = Math.abs(player.x - PAN_X[i]);
+      if (d < bd) { bd = d; best = i; }
     }
     return best;
   }
 
   function promptFor(t) {
     if (!t) return '';
+    if (t.type === 'computer') return 'دوس استخدم تفتح الكمبيوتر';
+    if (t.type === 'fridge') {
+      if (hand) return 'إيدك مليانة — خلّص اللي في إيدك';
+      var ft = freeTicketForRaw();
+      if (!ft) return 'مفيش طلبات — خد طلب من الزبون الأول';
+      var ig = ingOf(ft.dish);
+      if (stockOf(ft.dish.ing) <= 0) return 'مفيش ' + (ig ? ig.name : 'مكونات') + ' — اشتري من الكمبيوتر';
+      return 'دوس استخدم تاخد ' + (ig ? ig.name : 'المكونة');
+    }
+    if (t.type === 'board') {
+      if (board && !board.done) return 'دوس وفضل دايس تقطع… ' + Math.round(board.chop * 100) + '%';
+      if (board && board.done) return 'دوس استخدم تشيل اللي اتقطع';
+      if (hand && hand.stage === 'raw') return 'دوس استخدم تحطه على اللوح';
+      if (hand) return 'اللي في إيدك مش محتاج تقطيع';
+      return 'لوح التقطيع — هات مكونة من التلاجة';
+    }
     if (t.type === 'stove') {
-      if (cook) {
-        if (cook.ready) return 'جاهز! دوس استخدم تشيله';
-        return 'بيطبخ… ' + Math.round(cook.t / cookDuration() * 100) + '%';
+      var ck = cookAt(t.slot);
+      if (ck) {
+        if (ck.ready) return 'جاهز! دوس استخدم تشيله';
+        var pp = ck.t / cookDuration();
+        if (!ck.flipped && pp >= FLIP_AT) return 'اقلبها! دوس استخدم';
+        return 'بيستوي… ' + Math.round(pp * 100) + '%';
       }
-      for (var i = 0; i < tickets.length; i++) if (!tickets[i].cooked) return 'دوس استخدم تطبخ';
-      return 'مفيش طلبات — خد طلب من الزبون الأول';
+      if (hand && hand.stage === 'chopped') return 'دوس استخدم تحط ' + hand.dish.name + ' في الطاسة';
+      if (hand) return 'لازم تقطعه على اللوح الأول';
+      return 'هات مكونة متقطعة الأول';
     }
     var c = t.c;
     if (c.state === 'wait_order') return 'دوس استخدم تاخد الطلب';
-    if (carrying) {
-      if (carrying.dish.id === c.dish.id) return 'دوس استخدم تقدم الأكل';
+    if (hand && hand.stage === 'cooked') {
+      if (hand.dish.id === c.dish.id) return 'دوس استخدم تقدم الأكل';
       return 'ده مش طلبه';
     }
     return 'مستني الأكل — اطبخه الأول';
@@ -655,14 +950,72 @@
     if (game.mode !== 'play') return;
     var t = nearestTarget();
     if (!t) return;
-    if (t.type === 'stove') {
-      if (cook) { if (cook.ready) takeFromPan(); return; }
-      startCook();
+    if (t.type === 'computer') { openComputer(); return; }
+
+    if (t.type === 'fridge') {
+      if (hand) { toast('إيدك مليانة'); return; }
+      var ft = freeTicketForRaw();
+      if (!ft) { toast('مفيش طلبات'); return; }
+      var ig = ingOf(ft.dish);
+      var have = stockOf(ft.dish.ing);
+      if (have <= 0) {
+        if (totalStock() === 0 && game.money < (ig ? ig.price : 99)) {
+          rest.stock[ft.dish.ing] = 1;
+          toast('صاحب المطعم جابلك ' + (ig ? ig.name : 'مكونات'));
+        } else {
+          toast('مفيش ' + (ig ? ig.name : 'مكونات') + ' — اشتري من الكمبيوتر');
+          beep(200, 0.2, 'square');
+          return;
+        }
+      } else rest.stock[ft.dish.ing] = have - 1;
+      persist();
+      hand = { dish: ft.dish, ticket: ft, stage: 'raw' };
+      refreshCarry(); updateHUD();
+      beep(560, 0.07);
       return;
     }
+
+    if (t.type === 'board') {
+      if (board && !board.done) return;
+      if (board && board.done) {
+        if (hand) { toast('إيدك مليانة'); return; }
+        hand = { dish: board.dish, ticket: board.ticket, stage: 'chopped' };
+        board = null;
+        showBoardItem(null);
+        refreshCarry();
+        beep(700, 0.08);
+        return;
+      }
+      if (hand && hand.stage === 'raw') {
+        board = { dish: hand.dish, ticket: hand.ticket, chop: 0, done: false };
+        if (hand.ticket) hand.ticket.state = 'board';
+        hand = null;
+        showBoardItem(board.dish, false);
+        refreshCarry(); refreshTickets();
+        beep(420, 0.06);
+        toast('دوس وفضل دايس تقطع');
+      }
+      return;
+    }
+
+    if (t.type === 'stove') {
+      var ck = cookAt(t.slot);
+      if (ck) {
+        if (ck.ready) { takeFromPan(t.slot); return; }
+        if (!ck.flipped) {
+          if (ck.t / cookDuration() >= FLIP_AT) { ck.flipped = true; beep(620, 0.08); toast('قلبتها'); }
+          else toast('استنى شوية… لسه مش وقت القلب');
+        }
+        return;
+      }
+      if (!hand || hand.stage !== 'chopped') { toast(hand ? 'لازم تقطعه على اللوح' : 'هات مكونة من التلاجة'); return; }
+      startCook(t.slot);
+      return;
+    }
+
     var c = t.c;
     if (c.state === 'wait_order') {
-      var tk = { c: c, dish: c.dish, cooked: false, carried: false };
+      var tk = { c: c, dish: c.dish, state: 'queued' };
       tickets.push(tk);
       c.state = 'wait_food';
       c.patience = 52; c.maxPatience = 52;
@@ -671,8 +1024,8 @@
       return;
     }
     if (c.state === 'wait_food') {
-      if (!carrying) return;
-      if (carrying.dish.id !== c.dish.id) { toast('ده مش طلبه'); return; }
+      if (!hand || hand.stage !== 'cooked') return;
+      if (hand.dish.id !== c.dish.id) { toast('ده مش طلبه'); return; }
       var price = c.dish.price;
       game.money += price;
       game.sales += price;
@@ -681,9 +1034,12 @@
       game.ratingSum += 0.5 + 0.5 * leftRatio;
       game.ratingCount++;
       for (var i = tickets.length - 1; i >= 0; i--) if (tickets[i].c === c) tickets.splice(i, 1);
-      carrying = null; refreshCarry(); refreshTickets();
+      hand = null; refreshCarry(); refreshTickets();
       c.state = 'walk_out';
+      c.wp = 0;
+      c.outPath = SEATS[c.seat].path.slice().reverse().concat([[0, 7.6]]);
       beep(760, 0.1); setTimeout(function () { beep(980, 0.12); }, 90);
+      buzz(22);
       toast('+' + price + ' جنيه');
       updateHUD();
       persistRest();
@@ -706,21 +1062,29 @@
       var c = customers[i];
       var s = SEATS[c.seat];
       if (c.state === 'walk_in') {
-        var arrived = moveTo(c, s.x, s.z, 1.9, dt);
+        var tx = s.x, tz = s.z;
+        if (c.wp < s.path.length) { tx = s.path[c.wp][0]; tz = s.path[c.wp][1]; }
+        var arrived = moveTo(c, tx, tz, 1.9, dt);
+        if (arrived && c.wp < s.path.length) { c.wp++; arrived = false; }
         c.mesh.position.set(c.x, 0, c.z);
-        c.mesh.rotation.y = Math.PI;
+        c.mesh.rotation.y = Math.atan2(s.x - c.x, s.z - c.z);
         if (arrived) {
           c.x = s.x; c.z = s.z;
           c.state = 'wait_order';
-          c.mesh.position.y = 0;
+          setPose(c.mesh, 'sit');
+          c.mesh.position.set(s.x, -0.21, s.z);
+          c.mesh.rotation.y = Math.PI;
         }
       } else if (c.state === 'wait_order' || c.state === 'wait_food') {
         c.patience -= dt;
         if (c.patience <= 0) { removeCustomer(c, true); continue; }
       } else if (c.state === 'walk_out') {
-        var gone = moveTo(c, 0, 7.6, 2.2, dt);
+        var ox = 0, oz = 7.6;
+        if (c.wp < c.outPath.length) { ox = c.outPath[c.wp][0]; oz = c.outPath[c.wp][1]; }
+        var gone = moveTo(c, ox, oz, 2.2, dt);
+        if (gone && c.wp < c.outPath.length) { c.wp++; gone = false; }
         c.mesh.position.set(c.x, 0, c.z);
-        c.mesh.rotation.y = 0;
+        c.mesh.rotation.y = Math.atan2(ox - c.x, oz - c.z);
         if (gone) { removeCustomer(c, false); continue; }
       }
       updateBubble(c);
@@ -738,8 +1102,12 @@
     tagV.set(c.x, c.mesh.position.y + 2.45, c.z).project(camera);
     if (tagV.z > 1) { c.tagEl.style.display = 'none'; return; }
     c.tagEl.style.display = 'block';
-    c.tagEl.style.left = ((tagV.x * 0.5 + 0.5) * window.innerWidth) + 'px';
-    c.tagEl.style.top = ((-tagV.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+    var tlx = (tagV.x * 0.5 + 0.5) * window.innerWidth;
+    var tly = (-tagV.y * 0.5 + 0.5) * window.innerHeight;
+    tlx = Math.max(46, Math.min(window.innerWidth - 46, tlx));
+    tly = Math.max(62, Math.min(window.innerHeight - 40, tly));
+    c.tagEl.style.left = tlx + 'px';
+    c.tagEl.style.top = tly + 'px';
     var a = Math.max(0, Math.min(1, (3.0 - dist) / 1.1));
     c.tagEl.style.opacity = a.toFixed(2);
     c.tagEl.style.fontSize = (10 + a * 4).toFixed(0) + 'px';
@@ -753,8 +1121,12 @@
     projV.project(camera);
     if (projV.z > 1 || projV.z < -1) { c.el.style.display = 'none'; return; }
     c.el.style.display = 'block';
-    c.el.style.left = ((projV.x * 0.5 + 0.5) * window.innerWidth) + 'px';
-    c.el.style.top = ((-projV.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+    var blx = (projV.x * 0.5 + 0.5) * window.innerWidth;
+    var bly = (-projV.y * 0.5 + 0.5) * window.innerHeight;
+    blx = Math.max(52, Math.min(window.innerWidth - 52, blx));
+    bly = Math.max(96, Math.min(window.innerHeight - 30, bly));
+    c.el.style.left = blx + 'px';
+    c.el.style.top = bly + 'px';
     var pct = Math.max(0, c.patience / c.maxPatience);
     if (c.state === 'wait_order') {
       c.tx.textContent = 'عايز يطلب';
@@ -766,9 +1138,34 @@
   }
 
   /* ---------- واجهة اللعب ---------- */
+  function updateGoal() {
+    var el = $('hGoal');
+    if (!el) return;
+    var waiting = 0, ready = 0, pending = 0, i;
+    for (i = 0; i < customers.length; i++) if (customers[i].state === 'wait_order') waiting++;
+    for (i = 0; i < cooks.length; i++) if (cooks[i].ready) ready++;
+    for (i = 0; i < tickets.length; i++) if (tickets[i].state === 'queued') pending++;
+    var g;
+    if (hand && hand.stage === 'cooked') g = 'قدّم الأكل للزبون';
+    else if (ready) g = 'شيل الأكل من الطاسة بسرعة';
+    else if (hand && hand.stage === 'raw') g = 'قطّع المكونة على اللوح';
+    else if (hand && hand.stage === 'chopped') g = 'حط المكونة في الطاسة';
+    else if (board && !board.done) g = 'دوس وفضل دايس عشان تقطع';
+    else if (board && board.done) g = 'شيل اللي اتقطع من اللوح';
+    else if (pending) {
+      var ft = freeTicketForRaw();
+      if (ft && stockOf(ft.dish.ing) <= 0) g = 'اشتري مكونات من الكمبيوتر';
+      else g = 'هات مكونة من التلاجة';
+    } else if (waiting) g = 'روح للزبون وخد الطلب';
+    else g = 'استنى زبون يدخل…';
+    if (el.textContent !== g) el.textContent = g;
+  }
+
   function updateHUD() {
     elMoney.textContent = game.money;
     elServed.textContent = game.served;
+    var st = $('hStock');
+    if (st) st.textContent = totalStock();
     var dayEl = $('hDay');
     if (dayEl) dayEl.textContent = game.day;
     var t = Math.max(0, Math.ceil(game.time));
@@ -785,7 +1182,7 @@
   }
 
   /* ---------- شاشات ---------- */
-  var SCREENS = ['menu', 'customize', 'settings', 'end'];
+  var SCREENS = ['menu', 'customize', 'settings', 'end', 'comp'];
   function showScreen(id) {
     SCREENS.forEach(function (s) { $(s).classList.toggle('hidden', s !== id); });
   }
@@ -794,9 +1191,11 @@
   function clearDay() {
     customers.slice().forEach(function (c) { removeCustomer(c, false); });
     tickets.length = 0;
-    carrying = null; cook = null;
+    hand = null; board = null; chopping = false;
+    showBoardItem(null);
+    cooks.length = 0;
+    for (var ci = 0; ci < panFood.length; ci++) panFood[ci].visible = false;
     if (stoveGlow) stoveGlow.visible = false;
-    if (cookFood) cookFood.visible = false;
     game.time = DAY_SECONDS;
     game.sales = 0; game.expenses = 0; game.arrivals = 0; game.served = 0; game.missed = 0;
     game.burns = 0; game.ratingSum = 0; game.ratingCount = 0;
@@ -811,6 +1210,7 @@
     game.mode = 'play';
     game.day = rest.day || 1;
     game.money = rest.money || 0;
+    refreshSign();
     clearDay();
   }
 
@@ -843,6 +1243,16 @@
     if (game.ratingCount > 0) stars = (game.ratingSum / game.ratingCount) * 5 - game.burns * 0.3;
     stars = Math.max(0, Math.min(5, stars));
     $('eRating').textContent = game.ratingCount ? (Math.round(stars * 10) / 10) + ' من 5' : '—';
+    var tot = game.served + game.missed + game.burns;
+    var ratio = tot > 0 ? game.served / tot : 0;
+    var starsN = 1;
+    if (game.served >= 2 && ratio >= 0.5) starsN = 2;
+    if (game.served >= 3 && ratio >= 0.75) starsN = 3;
+    if ($('eStars')) {
+      var sh = '';
+      for (var si2 = 0; si2 < 3; si2++) sh += si2 < starsN ? '<b>★</b>' : '★';
+      $('eStars').innerHTML = sh;
+    }
     var line = 'يوم ' + game.day + ': مطعمك لسه صغير… جرّب تاني';
     if (game.served >= 3) line = 'يوم ' + game.day + ': شغل تمام!';
     if (game.served >= 6) line = 'يوم ' + game.day + ': شيف بجد!';
@@ -998,7 +1408,7 @@
     }
     decor.visible = q.decor;
     lamp.visible = q.lamp;
-    maxCustomers = Math.min(3, q.maxCustomers + ((rest.upgrades && rest.upgrades.tables) ? 1 : 0));
+    maxCustomers = Math.min(SEATS.length, q.maxCustomers + ((rest.upgrades && rest.upgrades.tables) ? 1 : 0));
     scene.traverse(function (o) {
       if (o.isMesh) {
         o.castShadow = q.shadows;
@@ -1021,35 +1431,86 @@
     $('qualityNote').textContent = q.note;
   }
 
-  /* ---------- تطوير المطعم ---------- */
+  /* ---------- تطوير المطعم والمكونات ---------- */
+  function upgradeButton(u) {
+    var owned = !!(rest.upgrades && rest.upgrades[u.id]);
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn' + (owned ? ' ghost' : '');
+    b.style.marginTop = '4px';
+    b.style.fontSize = '13px';
+    b.style.padding = '7px';
+    if (owned) b.textContent = u.name + ' — اشتريته';
+    else b.textContent = u.name + ' — ' + u.price + ' جنيه';
+    b.disabled = owned || game.money < u.price;
+    if (b.disabled && !owned) b.style.opacity = '.55';
+    b.addEventListener('click', function () {
+      if (owned || game.money < u.price) return;
+      game.money -= u.price;
+      rest.upgrades[u.id] = 1;
+      persistRest();
+      if (u.id === 'microwave') addMicrowave();
+      if (u.id === 'tables') addTable(3);
+      applyQuality();
+      renderShop(); paintComputer(); updateHUD();
+      beep(820, 0.1);
+    });
+    return b;
+  }
+
   function renderShop() {
     var box = $('shop');
     if (!box) return;
     box.innerHTML = '';
-    UPGRADES.forEach(function (u) {
-      var owned = !!(rest.upgrades && rest.upgrades[u.id]);
+    UPGRADES.forEach(function (u) { box.appendChild(upgradeButton(u)); });
+  }
+
+  /* ---------- كمبيوتر المطبخ ---------- */
+  function paintComputer() {
+    if (!$('compIng')) return;
+    $('compMoney').textContent = 'معاك ' + game.money + ' جنيه';
+    var ing = $('compIng');
+    ing.innerHTML = '';
+    INGREDIENTS.forEach(function (g) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'btn' + (owned ? ' ghost' : '');
-      b.style.marginTop = '4px';
-      b.style.fontSize = '13px';
-      b.style.padding = '7px';
-      if (owned) b.textContent = u.name + ' — اشتريته';
-      else b.textContent = u.name + ' — ' + u.price + ' جنيه';
-      b.disabled = owned || game.money < u.price;
-      if (b.disabled && !owned) b.style.opacity = '.55';
+      b.className = 'btn';
+      b.disabled = game.money < g.price;
+      if (b.disabled) b.style.opacity = '.55';
+      var t = document.createElement('span');
+      t.textContent = g.name + ' — ' + g.price + ' جنيه';
+      var q = document.createElement('span');
+      q.className = 'qty';
+      q.textContent = 'عندك ' + stockOf(g.id);
+      b.appendChild(t); b.appendChild(q);
       b.addEventListener('click', function () {
-        if (owned || game.money < u.price) return;
-        game.money -= u.price;
-        rest.upgrades[u.id] = 1;
+        if (game.money < g.price) return;
+        game.money -= g.price;
+        game.expenses += g.price;
+        rest.stock[g.id] = stockOf(g.id) + 1;
         persistRest();
-        if ($('eMoney2')) $('eMoney2').textContent = game.money + ' جنيه';
-        applyQuality();
-        renderShop();
-        beep(820, 0.1);
+        paintComputer(); updateHUD();
+        beep(760, 0.07);
       });
-      box.appendChild(b);
+      ing.appendChild(b);
     });
+    var eq = $('compEq');
+    eq.innerHTML = '';
+    UPGRADES.forEach(function (u) { eq.appendChild(upgradeButton(u)); });
+  }
+
+  function openComputer() {
+    if (game.mode !== 'play') return;
+    game.mode = 'comp';
+    paintComputer();
+    hudEl.classList.add('hidden');
+    showScreen('comp');
+    beep(680, 0.08);
+  }
+  function closeComputer() {
+    hideAllScreens();
+    hudEl.classList.remove('hidden');
+    game.mode = 'play';
   }
 
   /* ---------- خانات الحفظ ---------- */
@@ -1152,6 +1613,17 @@
     });
   });
   $('nextDayBtn').addEventListener('click', nextDay);
+  if ($('compClose')) $('compClose').addEventListener('click', closeComputer);
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && game.mode === 'comp') closeComputer();
+  });
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target;
+    while (t && t !== document.body) {
+      if (t.tagName === 'BUTTON' && !t.disabled) { beep(520, 0.035); break; }
+      t = t.parentNode;
+    }
+  }, { passive: true });
   $('menuBtn').addEventListener('click', function () { game.mode = 'menu'; renderSlots(); showScreen('menu'); });
 
   /* ---------- الحلقة الرئيسية ---------- */
@@ -1167,6 +1639,8 @@
       updatePlayer(dt);
       updateCustomers(dt);
       updateCook(dt);
+      updateChop(dt);
+      updateTicketBars();
 
       game.time -= dt;
       if (game.time <= 0) { game.time = 0; updateHUD(); endGame(); }
@@ -1180,13 +1654,25 @@
         var p = promptFor(tgt);
         if (p) { elPrompt.textContent = p; elPrompt.classList.remove('hidden'); }
         else elPrompt.classList.add('hidden');
+        updateGoal();
+        var cw = $('cookWrap');
+        if (cw) {
+          if (cooks.length) {
+            var c0 = cooks[0];
+            var pr = Math.min(1, c0.t / cookDuration());
+            cw.classList.remove('hidden');
+            var fe = $('cookFill');
+            fe.style.width = (pr * 100) + '%';
+            fe.className = (!c0.flipped && !c0.ready && pr >= FLIP_AT) ? 'flip' : '';
+          } else cw.classList.add('hidden');
+        }
         updateHUD();
       }
       if (toastTimer > 0) {
         toastTimer -= dt;
         if (toastTimer <= 0 && toastEl) toastEl.style.display = 'none';
       }
-    } else {
+    } else if (game.mode === 'menu' || game.mode === 'end') {
       menuT += dt;
       camera.position.set(0, 1.68, 3.0);
       camera.rotation.y = Math.sin(menuT * 0.22) * 0.18;
@@ -1209,5 +1695,5 @@
   $('nameInput').value = save.name || '';
   refreshHandColors();
   requestAnimationFrame(loop);
-  window.MATAMNA = { state: game, player: player, customers: customers, tickets: tickets, action: doAction };
+  window.MATAMNA = { state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, carryTest: function (i, st) { hand = { dish: DISHES[i || 0], ticket: null, stage: st || 'cooked' }; refreshCarry(); }, hand: function () { return hand; }, board: function () { return board; }, chop: function (v) { chopping = !!v; } };
 })();
