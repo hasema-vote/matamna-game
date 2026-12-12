@@ -3,37 +3,73 @@
   'use strict';
 
   /* ---------- الحفظ ---------- */
-  /* حساب اللاعب (على الموبايل ده): الاسم والشكل والإعدادات */
-  var PROFILE_KEY = 'matamna_profile_v1';
-  /* المطعم: الفلوس واليوم والتطويرات — ده اللي هيبقى مشترك في اللعب مع الصحاب */
-  var REST_KEY = 'matamna_restaurant_v1';
+  /* ٣ خانات حفظ — كل خانة مطعم/عالم لوحده */
+  var SLOT_COUNT = 3;
+  var ACTIVE_KEY = 'matamna_active_slot';
+  var SETTINGS_KEY = 'matamna_settings_v1';
+  function slotKey(i) { return 'matamna_slot' + (i + 1); }
 
   var save = { name: '', gender: 'boy', outfit: 'chef', shirt: '#f6f3ea', skin: '#d8a87a',
-    hat: '#f6f3ea', quality: 'med', sound: 'on' };
+    hat: '#f6f3ea', shopName: '', quality: 'med', sound: 'on' };
   var rest = { money: 0, day: 1, upgrades: {}, best: 0 };
+  var slots = [null, null, null];
+  var activeSlot = 0;
 
   function loadJSON(key) {
     try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
   }
-  var p0 = loadJSON(PROFILE_KEY);
-  if (p0) for (var k0 in save) if (p0[k0] !== undefined) save[k0] = p0[k0];
-  var r0 = loadJSON(REST_KEY);
-  if (r0) {
-    if (typeof r0.money === 'number') rest.money = r0.money;
-    if (typeof r0.day === 'number') rest.day = r0.day;
-    if (typeof r0.best === 'number') rest.best = r0.best;
-    if (r0.upgrades && typeof r0.upgrades === 'object') rest.upgrades = r0.upgrades;
+
+  function loadSlot(i) {
+    activeSlot = i;
+    var s = slots[i];
+    if (s) {
+      for (var k in save) if (s[k] !== undefined) save[k] = s[k];
+      rest.money = s.money || 0; rest.day = s.day || 1;
+      rest.upgrades = s.upgrades || {}; rest.best = s.best || 0;
+    } else {
+      save.name = ''; save.gender = 'boy'; save.outfit = 'chef';
+      save.shirt = '#f6f3ea'; save.skin = '#d8a87a'; save.hat = '#f6f3ea';
+      save.shopName = 'مطعم ' + (i + 1);
+      rest.money = 0; rest.day = 1; rest.upgrades = {}; rest.best = 0;
+    }
+    try { localStorage.setItem(ACTIVE_KEY, JSON.stringify(i)); } catch (e) {}
   }
-  function persist() { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(save)); } catch (e) {} }
-  function persistRest() {
-    rest.money = game.money;
-    rest.day = game.day;
-    try { localStorage.setItem(REST_KEY, JSON.stringify(rest)); } catch (e) {}
+
+  function persist() {
+    slots[activeSlot] = {
+      created: true, name: save.name, gender: save.gender, outfit: save.outfit,
+      shirt: save.shirt, skin: save.skin, hat: save.hat, shopName: save.shopName,
+      money: rest.money, day: rest.day, upgrades: rest.upgrades, best: rest.best
+    };
+    try {
+      localStorage.setItem(slotKey(activeSlot), JSON.stringify(slots[activeSlot]));
+      localStorage.setItem(ACTIVE_KEY, JSON.stringify(activeSlot));
+    } catch (e) {}
   }
+  function persistSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ quality: save.quality, sound: save.sound })); } catch (e) {}
+  }
+  function persistRest() { rest.money = game.money; rest.day = game.day; persist(); }
   function resetAll() {
-    try { localStorage.removeItem(PROFILE_KEY); localStorage.removeItem(REST_KEY); } catch (e) {}
+    try {
+      for (var i = 0; i < SLOT_COUNT; i++) localStorage.removeItem(slotKey(i));
+      localStorage.removeItem(SETTINGS_KEY); localStorage.removeItem(ACTIVE_KEY);
+    } catch (e) {}
     location.reload();
   }
+  function resetSlot() { try { localStorage.removeItem(slotKey(activeSlot)); } catch (e) {} location.reload(); }
+
+  (function boot() {
+    for (var i = 0; i < SLOT_COUNT; i++) {
+      var s = loadJSON(slotKey(i));
+      slots[i] = (s && s.created) ? s : null;
+    }
+    var a = loadJSON(ACTIVE_KEY);
+    if (typeof a === 'number' && a >= 0 && a < SLOT_COUNT) activeSlot = a;
+    var st = loadJSON(SETTINGS_KEY);
+    if (st) { if (st.quality) save.quality = st.quality; if (st.sound) save.sound = st.sound; }
+    loadSlot(activeSlot);
+  })();
 
   var SHIRTS = ['#4a86c8', '#d1495b', '#5aa469', '#e0863c', '#8e6bbf', '#e8c15a', '#3b4a5a', '#f2f2f2'];
   var SKINS  = ['#f0c9a4', '#d8a87a', '#b98356', '#8d5a3b', '#6b4029'];
@@ -397,8 +433,10 @@
   var tickets = [];
   var carrying = null;   // { dish, ticket }
   var cook = null;       // { dish, ticket, t, dur, ready, burn }
+  var RENT = 30;
   var game = { mode: 'menu', day: 1, time: DAY_SECONDS, money: 0,
-    sales: 0, expenses: 0, arrivals: 0, served: 0, missed: 0, spawnTimer: 1.2 };
+    sales: 0, expenses: 0, arrivals: 0, served: 0, missed: 0, burns: 0,
+    ratingSum: 0, ratingCount: 0, spawnTimer: 1.2 };
 
   /* ---------- صوت بسيط ---------- */
   var actx = null;
@@ -522,6 +560,7 @@
     if (!t) return;
     cook = { dish: t.dish, ticket: t, t: 0, ready: false, burn: 0 };
     game.expenses += t.dish.cost;
+    persistRest();
     cookFood.visible = true;
     cookFood.material = mat(t.dish.color);
     stoveGlow.visible = true;
@@ -542,6 +581,7 @@
       cook.burn += dt;
       if (cook.burn >= READY_WINDOW) {
         cook.ticket.cooked = false;
+        game.burns++;
         cook = null;
         stoveGlow.visible = false;
         cookFood.visible = false;
@@ -630,6 +670,9 @@
       game.money += price;
       game.sales += price;
       game.served++;
+      var leftRatio = Math.max(0, c.patience / c.maxPatience);
+      game.ratingSum += 0.5 + 0.5 * leftRatio;
+      game.ratingCount++;
       for (var i = tickets.length - 1; i >= 0; i--) if (tickets[i].c === c) tickets.splice(i, 1);
       carrying = null; refreshCarry(); refreshTickets();
       c.state = 'walk_out';
@@ -749,6 +792,7 @@
     if (cookFood) cookFood.visible = false;
     game.time = DAY_SECONDS;
     game.sales = 0; game.expenses = 0; game.arrivals = 0; game.served = 0; game.missed = 0;
+    game.burns = 0; game.ratingSum = 0; game.ratingCount = 0;
     game.spawnTimer = 0.5;
     player.x = 0; player.z = -3.6; player.yaw = Math.PI; player.pitch = -0.02;
     hideAllScreens();
@@ -775,6 +819,7 @@
     if (toastEl) toastEl.style.display = 'none';
     hudEl.classList.add('hidden');
     customers.slice().forEach(function (c) { removeCustomer(c, false); });
+    game.expenses += RENT;
     var net = game.sales - game.expenses;
     $('eSales').textContent = game.sales + ' جنيه';
     $('eExpenses').textContent = game.expenses + ' جنيه';
@@ -782,6 +827,10 @@
     $('eArrivals').textContent = game.arrivals;
     $('eServed').textContent = game.served;
     $('eMissed').textContent = game.missed;
+    var stars = 0;
+    if (game.ratingCount > 0) stars = (game.ratingSum / game.ratingCount) * 5 - game.burns * 0.3;
+    stars = Math.max(0, Math.min(5, stars));
+    $('eRating').textContent = game.ratingCount ? (Math.round(stars * 10) / 10) + ' من 5' : '—';
     var line = 'يوم ' + game.day + ': مطعمك لسه صغير… جرّب تاني';
     if (game.served >= 3) line = 'يوم ' + game.day + ': شغل تمام!';
     if (game.served >= 6) line = 'يوم ' + game.day + ': شيف بجد!';
@@ -894,6 +943,7 @@
 
   function openCustomize() {
     $('custName').value = save.name || '';
+    if ($('shopInput')) $('shopInput').value = save.shopName || '';
     paintCustomize();
     buildSwatches('swShirt', shirtPalette(), 'shirt');
     buildSwatches('swSkin', SKINS, 'skin');
@@ -957,6 +1007,40 @@
     $('qualityNote').textContent = q.note;
   }
 
+  /* ---------- خانات الحفظ ---------- */
+  function renderSlots() {
+    var box = $('slots');
+    if (!box) return;
+    box.innerHTML = '';
+    for (var i = 0; i < SLOT_COUNT; i++) {
+      (function (i) {
+        var sl = slots[i];
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'slot' + (i === activeSlot ? ' on' : '');
+        var t = document.createElement('b');
+        var sp = document.createElement('span');
+        if (sl) {
+          t.textContent = sl.shopName || ('مطعم ' + (i + 1));
+          sp.textContent = 'يوم ' + (sl.day || 1) + ' • ' + (sl.money || 0) + ' جنيه';
+        } else {
+          t.textContent = 'خانة ' + (i + 1);
+          sp.textContent = 'فاضية — ابدأ';
+        }
+        b.appendChild(t); b.appendChild(sp);
+        b.addEventListener('click', function () {
+          persist();
+          loadSlot(i);
+          renderSlots();
+          $('nameInput').value = save.name || '';
+          if ($('shopInput')) $('shopInput').value = save.shopName || '';
+          paintCustomize();
+        });
+        box.appendChild(b);
+      })(i);
+    }
+  }
+
   /* ---------- ربط الأزرار ---------- */
   $('nameInput').value = save.name || '';
   $('startBtn').addEventListener('click', function () {
@@ -976,9 +1060,12 @@
   });
   $('custSave').addEventListener('click', function () {
     save.name = ($('custName').value || '').trim() || 'الشيف';
+    if ($('shopInput')) save.shopName = ($('shopInput').value || '').trim() || save.shopName;
     persist();
     $('nameInput').value = save.name;
     pvTag.textContent = save.name;
+    persist();
+    renderSlots();
     showScreen('menu');
   });
   $('custBack').addEventListener('click', function () {
@@ -988,7 +1075,11 @@
   $('setBack').addEventListener('click', function () { showScreen('menu'); });
   var resetBtn = $('resetBtn');
   if (resetBtn) resetBtn.addEventListener('click', function () {
-    if (window.confirm('هتمسح كل حاجة: الفلوس والاسم والشكل والتطويرات. متأكد؟')) resetAll();
+    if (window.confirm('هتمسح الخانة دي بس: الفلوس والاسم والشكل والتطويرات. متأكد؟')) resetSlot();
+  });
+  var resetAllBtn = $('resetAllBtn');
+  if (resetAllBtn) resetAllBtn.addEventListener('click', function () {
+    if (window.confirm('هتمسح التلات خانات كلهم والإعدادات. متأكد؟')) resetAll();
   });
   Array.prototype.forEach.call($('genderSeg').children, function (b) {
     b.addEventListener('click', function () {
@@ -1002,7 +1093,7 @@
   Array.prototype.forEach.call($('qualitySeg').children, function (b) {
     b.addEventListener('click', function () {
       save.quality = b.dataset.q;
-      persist();
+      persistSettings();
       applyQuality();
       paintSettings();
     });
@@ -1010,13 +1101,13 @@
   Array.prototype.forEach.call($('soundSeg').children, function (b) {
     b.addEventListener('click', function () {
       save.sound = b.dataset.s;
-      persist();
+      persistSettings();
       paintSettings();
       if (save.sound === 'on') beep(660, 0.08);
     });
   });
   $('nextDayBtn').addEventListener('click', nextDay);
-  $('menuBtn').addEventListener('click', function () { game.mode = 'menu'; showScreen('menu'); });
+  $('menuBtn').addEventListener('click', function () { game.mode = 'menu'; renderSlots(); showScreen('menu'); });
 
   /* ---------- الحلقة الرئيسية ---------- */
   var clock = performance.now();
@@ -1069,6 +1160,8 @@
 
   applyQuality();
   paintSettings();
+  renderSlots();
+  $('nameInput').value = save.name || '';
   refreshHandColors();
   requestAnimationFrame(loop);
   window.MATAMNA = { state: game, player: player, customers: customers, tickets: tickets, action: doAction };
