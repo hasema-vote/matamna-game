@@ -1832,8 +1832,9 @@
   }
 
   var toastEl = null, toastTimer = 0;
-  function toast(msg, secs) {
+  function toast(msg, secs, note) {
     if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'toast'; document.body.appendChild(toastEl); }
+    toastEl.className = note ? 'toast note' : 'toast';
     toastEl.textContent = msg;
     toastEl.style.display = 'block';
     toastTimer = secs || 1.2;
@@ -2566,11 +2567,25 @@
     fridgeEl.classList.remove('hidden');
   }
 
+  /* المضيف كمان بيشوف الإشعارات: بيقراها من قايمة السيرفر بدل ما تتشال */
+  var hostNoticeId = 0;
+  function drainHostNotices() {
+    var arr = window.MATAMNA_NET && window.MATAMNA_NET.notices;
+    if (!arr || !arr.length) return;
+    for (var i = 0; i < arr.length; i++) {
+      var n = arr[i];
+      if (!n || !n.id || n.id <= hostNoticeId) continue;
+      hostNoticeId = n.id;
+      if (window.MATAMNA_NET.onNotice) { try { window.MATAMNA_NET.onNotice(n); } catch (e) {} }
+    }
+  }
+
   function loop(now) {
     var dt = (now - clock) / 1000;
     clock = now;
     autoSave();
     paintFridge();
+    drainHostNotices();
     /* الموسيقى بتتظبط من هنا كل فريم — مفيش حاجة تقدر تسيبها على التراك الغلط */
     if (window.AUDIO && window.AUDIO.isUnlocked()) {
       var wantTrack = (game.mode === 'play') ? 'play' : 'menu';
@@ -2719,16 +2734,16 @@
     window.MATAMNA_NET.onNotice = function (n) {
       if (!n) return;
       var who = n.name || 'الشيف';
-      if (n.kind === 'join') { toast('دخل معاك صاحبك (' + who + ')', 4); beep(880, 0.09, 'sine'); }
-      else if (n.kind === 'leave') { toast('خرج صاحبك (' + who + ')', 4); }
-      else if (n.kind === 'buy') { toast(who + ' اشترى ' + (n.text || 'حاجة'), 4); }
+      if (n.kind === 'join') { toast('دخل معاك صاحبك ' + who, 4, true); beep(880, 0.09, 'sine'); }
+      else if (n.kind === 'leave') { toast('خرج صاحبك ' + who, 4, true); }
+      else if (n.kind === 'buy') { toast(who + ' اشترى ' + (n.text || 'حاجة'), 4, true); }
     };
     window.MATAMNA_NET.onJoinHost = function (hostName) {
-      toast('دخلت مطعم صاحبك (' + (hostName || 'صاحبك') + ')', 4);
+      toast('دخلت مطعم ' + (hostName || 'صاحبك'), 4, true);
       beep(880, 0.09, 'sine');
     };
     window.MATAMNA_NET.onLost = function () {
-      toast('صاحب اللعبة خرج', 4);
+      toast('صاحب اللعبة خرج', 4, true);
       try { window.MATAMNA_NET.stop(); } catch (e) {}
       game.mode = 'menu';
       if ($('helpBtn')) $('helpBtn').classList.add('hidden');
