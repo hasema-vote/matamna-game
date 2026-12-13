@@ -2407,8 +2407,11 @@
   var setFromPlay = false;
   if ($('setBtn')) $('setBtn').addEventListener('click', function () {
     if (game.mode !== 'play') return;
-    setFromPlay = true;
-    game.mode = 'settings';
+    /* لو في الغرفة مع ضيف اليوم بيكمل شغال — بيسيب الإعدادات بس */
+    var N = window.MATAMNA_NET;
+    var solo = !N || ((!N.mode || N.mode === 'local') && (!N.role || N.role() === 'local'));
+    setFromPlay = solo;
+    if (solo) game.mode = 'settings';
     if ($('helpBtn')) $('helpBtn').classList.add('hidden');
     $('setBtn').classList.add('hidden');
     paintSettings();
@@ -2595,7 +2598,7 @@
       if (e) { var txt = '× ' + stockOf(g.id); if (e.textContent !== txt) e.textContent = txt; }
     });
     /* البانل متعلّق فوق التلاجة نفسها في المشهد — بيتحرك مع الكاميرا */
-    _fv.set(5.0, 1.85, -4.6).project(camera);
+    _fv.set(5.0, 1.72, -4.6).project(camera);
     if (_fv.z > 1) { fridgeEl.classList.add('hidden'); return; }
     var w = window.innerWidth, h = window.innerHeight;
     var sx = (_fv.x * 0.5 + 0.5) * w;
@@ -2839,7 +2842,7 @@
     var dx = m.position.x - player.x, dz = m.position.z - player.z;
     var dist = Math.sqrt(dx * dx + dz * dz);
     if (dist > 4.6 || game.mode !== 'play') { el.style.display = 'none'; return; }
-    playerTagV.set(m.position.x, m.position.y + 2.55, m.position.z).project(camera);
+    playerTagV.set(m.position.x, m.position.y + 2.1, m.position.z).project(camera);
     if (playerTagV.z > 1) { el.style.display = 'none'; return; }
     el.style.display = 'block';
     var tx = (playerTagV.x * 0.5 + 0.5) * window.innerWidth;
