@@ -224,6 +224,14 @@
 #hurtFlash{position:fixed;inset:0;pointer-events:none;z-index:60;opacity:0;transition:opacity .12s;
   box-shadow:inset 0 0 90px 30px rgba(200,32,32,.85);border-radius:0}
 #hurtFlash.on{opacity:1}
+.tutCard{max-height:calc(100vh - 16px);overflow:auto;padding:12px 14px}
+.tutRow{display:flex;align-items:center;gap:8px;background:#fffaf0;border:1.5px solid #e8dcc6;border-radius:10px;padding:5px 8px;margin:4px 0}
+.tutRow .ti{flex:0 0 22px;height:22px;border-radius:50%;background:#e0863c;color:#fff;font-size:12px;
+  font-weight:800;display:flex;align-items:center;justify-content:center}
+.tutRow .tt2{font-size:12.5px;font-weight:700;color:#4a3a28;text-align:right;flex:1;line-height:1.35}
+.helpBtn{position:fixed;left:10px;top:8px;z-index:40;width:30px;height:30px;border-radius:50%;
+  border:none;background:rgba(74,58,40,.55);color:#fff;font-size:15px;font-weight:800;cursor:pointer}
+.helpBtn.hidden{display:none}
 </style>
 </head>
 <body>
@@ -231,6 +239,7 @@
 <div id="bubbles"></div>
 <div id="tags"></div>
 
+<button class="helpBtn" id="helpBtn" type="button" aria-label="مساعدة">؟</button>
 <div id="hud" class="hidden">
   <div class="hud-top">
     <div class="pill">اليوم <b id="hDay">1</b></div>
@@ -268,6 +277,20 @@
     </button>
     <button class="btn locked" id="friendsBtn" disabled>العب مع أصحابك <span class="soon">قريبًا</span></button>
     <button class="btn ghost" id="settingsBtn">إعدادات</button>
+  </div>
+</div>
+
+
+<div id="tutorial" class="screen hidden">
+  <div class="card tutCard">
+    <h1 style="font-size:20px;margin:2px 0 6px">إزاي تلعب؟</h1>
+    <div class="tutRow"><span class="ti">١</span><span class="tt2">حرّك بالعصاية اللي على الشمال (أو الأسهم على الكمبيوتر)</span></div>
+    <div class="tutRow"><span class="ti">٢</span><span class="tt2">روح للزبون القاعد ودوس «استخدم» تاخد طلبه</span></div>
+    <div class="tutRow"><span class="ti">٣</span><span class="tt2">هات المكونة من التلاجة، وقطعها على اللوح</span></div>
+    <div class="tutRow"><span class="ti">٤</span><span class="tt2">حطها في الطاسة، اقلبها في وقتها، وشيلها قبل ما تحترق</span></div>
+    <div class="tutRow"><span class="ti">٥</span><span class="tt2">ارجع للزبون وقدّمه — وخد فلوسك</span></div>
+    <div class="tutRow"><span class="ti">٦</span><span class="tt2">نار أو بقعة؟ دوس «استخدم» عليها تطفّيها وتنضفها</span></div>
+    <button class="btn primary" id="tutStart" style="margin-top:8px">يلا نبدأ</button>
   </div>
 </div>
 
@@ -313,6 +336,7 @@
     </div>
     <button class="btn ghost" id="resetBtn" style="margin-top:12px;border-color:#d1495b;color:#a8323f">امسح الخانة الحالية</button>
     <button class="btn ghost" id="resetAllBtn" style="margin-top:6px;border-color:#d1495b;color:#a8323f">امسح كل الخانات</button>
+    <button class="btn" id="reCustom" style="margin-top:12px">غيّر شكل الشيف</button>
     <button class="btn ghost" id="setBack" style="margin-top:8px">رجوع</button>
   </div>
 </div>
@@ -362,11 +386,11 @@
     document.write('<script src="https://unpkg.com/three@0.150.1/build/three.min.js"><\/script>');
   }
 </script>
-<script src="furniture.js?v=27"></script>
-<script src="dishes.js?v=27"></script>
-<script src="character.js?v=27"></script>
-<script src="state.js?v=27"></script>
-<script src="game.js?v=27"></script>
+<script src="furniture.js?v=28"></script>
+<script src="dishes.js?v=28"></script>
+<script src="character.js?v=28"></script>
+<script src="state.js?v=28"></script>
+<script src="game.js?v=28"></script>
 <div id="hurtFlash"></div>
 </body>
 </html>
