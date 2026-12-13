@@ -1,0 +1,191 @@
+/* ============================================================================
+   radio.js — راديو المطعم: ملفات صوت من موبايل اللاعب، محفوظة في IndexedDB
+   - قائمة تشغيل + اللي بعده / اللي قبله / إعادة
+   - مستوى صوت خاص بالراديو
+   - صوت مكاني: بيعلّى لما تقرب من الراديو ويوطى لما تبعد (THREE.PositionalAudio)
+   ========================================================================== */
+(function () {
+  'use strict';
+  var DB = 'matamna_radio', STORE = 'tracks';
+  var db = null, files = [], cur = -1, repeat = false, vol = 0.8;
+  var audioEl = null, pAudio = null, listener = null, meshRef = null, ready = false, lastErr = '';
+
+  function $(id) { return document.getElementById(id); }
+
+  function openDB(cb) {
+    var r;
+    try { r = indexedDB.open(DB, 1); } catch (e) { cb && cb(e); return; }
+    r.onupgradeneeded = function (e) {
+      var d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+    };
+    r.onsuccess = function (e) { db = e.target.result; cb && cb(null); };
+    r.onerror = function (e) { lastErr = 'db-open:' + ((e && e.target && e.target.error && e.target.error.name) || '?'); cb && cb('err'); };
+  }
+
+  function loadAll(cb) {
+    if (!db) { cb && cb(); return; }
+    var q = db.transaction(STORE, 'readonly').objectStore(STORE).getAll();
+    q.onsuccess = function () {
+      files = (q.result || []).map(function (r) {
+        if (!r.url) { try { r.url = URL.createObjectURL(r.blob); } catch (e) {} }
+        return r;
+      });
+      cb && cb();
+    };
+    q.onerror = function () { cb && cb(); };
+  }
+
+  function addFiles(list, cb) {
+    if (!db || !list || !list.length) { cb && cb(); return; }
+    var tx = db.transaction(STORE, 'readwrite'), st = tx.objectStore(STORE), n = 0;
+    Array.prototype.forEach.call(list, function (f) {
+      if (!f || !f.type || f.type.indexOf('audio') !== 0) {
+        if (f && /\.(mp3|m4a|wav|ogg|aac)$/i.test(f.name || '')) { /* نقبله بالاسم */ } else return;
+      }
+      st.add({ name: f.name || 'أغنية', type: f.type || '', blob: f });
+      n++;
+    });
+    tx.oncomplete = function () { loadAll(function () { paint(); cb && cb(n); }); };
+    tx.onerror = function (e) { lastErr = 'tx:' + ((e && e.target && e.target.error && e.target.error.name) || '?'); cb && cb(0); };
+    tx.onabort = function (e) { lastErr = 'abort:' + ((e && e.target && e.target.error && e.target.error.name) || '?'); cb && cb(0); };
+  }
+
+  function removeAt(i) {
+    var f = files[i];
+    if (!f || !db) return;
+    var tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).delete(f.id);
+    tx.oncomplete = function () {
+      if (f.url) { try { URL.revokeObjectURL(f.url); } catch (e) {} }
+      loadAll(paint);
+    };
+  }
+
+  function paint() {
+    var curEl = $('radioNow');
+    if (curEl) {
+      var f = files[cur];
+      curEl.textContent = f ? ('شغّال: ' + f.name) : (files.length ? 'اختار أغنية من القايمة' : 'مفيش أغاني — ضيف من موبايلك');
+    }
+    var rep = $('radioRepeat');
+    if (rep) rep.classList.toggle('on', repeat);
+    var pl = $('radioList');
+    if (pl) {
+      pl.innerHTML = '';
+      if (!files.length) {
+        var e = document.createElement('div');
+        e.className = 'rEmpty';
+        e.textContent = 'مفيش أغاني لسه — دوس «ضيف أغنية»';
+        pl.appendChild(e);
+      }
+      files.forEach(function (f, i) {
+        var row = document.createElement('div');
+        row.className = 'rRow' + (i === cur ? ' on' : '');
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'rPlay'; b.textContent = (i === cur ? '⏸ ' : '▶ ') + f.name;
+        b.addEventListener('click', function () { if (i === cur) toggle(); else playAt(i); });
+        var del = document.createElement('button');
+        del.type = 'button'; del.className = 'rDel'; del.textContent = '✕';
+        del.addEventListener('click', function () { removeAt(i); });
+        row.appendChild(b); row.appendChild(del);
+        pl.appendChild(row);
+      });
+    }
+    var vv = $('radioVolVal');
+    if (vv) vv.textContent = Math.round(vol * 100) + '%';
+    var vs = $('radioVol');
+    if (vs && Math.abs(parseFloat(vs.value) / 100 - vol) > 0.001) vs.value = Math.round(vol * 100);
+  }
+
+  function playAt(i) {
+    if (!files.length) return;
+    cur = (i + files.length) % files.length;
+    var f = files[cur];
+    if (!audioEl || !f || !f.url) return;
+    try {
+      audioEl.src = f.url;
+      audioEl.currentTime = 0;
+      var pr = audioEl.play();
+      if (pr && pr.catch) pr.catch(function () {});
+    } catch (e) {}
+    applyVol();
+    paint();
+  }
+
+  function toggle() {
+    if (!audioEl) return;
+    if (audioEl.paused) {
+      if (cur < 0) { playAt(0); return; }
+      var pr = audioEl.play();
+      if (pr && pr.catch) pr.catch(function () {});
+    } else {
+      audioEl.pause();
+    }
+    paint();
+  }
+
+  function next() { if (files.length) playAt(cur + 1); }
+  function prev() { if (files.length) playAt(cur - 1); }
+
+  function applyVol() {
+    if (pAudio) { try { pAudio.setVolume(vol); } catch (e) {} }
+    if (audioEl) { try { audioEl.volume = 1; } catch (e) {} }
+  }
+
+  /* ربط الراديو بالمشهد: مجسم + صوت مكاني */
+  function attach(scene, camera, mesh) {
+    meshRef = mesh;
+    try {
+      listener = new THREE.AudioListener();
+      camera.add(listener);
+      audioEl = document.createElement('audio');
+      audioEl.preload = 'auto';
+      audioEl.crossOrigin = 'anonymous';
+      audioEl.addEventListener('ended', function () {
+        if (repeat) { try { audioEl.currentTime = 0; audioEl.play(); } catch (e) {} }
+        else next();
+        paint();
+      });
+      pAudio = new THREE.PositionalAudio(listener);
+      pAudio.setMediaElementSource(audioEl);
+      pAudio.setRefDistance(1.6);
+      pAudio.setRolloffFactor(1.4);
+      pAudio.setDistanceModel('exponential');
+      pAudio.setVolume(vol);
+      mesh.add(pAudio);
+    } catch (e) { /* من غير صوت مكاني — نشغل عادي */ }
+    ready = true;
+    openDB(function () { loadAll(paint); });
+  }
+
+  function openUI() {
+    paint();
+    var inp = $('radioFile');
+    if (inp && !inp.__bound) {
+      inp.__bound = true;
+      inp.addEventListener('change', function () {
+        addFiles(inp.files, function () { inp.value = ''; });
+      });
+    }
+    var b;
+    if ((b = $('radioPlayBtn')) && !b.__bound) { b.__bound = true; b.addEventListener('click', toggle); }
+    if ((b = $('radioNext')) && !b.__bound) { b.__bound = true; b.addEventListener('click', next); }
+    if ((b = $('radioPrev')) && !b.__bound) { b.__bound = true; b.addEventListener('click', prev); }
+    if ((b = $('radioRepeat')) && !b.__bound) { b.__bound = true; b.addEventListener('click', function () { repeat = !repeat; paint(); }); }
+    if ((b = $('radioAdd')) && !b.__bound) {
+      b.__bound = true;
+      b.addEventListener('click', function () { var f = $('radioFile'); if (f) f.click(); });
+    }
+    var vs = $('radioVol');
+    if (vs && !vs.__bound) {
+      vs.__bound = true;
+      vs.addEventListener('input', function () { vol = Math.max(0, Math.min(1, parseFloat(vs.value) / 100)); applyVol(); paint(); });
+    }
+  }
+
+  window.RADIO = { attach: attach, openUI: openUI, play: toggle, next: next, prev: prev,
+    volume: function (v) { if (v !== undefined) { vol = v; applyVol(); } return vol; },
+    count: function () { return files.length; },
+    debug: function () { return { db: !!db, files: files.length, err: lastErr, ready: ready }; } };
+})();
