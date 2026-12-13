@@ -14,7 +14,7 @@
   function slotKey(i) { return 'matamna_slot' + (i + 1); }
 
   var save = { name: '', gender: 'boy', outfit: 'chef', shirt: '#f6f3ea', skin: '#d8a87a',
-    hat: '#f6f3ea', shopName: '', quality: 'med', sound: 'on', musicVol: 0.45, sfxVol: 0.85 };
+    hat: '#f6f3ea', shopName: '', quality: 'med', sound: 'on', musicVol: 0.45, sfxVol: 0.85, sens: 1 };
   var rest = { money: 0, day: 1, upgrades: {}, best: 0, stock: null, stars: 0, starsDays: {} };
   function freshStock() { return { meat: 2, pizza: 2, veg: 2, potato: 2 }; }
   var slots = [null, null, null];
@@ -59,7 +59,7 @@
     } catch (e) {}
   }
   function persistSettings() {
-    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ quality: save.quality, sound: save.sound, musicVol: save.musicVol, sfxVol: save.sfxVol })); } catch (e) {}
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ quality: save.quality, sound: save.sound, musicVol: save.musicVol, sfxVol: save.sfxVol, sens: save.sens })); } catch (e) {}
   }
   function persistRest() { rest.money = game.money; rest.day = game.day; persist(); }
   function resetAll() {
@@ -79,7 +79,7 @@
     var a = loadJSON(ACTIVE_KEY);
     if (typeof a === 'number' && a >= 0 && a < SLOT_COUNT) activeSlot = a;
     var st = loadJSON(SETTINGS_KEY);
-    if (st) { if (st.quality) save.quality = st.quality; if (st.sound) save.sound = st.sound; if (typeof st.musicVol === 'number') save.musicVol = st.musicVol; if (typeof st.sfxVol === 'number') save.sfxVol = st.sfxVol; }
+    if (st) { if (st.quality) save.quality = st.quality; if (st.sound) save.sound = st.sound; if (typeof st.musicVol === 'number') save.musicVol = st.musicVol; if (typeof st.sfxVol === 'number') save.sfxVol = st.sfxVol; if (typeof st.sens === 'number') save.sens = st.sens; }
     loadSlot(activeSlot);
   })();
 
@@ -668,7 +668,7 @@
     var dx = e.clientX - lastX, dy = e.clientY - lastY;
     lastX = e.clientX; lastY = e.clientY;
     dragged += Math.abs(dx) + Math.abs(dy);
-    player.yaw -= dx * 0.0052;
+    player.yaw -= dx * 0.0052 * (save.sens || 1);
     player.pitch = Math.max(-0.85, Math.min(0.7, player.pitch - dy * 0.0042));
   }, { passive: false });
   function lookEnd(e) { if (e.pointerId === lookId) { lookActive = false; lookId = null; } }
@@ -693,8 +693,8 @@
     if (!lookActive || lookId !== 'mouse') return;
     var dx = e.clientX - lastX, dy = e.clientY - lastY;
     lastX = e.clientX; lastY = e.clientY;
-    player.yaw -= dx * 0.0045;
-    player.pitch = Math.max(-0.85, Math.min(0.7, player.pitch - dy * 0.0035));
+    player.yaw -= dx * 0.0045 * (save.sens || 1);
+    player.pitch = Math.max(-0.85, Math.min(0.7, player.pitch - dy * 0.0035 * (save.sens || 1)));
   });
   window.addEventListener('mouseup', function () { if (lookId === 'mouse') { lookActive = false; lookId = null; } });
 
@@ -2488,6 +2488,14 @@
         save.musicVol = mv.value / 100;
         window.AUDIO.setMusicVol(save.musicVol);
         if (save.musicVol > 0 && !window.AUDIO.current()) window.AUDIO.music(game.mode === 'play' ? 'play' : 'menu');
+        persistSettings();
+      });
+    }
+    var sn = $('sensVol');
+    if (sn) {
+      sn.value = Math.round((save.sens || 1) * 100);
+      sn.addEventListener('input', function () {
+        save.sens = sn.value / 100;
         persistSettings();
       });
     }
