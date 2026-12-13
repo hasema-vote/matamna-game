@@ -107,6 +107,22 @@
     color:#fff9ef;padding:5px 12px;border-radius:12px;font-size:13px;font-weight:700;
     box-shadow:0 3px 8px rgba(0,0,0,.25)}
   .vol{width:100%;height:26px;margin:2px 0 4px;accent-color:#e0863c;background:transparent}
+  .srow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .srow .sec-title{margin:0}
+  .srow .btn{flex:1}
+  .sval{font-size:11px;font-weight:800;color:#8a4b1e;background:#f0dcbd;border-radius:8px;padding:1px 7px;direction:ltr;min-width:34px;text-align:center}
+  #settings .card{max-height:96vh;overflow-y:auto}
+  @media (max-height:430px){
+    #settings .card{padding:3px 12px}
+    #settings h1{font-size:16px;line-height:1.15;margin:0 0 2px}
+    #settings .sec-title{margin:2px 0 1px;font-size:10px;line-height:1.1}
+    #settings .seg button{padding:3px;font-size:12.5px}
+    #settings .sub{font-size:9.5px;line-height:1.15;margin:2px 0 0}
+    #settings .vol{height:11px;margin:0}
+    #settings .sval{font-size:10px;padding:0 6px;min-width:30px}
+    #settings .srow{margin-top:3px !important}
+    #settings .btn{padding:4px !important;font-size:11px !important;line-height:1.1}
+  }
   .btn.big{font-size:19px;padding:13px;gap:10px;margin-top:10px}
   .btn.big .ic{width:22px;height:22px}
   .menuRow{display:flex;gap:7px;margin-top:8px}
@@ -409,16 +425,20 @@
       <button data-s="on">شغال</button>
       <button data-s="off">مقفول</button>
     </div>
-    <div class="sec-title">مستوى الموسيقى</div>
+    <div class="srow"><span class="sec-title">مستوى الموسيقى</span><b class="sval" id="musicVal">45</b></div>
     <input type="range" id="musicVol" class="vol" min="0" max="100" value="45">
-    <div class="sec-title">مستوى المؤثرات</div>
+    <div class="srow"><span class="sec-title">مستوى المؤثرات</span><b class="sval" id="sfxVal">85</b></div>
     <input type="range" id="sfxVol" class="vol" min="0" max="100" value="85">
-    <div class="sec-title">حساسية الحركة والكاميرا</div>
+    <div class="srow"><span class="sec-title">حساسية الحركة والكاميرا</span><b class="sval" id="sensVal">100%</b></div>
     <input type="range" id="sensVol" class="vol" min="40" max="200" value="100">
-    <button class="btn ghost" id="resetBtn" style="margin-top:12px;border-color:#d1495b;color:#a8323f">امسح الخانة الحالية</button>
-    <button class="btn ghost" id="resetAllBtn" style="margin-top:6px;border-color:#d1495b;color:#a8323f">امسح كل الخانات</button>
-    <button class="btn" id="reCustom" style="margin-top:12px">غيّر شكل الشيف</button>
-    <button class="btn ghost" id="setBack" style="margin-top:8px">رجوع</button>
+    <div class="srow" style="margin-top:8px">
+      <button class="btn ghost" id="resetBtn" style="border-color:#d1495b;color:#a8323f;padding:6px;font-size:12px;margin:0">امسح الخانة الحالية</button>
+      <button class="btn ghost" id="resetAllBtn" style="border-color:#d1495b;color:#a8323f;padding:6px;font-size:12px;margin:0">امسح كل الخانات</button>
+    </div>
+    <div class="srow" style="margin-top:6px">
+      <button class="btn" id="reCustom" style="padding:6px;font-size:12px;margin:0">غيّر شكل الشيف</button>
+      <button class="btn ghost" id="setBack" style="padding:6px;font-size:12px;margin:0">رجوع</button>
+    </div>
   </div>
 </div>
 
@@ -479,11 +499,12 @@
 <script src="furniture.js?v=29"></script>
 <script src="dishes.js?v=29"></script>
 <script src="character.js?v=29"></script>
-<script src="state.js?v=41"></script>
-<script src="net.js?v=41"></script>
-<script src="netsrv.js?v=41"></script>
-<script src="audio.js?v=41"></script>
-<script src="game.js?v=41"></script>
+<script src="state.js?v=42"></script>
+<script src="net.js?v=42"></script>
+<script src="netsrv.js?v=42"></script>
+<script src="audio.js?v=42"></script>
+<script src="game.js?v=42"></script>
+<script src="settings-ui.js?v=1"></script>
 <div id="hurtFlash"></div>
 </body>
 </html>
