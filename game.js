@@ -604,7 +604,7 @@
   }
 
   /* ---------- اللاعب ---------- */
-  var player = { x: 0, z: -3.6, yaw: Math.PI, pitch: -0.02, bob: 0, moving: false, speed: 3.1 };
+  var player = { x: 0, z: -3.6, yaw: Math.PI, pitch: -0.02, bob: 0, moving: false, speed: 3.5 };
   var RADIUS = 0.34;
 
   var input = { jx: 0, jy: 0, kx: 0, ky: 0 };
@@ -1021,7 +1021,7 @@
   var board = null;       // { dish, ticket, chop, done }
   var chopping = false, useHeld = false;
   var boardItem = null;
-  var CHOP_TIME = 1.7;
+  var CHOP_TIME = 1.35;
 
   function refreshCarry() {
     hands.visible = !!hand;
@@ -1073,7 +1073,7 @@
   }
 
   /* ---------- الطبخ: حط → اقلب → شيل ---------- */
-  var COOK_DUR = 3.4, READY_WINDOW = 3.6, FLIP_AT = 0.4, FLIP_END = 0.8;
+  var COOK_DUR = 2.9, READY_WINDOW = 3.2, FLIP_AT = 0.4, FLIP_END = 0.8;
   var PAN_X = [0.7, -0.7];
   var panFire = [0, 0];   // ثواني النار في كل طاسة
   var cooks = [];
