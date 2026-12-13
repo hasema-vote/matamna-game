@@ -187,9 +187,9 @@
     var cv = document.createElement('canvas');
     cv.width = cv.height = 64;
     var g = cv.getContext('2d');
-    g.fillStyle = '#e7d6bd'; g.fillRect(0, 0, 64, 64);
-    g.fillStyle = '#dcc9ad'; g.fillRect(0, 0, 32, 32); g.fillRect(32, 32, 32, 32);
-    g.strokeStyle = 'rgba(140,110,80,.28)'; g.lineWidth = 2;
+    g.fillStyle = '#d99568'; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = '#c9845a'; g.fillRect(0, 0, 32, 32); g.fillRect(32, 32, 32, 32);
+    g.strokeStyle = 'rgba(96,58,34,.34)'; g.lineWidth = 2;
     g.strokeRect(0, 0, 64, 64);
     var t = new THREE.CanvasTexture(cv);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -277,7 +277,7 @@
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
 
-    var wallC = 0xf2e6d2, baseC = 0xc98b5a;
+    var wallC = 0xf8f1e4, baseC = 0xc98b5a;
     /* السقف والحيطان مش بتعمل ظل — عشان الشمس الصناعية توصل جوه */
     var shell = [
       box(14, 0.2, 12, 0xe6d7bf, 0, 3.1, 0),
@@ -289,6 +289,16 @@
       box(2.4, 1.0, 0.3, wallC, 0, 2.5, 6)
     ];
     shell.forEach(function (m3) { m3.userData.noShadow = true; scene.add(m3); });
+    /* شريط سُفلي على الحيطة + خط غامق فوقه = الحيطة بقت مقسومة وواضحة */
+    var bandC = 0xa9c4c9, lineC = 0x6d8f95;
+    var bands = [
+      box(14, 1.0, 0.06, bandC, 0, 0.5, -5.84), box(14, 0.07, 0.08, lineC, 0, 1.03, -5.83),
+      box(0.06, 1.0, 12, bandC, -6.84, 0.5, 0), box(0.08, 0.07, 12, lineC, -6.83, 1.03, 0),
+      box(0.06, 1.0, 12, bandC, 6.84, 0.5, 0), box(0.08, 0.07, 12, lineC, 6.83, 1.03, 0),
+      box(5.8, 1.0, 0.06, bandC, -4.1, 0.5, 5.84), box(5.8, 0.07, 0.08, lineC, -4.1, 1.03, 5.83),
+      box(5.8, 1.0, 0.06, bandC, 4.1, 0.5, 5.84), box(5.8, 0.07, 0.08, lineC, 4.1, 1.03, 5.83)
+    ];
+    bands.forEach(function (m4) { m4.userData.noShadow = true; scene.add(m4); });
     /* برواز باب خشب واضح + اللي برة الباب */
     var frameC = 0x8a5a34;
     scene.add(box(0.17, 2.16, 0.44, frameC, -1.27, 1.08, 6.0));
@@ -1786,6 +1796,8 @@
     var t = Math.max(0, Math.ceil(game.time));
     var m = Math.floor(t / 60), s = t % 60;
     elTime.textContent = m + ':' + (s < 10 ? '0' + s : s);
+    var pt = $('pillTime');
+    if (pt) pt.classList.toggle('low', game.time <= 45);
   }
 
   var toastEl = null, toastTimer = 0;
@@ -2403,7 +2415,8 @@
         }
         var tgt = nearestTarget();
         var p = promptFor(tgt);
-        if (p) { elPrompt.textContent = p; elPrompt.classList.remove('hidden'); }
+        var goalTxt = ($('hGoal') && $('hGoal').textContent) || '';
+        if (p && p !== goalTxt) { elPrompt.textContent = p; elPrompt.classList.remove('hidden'); }
         else elPrompt.classList.add('hidden');
         updateGoal();
         var cw = $('cookWrap');
