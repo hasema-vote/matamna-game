@@ -207,7 +207,8 @@
       '  <div id="netHint">البحث التلقائي مش متاح في المتصفح — استخدم التطبيق</div>',
       '  <div id="netRow"><button class="nbtn" id="netJoinBtn">اتصل</button></div>',
       '  <div class="netsep">٣) السيرفرات المفتوحة دلوقتي</div>',
-      '  <div id="netListBox"><div class="nempty">لسه مفيش — دوس «١» يدوّر</div></div>',
+      '  <div id="netListBox"><div class="nempty">لسه مفيش — دوس «دوّر» تحت</div></div>',
+      '  <button class="nbtn" id="netScanBtn">دوّر على مطاعم مفتوحة</button>',
       '  <button class="nbtn gho" id="netClose">رجوع</button>',
       '</div>'
     ].join('');
@@ -283,6 +284,7 @@
         }
       });
     });
+    $('netScanBtn').addEventListener('click', function () { $('netAutoBtn').click(); });
     $('netJoinBtn').addEventListener('click', function () {
       var v = ($('netCodeInput').value || '').trim();
       if (!v) { $('netStatus').textContent = 'اكتب IP المضيف'; return; }
