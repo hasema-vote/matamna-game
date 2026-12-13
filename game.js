@@ -1813,7 +1813,10 @@
       else g = 'هات مكونة من التلاجة';
     } else if (waiting) g = 'روح للزبون وخد الطلب';
     else if (eating) g = 'الزبون بياكل — استنى اللي بعده';
-    else g = 'استنى زبون يدخل…';
+    else g = '';
+    /* التلميح بيظهر وقت الحاجة بس — مفيش شريط ثابت على الشاشة */
+    if (!g) { el.classList.add('hidden'); return; }
+    el.classList.remove('hidden');
     if (el.textContent !== g) el.textContent = g;
   }
 
