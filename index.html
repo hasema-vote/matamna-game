@@ -57,7 +57,7 @@
   .cust{display:flex;gap:10px;align-items:flex-start}
   .cust .side{flex:0 0 118px;position:relative;text-align:center}
   #pvCanvas{width:106px;height:126px;display:block;margin:0 auto;border-radius:12px;background:#efe2cd}
-  #customize .side .tag{top:auto;bottom:0;left:50%;transform:translateX(-50%)}
+  #customize .side .tag{top:auto;bottom:auto;left:50%;right:auto;transform:translateX(-50%);height:auto;max-width:130px}
   .cust .main{flex:1 1 auto;min-width:0}
   .colors{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
   .colors>div{min-width:0}
@@ -176,9 +176,12 @@
     .fld input{margin-top:1px;padding:4px 8px;font-size:13px;border-radius:9px}
     .btn{padding:6px;font-size:13px;margin-top:2px;border-radius:10px}
     .btn.ghost{padding:6px;font-size:12px}
-    #pvCanvas{width:74px;height:80px}
-    .cust{gap:8px}
-    .cust .side{flex:0 0 90px}
+    #pvCanvas{width:132px;height:206px}
+    .cust{gap:9px}
+    .cust .side{flex:0 0 142px}
+    .cust .main{gap:4px}
+    .row2>.lb{flex:0 0 68px;font-size:11px}
+    .row2>input{padding:4px 8px;font-size:13px}
     h1{font-size:22px}
     .sub{font-size:10px;margin-bottom:3px}
     .slot{padding:2px 4px}
@@ -186,6 +189,19 @@
     #end .stat{font-size:11px}
     #end h1{font-size:15px}
   }
+
+  /* ---- تخصيص الشخصية: صفوف واضحة ---- */
+  .cust{display:flex;gap:12px;align-items:stretch}
+  #customize .card{max-width:540px}
+  .cust .side{flex:0 0 168px;display:flex;align-items:center;justify-content:center;position:relative}
+  #pvCanvas{width:158px;height:236px;display:block;border-radius:12px;background:#efe2cd}
+  .cust .main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px}
+  .row2{display:flex;align-items:center;gap:8px}
+  .row2>.lb{flex:0 0 76px;font-size:12px;font-weight:700;color:#7a5b38;text-align:right}
+  .row2>.seg,.row2>.chips,.row2>.swatches{flex:1 1 auto}
+  .row2>input{flex:1 1 auto;min-width:0;padding:6px 10px;border-radius:10px;border:2px solid #d9b98d;
+    background:#fffdf8;font-family:inherit;font-size:14px;color:#2b2015;text-align:center}
+  .row2>input:focus{outline:none;border-color:#e0863c}
 </style>
 </head>
 <body>
@@ -237,36 +253,18 @@
   <div class="card">
     <div class="cust">
       <div class="side">
-        <canvas id="pvCanvas" width="240" height="300"></canvas>
+        <canvas id="pvCanvas" width="300" height="440"></canvas>
       </div>
       <div class="main">
-        <div class="sec-title">ولد ولا بنت؟</div>
-        <div class="seg" id="genderSeg">
-          <button data-g="boy">ولد</button>
-          <button data-g="girl">بنت</button>
+        <div class="row2"><span class="lb">ولد ولا بنت؟</span>
+          <div class="seg" id="genderSeg"><button data-g="boy">ولد</button><button data-g="girl">بنت</button></div>
         </div>
-        <div class="sec-title">الطقم</div>
-        <div class="chips" id="outfitChips"></div>
-        <div class="colors">
-          <div>
-            <div class="sec-title">لون الطقم</div>
-            <div class="swatches" id="swShirt"></div>
-          </div>
-          <div>
-            <div class="sec-title">لون الإيد</div>
-            <div class="swatches" id="swSkin"></div>
-          </div>
-          <div>
-            <div class="sec-title">لون الطاقية</div>
-            <div class="swatches" id="swHat"></div>
-          </div>
-        </div>
-        <label class="fld" style="margin-top:6px">الاسم
-          <input id="custName" maxlength="14" placeholder="اسمك" autocomplete="off">
-        </label>
-        <label class="fld" style="margin-top:5px">اسم المطعم
-          <input id="shopInput" maxlength="16" placeholder="اسم المطعم" autocomplete="off">
-        </label>
+        <div class="row2"><span class="lb">الطقم</span><div class="chips" id="outfitChips"></div></div>
+        <div class="row2"><span class="lb">لون الهدوم</span><div class="swatches" id="swShirt"></div></div>
+        <div class="row2"><span class="lb">لون الإيد</span><div class="swatches" id="swSkin"></div></div>
+        <div class="row2"><span class="lb">لون الطاقية</span><div class="swatches" id="swHat"></div></div>
+        <div class="row2"><span class="lb">الاسم</span><input id="custName" maxlength="14" placeholder="اسمك" autocomplete="off"></div>
+        <div class="row2"><span class="lb">اسم المطعم</span><input id="shopInput" maxlength="16" placeholder="اسم المطعم" autocomplete="off"></div>
         <div class="row">
           <button class="btn primary" id="custSave">حفظ</button>
           <button class="btn ghost" id="custBack" style="flex:0 0 30%">رجوع</button>
@@ -340,7 +338,7 @@
     document.write('<script src="https://unpkg.com/three@0.150.1/build/three.min.js"><\/script>');
   }
 </script>
-<script src="character.js?v=12"></script>
-<script src="game.js?v=12"></script>
+<script src="character.js?v=13"></script>
+<script src="game.js?v=13"></script>
 </body>
 </html>
