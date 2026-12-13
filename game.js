@@ -1843,6 +1843,8 @@
   var SCREENS = ['menu', 'slotsScreen', 'customize', 'settings', 'end', 'comp', 'tutorial'];
   function showScreen(id) {
     SCREENS.forEach(function (s) { $(s).classList.toggle('hidden', s !== id); });
+    /* وانت في شاشة (منيو/إعدادات/…) كل حاجة بتاعة اللعب تتخبى */
+    document.body.classList.toggle('screen-open', !!id);
   }
   function hideAllScreens() { SCREENS.forEach(function (s) { $(s).classList.add('hidden'); }); }
 
@@ -2228,7 +2230,9 @@
         var info = document.createElement('div');
         info.className = 'info';
         var b = document.createElement('b');
-        b.textContent = 'خانة ' + (i + 1) + (sl && sl.shopName ? ' — ' + sl.shopName : '');
+        b.textContent = (sl && sl.shopName)
+          ? (sl.shopName + ' — خانة ' + (i + 1))
+          : ('خانة ' + (i + 1) + ' — فاضية');
         var sp = document.createElement('span');
         if (sl) {
           function chip(txt) {
@@ -2297,11 +2301,11 @@
         var t = document.createElement('b');
         var sp = document.createElement('span');
         if (sl) {
-          t.textContent = sl.shopName || ('مطعم ' + (i + 1));
+          t.textContent = sl.shopName || ('خانة ' + (i + 1) + ' — فاضية');
           sp.textContent = 'يوم ' + (sl.day || 1) + ' • ' + (sl.money || 0) + ' جنيه • ★ ' + (sl.stars || 0);
         } else {
-          t.textContent = 'خانة ' + (i + 1);
-          sp.textContent = 'فاضية — ابدأ';
+          t.textContent = 'خانة ' + (i + 1) + ' — فاضية';
+          sp.textContent = 'ابدأ جديد';
         }
         b.appendChild(t); b.appendChild(sp);
         b.addEventListener('click', function () {
