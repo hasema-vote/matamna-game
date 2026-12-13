@@ -470,9 +470,18 @@
     mg.font = 'bold 26px Tahoma, Arial';
     mg.fillText('قائمة الأكل', 236, 38);
     mg.font = '20px Tahoma, Arial';
-    [['برجر', 20], ['بيتزا', 24], ['شوربة', 16], ['سلطة', 14], ['بطاطس', 12]].forEach(function (d, i) {
-      mg.fillStyle = '#ffe9c9'; mg.fillText(d[0], 236, 78 + i * 25);
-      mg.fillStyle = '#e0b47c'; mg.fillText(d[1] + ' ج', 60, 78 + i * 25);
+    var shown = [];
+    try {
+      var unl = (typeof unlockedDishes === 'function') ? unlockedDishes() : null;
+      var src = (typeof DISHES !== 'undefined' && DISHES) ? DISHES : [];
+      for (var mi = 0; mi < src.length; mi++) {
+        if (!unl || mi === 0 || unl.indexOf(src[mi].id) >= 0) shown.push(src[mi]);
+      }
+    } catch (e) { shown = []; }
+    if (!shown.length) shown = [{ name: 'برجر', price: 20 }, { name: 'بيتزا', price: 24 }];
+    shown.forEach(function (d, i) {
+      mg.fillStyle = '#ffe9c9'; mg.fillText(d.name, 236, 78 + i * 25);
+      mg.fillStyle = '#e0b47c'; mg.fillText(d.price + ' ج', 60, 78 + i * 25);
     });
     var mtex = new THREE.CanvasTexture(mv);
     if ('encoding' in mtex && THREE.sRGBEncoding) mtex.encoding = THREE.sRGBEncoding;
@@ -821,6 +830,10 @@
     var len = Math.sqrt(mx * mx + my * my);
     if (len > 1) { mx /= len; my /= len; len = 1; }
     player.moving = len > 0.08;
+    if (player.moving) {
+      stepT -= dt;
+      if (stepT <= 0) { stepT = 0.42; try { noiseBurst(0.06, 420 + Math.random() * 90, 0.03, 1.6); } catch (e4) {} }
+    }
 
     if (!isFinite(player.x) || !isFinite(player.z)) { player.x = 0; player.z = -3.6; }
     if (player.moving) {
@@ -882,7 +895,7 @@
   ];
   var DAY_SECONDS = 600;
   /* كل يوم بيصعب شوية: زباين أسرع، صبر أقل */
-  function dayGap(day) { return Math.max(3.2, 8.5 - (day - 1) * 0.75); }
+  function dayGap(day) { return Math.max(2.3, 8.5 - (day - 1) * 1.0); }
   function patienceFor(day) { return Math.max(26, 54 - (day - 1) * 3.2); }
   function customersCap(day) {
     var q = QUALITY[save.quality] || QUALITY.med;
@@ -1059,6 +1072,7 @@
     });
     mesh.position.set(0, 0, 7.2);
     scene.add(mesh);
+    try { beep(1320, 0.09, 'sine'); setTimeout(function () { try { beep(990, 0.12, 'sine'); } catch (e2) {} }, 120); } catch (e1) {}
     var bl = makeBlob(0.42, 0.4); bl.position.set(0, 0.02, 7.2); scene.add(bl);
     var b = makeBubble();
     var tagEl = document.createElement('div');
@@ -1733,9 +1747,10 @@
       var thanks = ['تسلم إيدك!', 'شكرًا يا شيف!', 'الله ينور!', 'ريحتها تجنن!', 'أخيرًا!', 'جاي تاني أكيد'];
       sayText(c.x, c.mesh.position.y + 2.95, c.z, thanks[Math.floor(Math.random() * thanks.length)]);
       c.state = 'eat';
-      c.eatT = 2.4;
+      c.eatT = 5.0;
       c.hopT = 0.5;
       coin();
+      try { noiseBurst(0.09, 3200, 0.05, 1.4); beep(1050, 0.06, 'sine'); } catch (e3) {}
       buzz(22);
       toast('+' + price + ' جنيه');
       updateHUD();
@@ -1802,6 +1817,16 @@
           c.mesh.position.y = -0.21 + Math.sin((1 - hk) * Math.PI) * 0.13;
         } else c.mesh.position.y = -0.21;
         if (c.eatT <= 0) {
+          var rr = Math.max(0, Math.min(1, (c.patience || 0) / (c.maxPatience || 30)));
+          var starsGot = rr > 0.6 ? 3 : (rr > 0.3 ? 2 : 1);
+          var tip = (starsGot >= 3 && rr > 0.75) ? 10 : 5;
+          game.tips = (game.tips || 0) + tip;
+          game.money += tip;
+          var bonus = Math.round((c.dish.price || 0) * (starsGot >= 3 ? 0.2 : (starsGot === 2 ? 0.1 : 0)));
+          if (bonus > 0) { game.money += bonus; game.sales += bonus; }
+          floatEmoji(c.x, 2.35, c.z, starsGot >= 3 ? '⭐⭐⭐' : (starsGot === 2 ? '⭐⭐' : '⭐'));
+          toast('+' + tip + ' تيبس' + (bonus ? ' و +' + bonus + ' زيادة' : ''));
+          updateHUD(); persistRest();
           c.state = 'walk_out';
           c.wp = 0;
           c.outPath = SEATS[c.seat].path.slice().reverse().concat([[0, 7.6]]);
@@ -1978,7 +2003,7 @@
     panFire[0] = 0; panFire[1] = 0;
     if (stoveGlow) stoveGlow.visible = false;
     game.time = DAY_SECONDS;
-    game.sales = 0; game.expenses = 0; game.arrivals = 0; game.served = 0; game.missed = 0;
+    game.sales = 0; game.expenses = 0; game.tips = 0; game.arrivals = 0; game.served = 0; game.missed = 0;
     game.burns = 0; game.ratingSum = 0; game.ratingCount = 0;
     game.spawnTimer = 0.5;
     dayClosing = false;
@@ -2011,7 +2036,7 @@
   var dayClosing = false;
   /* المواعين: كل طبق بيتقدم بيوسّخ طبق، والحوض بيغسلهم */
   var dirtyDishes = 0, DIRTY_MAX = 6;
-  var steamPuffs = [], steamT = 0;
+  var steamPuffs = [], steamT = 0, stepT = 0;
   /* الطفاية: ٣ شحنات في اليوم، والمخزن بيملاها */
   var extCharges = 3, extCarrying = false;
 
@@ -2044,6 +2069,7 @@
     $('eServed').textContent = game.served;
     $('eMissed').textContent = game.missed;
     $('eInside').textContent = stillInside;
+    if ($('eTips')) $('eTips').textContent = (game.tips || 0) + ' جنيه';
     var stars = 0;
     if (game.ratingCount > 0) stars = (game.ratingSum / game.ratingCount) * 5 - game.burns * 0.3;
     stars = Math.max(0, Math.min(5, stars));
@@ -2835,6 +2861,16 @@
       }
       updateTicketBars();
 
+      /* الإضاءة بتتحول من نهار لليل مع الوقت */
+      if (game.mode === 'play') {
+        var prog = 1 - Math.max(0, Math.min(1, game.time / DAY_SECONDS));
+        var ease = prog * prog * (3 - 2 * prog);
+        dir.intensity = 0.56 - 0.40 * ease;
+        hemi.intensity = 0.42 - 0.16 * ease;
+        ambient.intensity = 0.16 - 0.05 * ease;
+        if (lamp) lamp.intensity = 0.30 + 0.45 * ease;
+        hemi.color.setRGB(1, 0.96 - 0.22 * ease, 0.88 - 0.34 * ease);
+      }
       game.time -= dt;
       if (game.time <= 0) {
         game.time = 0; updateHUD();
