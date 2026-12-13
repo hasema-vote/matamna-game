@@ -1,6 +1,7 @@
 /* ================= مطعمنا — النسخة الأولى ================= */
 (function () {
   'use strict';
+  if (window.THREE && THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;
 
   /* ---------- الحفظ ---------- */
   /* ٣ خانات حفظ — كل خانة مطعم/عالم لوحده */
@@ -1572,6 +1573,13 @@
     return false;
   }
 
+  function setMood(mesh, sad) {
+    if (!mesh || !mesh.userData) return;
+    var ms = mesh.userData.mouthSmile, md = mesh.userData.mouthSad;
+    if (!ms || !md) return;
+    if (ms.visible === !sad) return;
+    ms.visible = !sad; md.visible = sad;
+  }
   function updateCustomers(dt) {
     for (var i = customers.length - 1; i >= 0; i--) {
       var c = customers[i];
@@ -1593,6 +1601,7 @@
           c.mesh.rotation.y = s.rot;
         }
       } else if (c.state === 'wait_order' || c.state === 'wait_food') {
+        setMood(c.mesh, (c.patience / c.maxPatience) < 0.35);
         c.patience -= dt;
         if (c.patience <= 0) { removeCustomer(c, true); continue; }
       } else if (c.state === 'eat') {
