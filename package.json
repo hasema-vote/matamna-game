@@ -1,0 +1,17 @@
+{
+  "name": "matamna",
+  "version": "1.0.0",
+  "private": true,
+  "description": "مطعمنا — لعبة طبخ",
+  "scripts": {
+    "apk": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@cantoo/capacitor-http-server": "^1.0.7"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}
