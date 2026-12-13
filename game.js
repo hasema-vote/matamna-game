@@ -1817,6 +1817,11 @@
         c.mesh.visible = Math.hypot(c.x - player.x, c.z - player.z) > 1.0;
         if (gone) { removeCustomer(c, false); continue; }
       }
+      /* حيوية: الزبون بيبص حواليه وهو قاعد */
+      if (!walking && c.mesh.userData.headY) {
+        var tb = performance.now() * 0.001 + (c.id || 0);
+        c.mesh.userData.headY.rotation.y = Math.sin(tb * 0.6) * 0.22;
+      }
       if (c.state === 'eat' && c.mesh.userData.arms) {
         var ep = Math.sin(performance.now() * 0.004) * 0.18;
         c.mesh.userData.arms[1].rotation.x = -1.05 + ep;
@@ -2006,6 +2011,7 @@
   var dayClosing = false;
   /* المواعين: كل طبق بيتقدم بيوسّخ طبق، والحوض بيغسلهم */
   var dirtyDishes = 0, DIRTY_MAX = 6;
+  var steamPuffs = [], steamT = 0;
   /* الطفاية: ٣ شحنات في اليوم، والمخزن بيملاها */
   var extCharges = 3, extCarrying = false;
 
@@ -2805,6 +2811,28 @@
         if (nowMs - lastCrackle > 170) { lastCrackle = nowMs; noiseBurst(0.13, 800 + Math.random() * 900, 0.05, 0.7); }
       }
       if (cooks.length && nowMs - lastSizzle > 300) { lastSizzle = nowMs; noiseBurst(0.2, 2700, 0.022, 1.2); }
+      /* بخار خفيف فوق الطاسة وهي بتستوي */
+      if (cooks.length) {
+        steamT -= dt;
+        if (steamT <= 0) {
+          steamT = 0.24;
+          for (var ci2 = 0; ci2 < cooks.length; ci2++) {
+            var puf = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), new THREE.MeshBasicMaterial({ color: 0xf4f0e8, transparent: true, opacity: 0.45 }));
+            puf.position.set(PAN_X[cooks[ci2].slot] + (Math.random() - 0.5) * 0.16, 1.16, -4.78);
+            puf.userData.life = 0.9;
+            scene.add(puf);
+            steamPuffs.push(puf);
+          }
+        }
+      }
+      for (var sp2 = steamPuffs.length - 1; sp2 >= 0; sp2--) {
+        var pf = steamPuffs[sp2];
+        pf.userData.life -= dt;
+        pf.position.y += dt * 0.45;
+        pf.scale.multiplyScalar(1 + dt * 0.9);
+        pf.material.opacity = Math.max(0, pf.userData.life * 0.45);
+        if (pf.userData.life <= 0) { scene.remove(pf); pf.geometry.dispose(); pf.material.dispose(); steamPuffs.splice(sp2, 1); }
+      }
       updateTicketBars();
 
       game.time -= dt;
