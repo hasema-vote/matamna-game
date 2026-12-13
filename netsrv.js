@@ -17,6 +17,22 @@
 
   var server = null, urls = [], port = 0, running = false;
   var guests = {};   // ip -> { x, z, yaw, name, seen }
+  var known = {};    // ip -> true (الضيوف اللي دخلوا ومخرجوش)
+  var notices = [];  // { kind:'join'|'leave'|'buy', name, text }
+
+  /* إشعارات الدخول والخروج: مين دخل، مين خرج (مفيش رد ٦ ثواني)، ومين اشترى */
+  function tickGuests(now) {
+    Object.keys(guests).forEach(function (ip) {
+      var g = guests[ip];
+      if (!known[ip]) { known[ip] = true; notices.push({ kind: 'join', name: g.name || 'الشيف' }); }
+      if (now - (g.seen || 0) > 6000) {
+        if (known[ip]) { notices.push({ kind: 'leave', name: g.name || 'الشيف' }); delete known[ip]; }
+        delete guests[ip];
+      }
+    });
+  }
+  Net.tickGuests = tickGuests;
+  Net.notices = notices;
   var CORS = {
     'access-control-allow-origin': '*',
     'access-control-allow-headers': 'content-type',
@@ -88,6 +104,8 @@
       var s = Net.snapshot();
       if (s) {
         s.players = { host: Net.players.local, guest: guests[req.remoteAddress || 'guest'] || null };
+        tickGuests(Date.now());
+        if (notices.length) { s.notices = notices.slice(); notices.length = 0; }
       }
       return jsonResp(req, { ok: true, s: s });
     }
@@ -96,6 +114,10 @@
       try { body = JSON.parse(req.bodyText || '{}'); } catch (e) {}
       var ip = req.remoteAddress || 'guest';
       if (body.pos) guests[ip] = { x: body.pos.x, z: body.pos.z, yaw: body.pos.yaw, name: body.pos.name, seen: Date.now() };
+      if (body.type === 'buy') {
+        var nm = (guests[ip] && guests[ip].name) || (body.data && body.data.name) || 'الشيف';
+        notices.push({ kind: 'buy', name: nm, text: (body.data && body.data.text) || 'حاجة' });
+      }
       if (Net.onRemoteAction && body.type) Net.onRemoteAction(ip, body.type, body.data);
       return jsonResp(req, { ok: true });
     }
@@ -153,10 +175,24 @@
         body: JSON.stringify({ x: lp.x, z: lp.z, yaw: lp.yaw, name: lp.name })
       }).catch(function () {});
     };
+    /* الهارتبيت: لو المضيف بطل يرد ٦ ثواني، الضيف يرجع للقائمة برسالة */
+    var lastOk = Date.now(), lost = false;
     setInterval(function () {
       fetch(base + '/state', { cache: 'no-store' }).then(function (r) { return r.json(); })
-        .then(function (d) { if (d && d.s) Net.applySnapshot(d.s); })
+        .then(function (d) {
+          lastOk = Date.now();
+          if (d && d.s) {
+            Net.applySnapshot(d.s);
+            if (d.s.notices && d.s.notices.length && Net.onNotice) {
+              d.s.notices.forEach(function (n) { try { Net.onNotice(n); } catch (e) {} });
+            }
+          }
+        })
         .catch(function () {});
+      if (!lost && Date.now() - lastOk > 6000) {
+        lost = true;
+        if (Net.onLost) { try { Net.onLost(); } catch (e) {} }
+      }
     }, 100);
     setInterval(sendPos, 120);
     Net.sendAct = function (type, data) {
