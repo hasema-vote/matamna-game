@@ -218,6 +218,16 @@
 
 .emo{position:fixed;font-size:26px;pointer-events:none;z-index:40;animation:emoUp 1.15s ease-out forwards;
   text-shadow:0 2px 6px rgba(0,0,0,.35)}
+.say{position:fixed;transform:translate(-50%,0);pointer-events:none;z-index:41;
+  background:#fff8e8;color:#5b3b18;border:2px solid #e6a13a;border-radius:12px;
+  padding:3px 9px;font-size:14px;font-weight:700;white-space:nowrap;
+  animation:sayUp 1.5s ease-out forwards;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.say:after{content:"";position:absolute;bottom:-7px;right:14px;width:0;height:0;
+  border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid #e6a13a}
+@keyframes sayUp{0%{opacity:0;transform:translate(-50%,6px) scale(.7)}
+  18%{opacity:1;transform:translate(-50%,-4px) scale(1)}
+  75%{opacity:1;transform:translate(-50%,-10px) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-22px) scale(.96)}}
 @keyframes emoUp{0%{opacity:0;transform:translate(-50%,0) scale(.55)}
   22%{opacity:1;transform:translate(-50%,-16px) scale(1.18)}
   100%{opacity:0;transform:translate(-50%,-70px) scale(1)}}
@@ -389,8 +399,8 @@
 <script src="furniture.js?v=29"></script>
 <script src="dishes.js?v=29"></script>
 <script src="character.js?v=29"></script>
-<script src="state.js?v=29"></script>
-<script src="game.js?v=29"></script>
+<script src="state.js?v=30"></script>
+<script src="game.js?v=30"></script>
 <div id="hurtFlash"></div>
 </body>
 </html>
