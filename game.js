@@ -11,7 +11,7 @@
 
   var save = { name: '', gender: 'boy', outfit: 'chef', shirt: '#f6f3ea', skin: '#d8a87a',
     hat: '#f6f3ea', shopName: '', quality: 'med', sound: 'on' };
-  var rest = { money: 0, day: 1, upgrades: {}, best: 0, stock: null };
+  var rest = { money: 0, day: 1, upgrades: {}, best: 0, stock: null, stars: 0, starsDays: {} };
   function freshStock() { return { meat: 2, pizza: 2, veg: 2, potato: 2 }; }
   var slots = [null, null, null];
   var activeSlot = 0;
@@ -28,12 +28,15 @@
       rest.money = s.money || 0; rest.day = s.day || 1;
       rest.upgrades = s.upgrades || {}; rest.best = s.best || 0;
       rest.stock = (s.stock && typeof s.stock === 'object') ? s.stock : freshStock();
+      rest.stars = s.stars || 0;
+      rest.starsDays = (s.starsDays && typeof s.starsDays === 'object') ? s.starsDays : {};
     } else {
       save.name = ''; save.gender = 'boy'; save.outfit = 'chef';
       save.shirt = '#f6f3ea'; save.skin = '#d8a87a'; save.hat = '#f6f3ea';
       save.shopName = 'مطعم ' + (i + 1);
       rest.money = 0; rest.day = 1; rest.upgrades = {}; rest.best = 0;
       rest.stock = freshStock();
+      rest.stars = 0; rest.starsDays = {};
     }
     try { localStorage.setItem(ACTIVE_KEY, JSON.stringify(i)); } catch (e) {}
   }
@@ -43,7 +46,8 @@
       created: true, name: save.name, gender: save.gender, outfit: save.outfit,
       shirt: save.shirt, skin: save.skin, hat: save.hat, shopName: save.shopName,
       money: rest.money, day: rest.day, upgrades: rest.upgrades, best: rest.best,
-      stock: rest.stock || freshStock()
+      stock: rest.stock || freshStock(),
+      stars: rest.stars || 0, starsDays: rest.starsDays || {}
     };
     try {
       localStorage.setItem(slotKey(activeSlot), JSON.stringify(slots[activeSlot]));
@@ -808,6 +812,41 @@
     { id: 'potato', name: 'بطاطس',         price: 5 }
   ];
   var DAY_SECONDS = 600;
+  /* كل يوم بيصعب شوية: زباين أسرع، صبر أقل */
+  function dayGap(day) { return Math.max(3.2, 8.5 - (day - 1) * 0.75); }
+  function patienceFor(day) { return Math.max(26, 54 - (day - 1) * 3.2); }
+  function customersCap(day) {
+    var q = QUALITY[save.quality] || QUALITY.med;
+    var n = q.maxCustomers + (day >= 3 ? 1 : 0) + ((rest.upgrades && rest.upgrades.tables) ? 1 : 0);
+    return Math.min(SEATS.length, n);
+  }
+  /* الأطباق تتفتح بالنجوم اللي جمعتها في الأيام اللي فاتت */
+  var DISH_UNLOCKS = [
+    { id: 'burger', stars: 0 },
+    { id: 'fries',  stars: 0 },
+    { id: 'pizza',  stars: 3 },
+    { id: 'soup',   stars: 6 },
+    { id: 'salad',  stars: 9 }
+  ];
+  function dishUnlocked(id) {
+    for (var i = 0; i < DISH_UNLOCKS.length; i++) {
+      if (DISH_UNLOCKS[i].id === id) return (rest.stars || 0) >= DISH_UNLOCKS[i].stars;
+    }
+    return true;
+  }
+  function unlockedDishes() {
+    return DISHES.filter(function (d) { return dishUnlocked(d.id); });
+  }
+  function nextUnlock() {
+    var best = null;
+    for (var i = 0; i < DISH_UNLOCKS.length; i++) {
+      var u = DISH_UNLOCKS[i];
+      if ((rest.stars || 0) < u.stars && (!best || u.stars < best.stars)) best = u;
+    }
+    if (!best) return null;
+    for (var j = 0; j < DISHES.length; j++) if (DISHES[j].id === best.id) return { dish: DISHES[j], stars: best.stars };
+    return null;
+  }
   /* الكراسي اللي الزباين يقعدوا عليها — كل كرسي قصاد ترابيزة، والزبون يستقبل اللاعب */
   // الزبون يقعد على الكرسي اللي على جنب الترابيزة (مش في وش الكاميرا)
   var SEATS = [
@@ -892,7 +931,7 @@
     }
     if (!free.length) return;
     var seat = free[Math.floor(Math.random() * free.length)];
-    var dish = DISHES[Math.floor(Math.random() * DISHES.length)];
+    var pool = unlockedDishes(); var dish = pool[Math.floor(Math.random() * pool.length)];
     var mesh = buildCharacter({
       gender: Math.random() < 0.5 ? 'boy' : 'girl',
       outfit: OUTFITS[Math.floor(Math.random() * OUTFITS.length)].id
@@ -907,7 +946,7 @@
     tagsEl.appendChild(tagEl);
     var c = {
       mesh: mesh, blob: bl, seat: seat, dish: dish, state: 'walk_in',
-      x: 0, z: 7.2, patience: 46, maxPatience: 46,
+      x: 0, z: 7.2, patience: patienceFor(game.day), maxPatience: patienceFor(game.day),
       el: b.el, tx: b.tx, fill: b.fill, tagEl: tagEl, y: 0, wp: 0, path: SEATS[seat].path
     };
     customers.push(c);
@@ -1086,12 +1125,33 @@
     refreshCarry(); refreshTickets();
   }
 
+  var stains = [], stainMat = null, stainGeo = null;
+  function addStain(x, z) {
+    if (stains.length >= 6) return;
+    if (!stainGeo) stainGeo = new THREE.CircleGeometry(0.3, 10);
+    if (!stainMat) stainMat = new THREE.MeshLambertMaterial({ color: 0x4a2f1c, transparent: true, opacity: 0.7 });
+    var m = new THREE.Mesh(stainGeo, stainMat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.019, z);
+    scene.add(m);
+    stains.push({ mesh: m, x: x, z: z });
+  }
+  function clearStain(st) {
+    scene.remove(st.mesh);
+    var i = stains.indexOf(st);
+    if (i >= 0) stains.splice(i, 1);
+  }
+  function clearStains() {
+    for (var i = stains.length - 1; i >= 0; i--) scene.remove(stains[i].mesh);
+    stains.length = 0;
+  }
   function burnCook(c) {
     panFood[c.slot].visible = false;
     if (panFlame[c.slot]) panFlame[c.slot].visible = false;
     game.burns++;
     buzz(80);
     beep(180, 0.3, 'sawtooth');
+    addStain(PAN_X[c.slot] + (Math.random() - 0.5) * 0.6, -3.75 + Math.random() * 0.5);
     toast(c.flipped ? 'احترق! شيله في وقته' : 'احترق! كنت لازم تقلبه');
   }
 
@@ -1197,6 +1257,9 @@
       if (c.state !== 'wait_order' && c.state !== 'wait_food') continue;
       consider({ type: 'customer', c: c }, c.x, c.z, 2.4);
     }
+    for (var si = 0; si < stains.length; si++) {
+      consider({ type: 'stain', s: stains[si] }, stains[si].x, stains[si].z, 1.35);
+    }
     return best;
   }
 
@@ -1211,6 +1274,7 @@
 
   function promptFor(t) {
     if (!t) return '';
+    if (t.type === 'stain') return 'بقعة على الأرض — دوس استخدم تنضفها';
     if (t.type === 'computer') return 'دوس استخدم تفتح الكمبيوتر';
     if (t.type === 'fridge') {
       if (hand) return 'إيدك مليانة — خلّص اللي في إيدك';
@@ -1252,6 +1316,7 @@
     if (game.mode !== 'play') return;
     var t = nearestTarget();
     if (!t) return;
+    if (t.type === 'stain') { clearStain(t.s); beep(340, 0.08); buzz(20); return; }
     if (t.type === 'computer') { openComputer(); return; }
 
     if (t.type === 'fridge') {
@@ -1326,7 +1391,7 @@
       var tk = { c: c, dish: c.dish, state: 'queued' };
       tickets.push(tk);
       c.state = 'wait_food';
-      c.patience = 52; c.maxPatience = 52;
+      c.patience = patienceFor(game.day); c.maxPatience = c.patience;
       beep(560, 0.08);
       refreshTickets();
       return;
@@ -1543,6 +1608,7 @@
     cooks.length = 0;
     for (var ci = 0; ci < panFood.length; ci++) panFood[ci].visible = false;
     for (var fi = 0; fi < panFlame.length; fi++) panFlame[fi].visible = false;
+    clearStains();
     if (stoveGlow) stoveGlow.visible = false;
     game.time = DAY_SECONDS;
     game.sales = 0; game.expenses = 0; game.arrivals = 0; game.served = 0; game.missed = 0;
@@ -1578,7 +1644,7 @@
       if (c.state === 'wait_order' || c.state === 'wait_food' || c.state === 'walk_in') stillInside++;
     });
     customers.slice().forEach(function (c) { removeCustomer(c, false); });
-    game.expenses += RENT;
+    game.expenses += RENT + stains.length * 6;
     var net = game.sales - game.expenses;
     $('eSales').textContent = game.sales + ' جنيه';
     $('eExpenses').textContent = game.expenses + ' جنيه';
@@ -1601,6 +1667,28 @@
       for (var si2 = 0; si2 < 3; si2++) sh += si2 < starsN ? '<b>★</b>' : '★';
       $('eStars').innerHTML = sh;
     }
+    var beforeUnlock = nextUnlock();
+    rest.stars = (rest.stars || 0) + starsN;
+    rest.starsDays = rest.starsDays || {};
+    var prevStars = rest.starsDays[game.day] || 0;
+    if (starsN > prevStars) rest.starsDays[game.day] = starsN;
+    var afterUnlock = nextUnlock();
+    var unlockedNow = (beforeUnlock && afterUnlock && beforeUnlock.dish.id !== afterUnlock.dish.id) || (beforeUnlock && !afterUnlock);
+    if ($('eUnlock')) {
+      if (beforeUnlock && afterUnlock && beforeUnlock.dish.id !== afterUnlock.dish.id) {
+        $('eUnlock').textContent = 'فتحت طبق جديد: ' + beforeUnlock.dish.name + '!';
+        $('eUnlock').style.display = '';
+      } else if (beforeUnlock && !afterUnlock) {
+        $('eUnlock').textContent = 'فتحت طبق جديد: ' + beforeUnlock.dish.name + '! (خلصت كل الأطباق)';
+        $('eUnlock').style.display = '';
+      } else if (beforeUnlock) {
+        $('eUnlock').textContent = 'فاضل ' + (beforeUnlock.stars - rest.stars) + ' نجمة وتفتح ' + beforeUnlock.dish.name;
+        $('eUnlock').style.display = '';
+      } else {
+        $('eUnlock').style.display = 'none';
+      }
+    }
+    if ($('eStarsTotal')) $('eStarsTotal').textContent = '★ ' + rest.stars;
     var line = 'يوم ' + game.day + ': مطعمك لسه صغير… جرّب تاني';
     if (game.served >= 3) line = 'يوم ' + game.day + ': شغل تمام!';
     if (game.served >= 6) line = 'يوم ' + game.day + ': شيف بجد!';
@@ -1760,7 +1848,7 @@
     decor.visible = q.decor;
     decorHi.visible = q.hi;
     lamp.visible = q.lamp;
-    maxCustomers = Math.min(SEATS.length, q.maxCustomers + ((rest.upgrades && rest.upgrades.tables) ? 1 : 0));
+    maxCustomers = customersCap(game.day);
     scene.traverse(function (o) {
       if (o.isMesh) {
         o.castShadow = q.shadows && !o.userData.noShadow;
@@ -1881,7 +1969,7 @@
         var sp = document.createElement('span');
         if (sl) {
           t.textContent = sl.shopName || ('مطعم ' + (i + 1));
-          sp.textContent = 'يوم ' + (sl.day || 1) + ' • ' + (sl.money || 0) + ' جنيه';
+          sp.textContent = 'يوم ' + (sl.day || 1) + ' • ' + (sl.money || 0) + ' جنيه • ★ ' + (sl.stars || 0);
         } else {
           t.textContent = 'خانة ' + (i + 1);
           sp.textContent = 'فاضية — ابدأ';
@@ -2042,7 +2130,7 @@
         game.spawnTimer -= dt;
         if (game.spawnTimer <= 0) {
           if (customers.length < maxCustomers) spawnCustomer();
-          game.spawnTimer = 7 + Math.random() * 4;
+          game.spawnTimer = dayGap(game.day) + Math.random() * 2.5;
         }
         var tgt = nearestTarget();
         var p = promptFor(tgt);
@@ -2089,5 +2177,5 @@
   $('nameInput').value = save.name || '';
   refreshHandColors();
   requestAnimationFrame(loop);
-  window.MATAMNA = { renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, carryTest: function (i, st) { hand = { dish: DISHES[i || 0], ticket: null, stage: st || 'cooked' }; refreshCarry(); }, hand: function () { return hand; }, board: function () { return board; }, chop: function (v) { chopping = !!v; } };
+  window.MATAMNA = { renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, stains: function () { return stains; }, stainTest: function (x, z) { addStain(x, z); }, carryTest: function (i, st) { hand = { dish: DISHES[i || 0], ticket: null, stage: st || 'cooked' }; refreshCarry(); }, hand: function () { return hand; }, board: function () { return board; }, chop: function (v) { chopping = !!v; } };
 })();
