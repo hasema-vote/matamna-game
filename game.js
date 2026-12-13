@@ -700,6 +700,10 @@
 
   function useDown() {
     useHeld = true;
+    if (window.MATAMNA_NET && window.MATAMNA_NET.role() === 'client') {
+      window.MATAMNA_NET.sendAct('use');
+      return;
+    }
     var t = nearestTarget();
     if (t && t.type === 'board' && board && !board.done) { chopping = true; return; }
     doAction();
@@ -2472,8 +2476,17 @@
           floorFires: floorFires, stains: stains
         };
       },
-      applyWorld: function () { /* اللعبة محلية دلوقتي — هنا هيتبني استقبال لقطة المضيف */ }
+      applyWorld: applyNetWorld
     });
+    /* أفعال اللاعب التاني: المضيف ينفّذها من مكانه هو */
+    window.MATAMNA_NET.onRemoteAction = function (id, type, data) {
+      var rp = window.MATAMNA_NET.remotes()[id];
+      if (!rp) return;
+      var sx = player.x, sz = player.z, sy = player.yaw;
+      player.x = rp.x; player.z = rp.z; player.yaw = rp.yaw;
+      try { if (type === 'chop') { chopping = !!data; } else doAction(); }
+      finally { player.x = sx; player.z = sz; player.yaw = sy; }
+    };
     window.MATAMNA_NET.setLocalPlayer('local', {
       x: player.x, z: player.z, yaw: player.yaw,
       name: save.name || 'الشيف', color: save.shirt, carrying: null
@@ -2487,7 +2500,93 @@
     lp.z = Math.round(player.z * 100) / 100;
     lp.yaw = Math.round(player.yaw * 100) / 100;
     lp.carrying = hand ? (hand.dish.id + '|' + hand.stage) : null;
+    if (window.MATAMNA_NET.role() === 'host') {
+      var r2 = window.MATAMNA_NET.remotes();
+      applyRemotePlayers({ guest: r2.p2 || null });
+    }
   };
+
+  /* ---------- اللعب الجماعي: رسم اللاعب التاني + تطبيق لقطة المضيف ---------- */
+  var remoteChefs = {};   // id -> mesh
+  function makeRemoteChef(id, info) {
+    var mesh = buildCharacter({ gender: 'boy', outfit: (window.OUTFITS && window.OUTFITS[0]) ? window.OUTFITS[0].id : 'chef' });
+    mesh.position.set(info.x || 0, 0, info.z || 0);
+    scene.add(mesh);
+    remoteChefs[id] = mesh;
+    return mesh;
+  }
+  function applyRemotePlayers(map) {
+    if (!map) return;
+    for (var id in map) {
+      var p = map[id];
+      if (!p || p.x === undefined) {
+        if (remoteChefs[id]) { scene.remove(remoteChefs[id]); delete remoteChefs[id]; }
+        continue;
+      }
+      var m = remoteChefs[id] || makeRemoteChef(id, p);
+      m.position.x = p.x; m.position.z = p.z;
+      if (p.yaw !== undefined) m.rotation.y = p.yaw + Math.PI;
+    }
+  }
+  function adoptCustomer(cs) {
+    var dish = null;
+    for (var i = 0; i < DISHES.length; i++) if (DISHES[i].id === cs.dish) dish = DISHES[i];
+    if (!dish) return null;
+    var mesh = buildCharacter({ gender: 'girl', outfit: OUTFITS[Math.floor(Math.random() * OUTFITS.length)].id });
+    scene.add(mesh);
+    var bl = makeBlob(0.42, 0.4); bl.position.set(cs.x, 0.02, cs.z); scene.add(bl);
+    var b = makeBubble();
+    var tagEl = document.createElement('div');
+    tagEl.className = 'tag'; tagEl.textContent = 'زبون';
+    tagsEl.appendChild(tagEl);
+    var c = {
+      id: cs.id, mesh: mesh, blob: bl, seat: cs.seat, dish: dish, state: cs.state,
+      x: cs.x, z: cs.z, patience: cs.patience, maxPatience: cs.max || cs.patience || 30,
+      el: b.el, tx: b.tx, fill: b.fill, tagEl: tagEl, y: 0, wp: 99, path: []
+    };
+    customers.push(c);
+    return c;
+  }
+  function applyNetWorld(s) {
+    if (!s) return;
+    game.day = s.day; game.time = s.time; game.money = s.money;
+    game.sales = s.sales; game.served = s.served; game.missed = s.missed;
+    if (s.burns !== undefined) game.burns = s.burns;
+    updateHUD();
+    /* الزباين */
+    var alive = {};
+    (s.customers || []).forEach(function (cs) {
+      alive[cs.id] = true;
+      var c = null;
+      for (var i = 0; i < customers.length; i++) if (customers[i].id === cs.id) c = customers[i];
+      if (!c) c = adoptCustomer(cs);
+      if (!c) return;
+      c.x = cs.x; c.z = cs.z; c.state = cs.state;
+      c.patience = cs.patience; c.maxPatience = cs.max || c.maxPatience;
+      c.mesh.position.set(cs.x, (cs.state === 'wait_order' || cs.state === 'wait_food' || cs.state === 'eat') ? -0.21 : 0, cs.z);
+      if (c.blob) c.blob.position.set(cs.x, 0.02, cs.z);
+    });
+    for (var i2 = customers.length - 1; i2 >= 0; i2--) {
+      if (!alive[customers[i2].id]) removeCustomer(customers[i2], false);
+    }
+    /* الطاسات */
+    (s.pans || []).forEach(function (ps) {
+      var pf = panFood[ps.slot];
+      if (!pf) return;
+      if (!ps.dish) { pf.visible = false; while (pf.children.length) pf.remove(pf.children[0]); return; }
+      if (!pf.userData.netDish || pf.userData.netDish !== ps.dish) {
+        while (pf.children.length) pf.remove(pf.children[0]);
+        var d2 = null;
+        for (var k = 0; k < DISHES.length; k++) if (DISHES[k].id === ps.dish) d2 = DISHES[k];
+        if (d2 && window.buildDish) pf.add(window.buildDish(d2, ps.ready ? 'cooked' : 'raw', { plate: false }));
+        pf.userData.netDish = ps.dish;
+        pf.scale.set(1.45, 1.45, 1.45);
+      }
+      pf.visible = true;
+      if (panFlame[ps.slot]) panFlame[ps.slot].visible = !!ps.fire;
+    });
+    applyRemotePlayers(s.players);
+  }
 
   window.MATAMNA = { dishIds: function () { return DISHES.map(function (d) { return d.id; }); }, renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, stains: function () { return stains; }, stainTest: function (x, z) { addStain(x, z); }, floorFires: function () { return floorFires; }, floorFireTest: function (x, z) { spawnFloorFire(x, z); }, fire: function () { return panFire.slice(); }, panTest: function (i, d) {
     var dish = DISHES[d || 0];
@@ -2496,5 +2595,5 @@
     while (panFood[i || 0].children.length) panFood[i || 0].remove(panFood[i || 0].children[0]);
     if (window.buildDish) panFood[i || 0].add(window.buildDish(dish, 'cooked', { plate: false }));
     panFood[i || 0].scale.set(1.45, 1.45, 1.45);
-  }, fireTest: function (i) { panFire[i || 0] = 5; }, carryTest: function (i, st) { hand = { dish: DISHES[i || 0], ticket: null, stage: st || 'cooked' }; refreshCarry(); }, hand: function () { return hand; }, board: function () { return board; }, chop: function (v) { chopping = !!v; } };
+  }, fireTest: function (i) { panFire[i || 0] = 5; }, carryTest: function (i, st) { hand = { dish: DISHES[i || 0], ticket: null, stage: st || 'cooked' }; refreshCarry(); }, hand: function () { return hand; }, board: function () { return board; }, chop: function (v) { chopping = !!v; }, netApply: applyNetWorld, remoteChefs: function () { return remoteChefs; } };
 })();
