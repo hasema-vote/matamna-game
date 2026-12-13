@@ -906,17 +906,45 @@
       src.start(); src.stop(actx.currentTime + dur);
     } catch (e) {}
   }
+  var master = null;
+  function bus() {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (!master) {
+      master = actx.createGain();
+      master.gain.value = 0.85;
+      var lp = actx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = 0.4;
+      master.connect(lp); lp.connect(actx.destination);
+    }
+    return master;
+  }
   function beep(freq, dur, type) {
     if (save.sound !== 'on') return;
     try {
-      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      bus();
+      var t0 = actx.currentTime;
       var o = actx.createOscillator(), g = actx.createGain();
-      o.type = type || 'sine'; o.frequency.value = freq;
-      g.gain.setValueAtTime(0.09, actx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
-      o.connect(g); g.connect(actx.destination);
-      o.start(); o.stop(actx.currentTime + dur);
+      o.type = type || 'triangle'; o.frequency.value = freq;
+      // طبقة تانية أوطى بأوكتاف تحت = صوت أعمق ومليان
+      var o2 = actx.createOscillator(), g2 = actx.createGain();
+      o2.type = 'sine'; o2.frequency.value = freq * 0.5;
+      g2.gain.setValueAtTime(0.045, t0);
+      g2.gain.exponentialRampToValueAtTime(0.001, t0 + dur * 1.15);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.1, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      o.connect(g); g.connect(master);
+      o2.connect(g2); g2.connect(master);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+      o2.start(t0); o2.stop(t0 + dur * 1.2);
     } catch (e) {}
+  }
+  // رنة الفلوس: نغمتين معدنيين قصيرين
+  function coin() {
+    if (save.sound !== 'on') return;
+    beep(1180, 0.09, 'square');
+    setTimeout(function () { beep(1560, 0.13, 'square'); }, 70);
+    setTimeout(function () { beep(790, 0.16, 'sine'); }, 150);
   }
 
   /* ---------- الزبون ---------- */
@@ -1558,9 +1586,13 @@
       addServedPlate(c);
       floatEmoji(c.x, 2.05, c.z, leftRatio > 0.6 ? '😍' : '😊');
       if (leftRatio > 0.85) setTimeout(function () { floatEmoji(c.x, 2.2, c.z, '⭐'); }, 260);
+      setMood(c.mesh, false);
+      var thanks = ['تسلم إيدك!', 'شكرًا يا شيف!', 'الله ينور!', 'ريحتها تجنن!', 'أخيرًا!', 'جاي تاني أكيد'];
+      sayText(c.x, c.mesh.position.y + 2.95, c.z, thanks[Math.floor(Math.random() * thanks.length)]);
       c.state = 'eat';
       c.eatT = 2.4;
-      beep(760, 0.1); setTimeout(function () { beep(980, 0.12); }, 90);
+      c.hopT = 0.5;
+      coin();
       buzz(22);
       toast('+' + price + ' جنيه');
       updateHUD();
@@ -1621,7 +1653,11 @@
         if (c.patience <= 0) { removeCustomer(c, true); continue; }
       } else if (c.state === 'eat') {
         c.eatT -= dt;
-        if (c.bubble) { }
+        if (c.hopT > 0) {
+          c.hopT -= dt;
+          var hk = Math.max(0, c.hopT / 0.5);
+          c.mesh.position.y = -0.21 + Math.sin((1 - hk) * Math.PI) * 0.13;
+        } else c.mesh.position.y = -0.21;
         if (c.eatT <= 0) {
           c.state = 'walk_out';
           c.wp = 0;
@@ -1722,6 +1758,8 @@
     for (i = 0; i < cooks.length; i++) if (cooks[i].ready) ready++;
     for (i = 0; i < tickets.length; i++) if (tickets[i].state === 'queued') pending++;
     var g;
+    var eating = false;
+    for (var ei = 0; ei < customers.length; ei++) if (customers[ei].state === 'eat') { eating = true; break; }
     if (hand && hand.stage === 'cooked') g = 'قدّم الأكل للزبون';
     else if (ready) g = 'شيل الأكل من الطاسة بسرعة';
     else if (hand && hand.stage === 'raw') g = 'قطّع المكونة على اللوح';
@@ -1733,6 +1771,7 @@
       if (ft && stockOf(ft.dish.ing) <= 0) g = 'اشتري مكونات من الكمبيوتر';
       else g = 'هات مكونة من التلاجة';
     } else if (waiting) g = 'روح للزبون وخد الطلب';
+    else if (eating) g = 'الزبون بياكل — استنى اللي بعده';
     else g = 'استنى زبون يدخل…';
     if (el.textContent !== g) el.textContent = g;
   }
@@ -2321,6 +2360,18 @@
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1200);
   }
 
+  function sayText(x, y, z, txt) {
+    var v = new THREE.Vector3(x, y, z).project(camera);
+    if (v.z > 1) return;
+    var d = document.createElement('div');
+    d.className = 'say';
+    d.textContent = txt;
+    d.style.left = ((v.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+    d.style.top = ((-v.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+    document.body.appendChild(d);
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1550);
+  }
+
   function loop(now) {
     var dt = (now - clock) / 1000;
     clock = now;
@@ -2425,7 +2476,7 @@
     lp.carrying = hand ? (hand.dish.id + '|' + hand.stage) : null;
   };
 
-  window.MATAMNA = { renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, stains: function () { return stains; }, stainTest: function (x, z) { addStain(x, z); }, floorFires: function () { return floorFires; }, floorFireTest: function (x, z) { spawnFloorFire(x, z); }, fire: function () { return panFire.slice(); }, panTest: function (i, d) {
+  window.MATAMNA = { dishIds: function () { return DISHES.map(function (d) { return d.id; }); }, renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, stains: function () { return stains; }, stainTest: function (x, z) { addStain(x, z); }, floorFires: function () { return floorFires; }, floorFireTest: function (x, z) { spawnFloorFire(x, z); }, fire: function () { return panFire.slice(); }, panTest: function (i, d) {
     var dish = DISHES[d || 0];
     cooks.push({ slot: i || 0, dish: dish, ticket: null, t: cookDuration(), flipped: true, ready: true, burn: 0 });
     panFood[i || 0].visible = true;
