@@ -2354,8 +2354,8 @@
     var d = document.createElement('div');
     d.className = 'emo';
     d.textContent = txt;
-    d.style.left = ((v.x * 0.5 + 0.5) * window.innerWidth) + 'px';
-    d.style.top = ((-v.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+    d.style.left = Math.max(40, Math.min(window.innerWidth - 40, (v.x * 0.5 + 0.5) * window.innerWidth)) + 'px';
+    d.style.top = Math.max(52, Math.min(window.innerHeight - 40, (-v.y * 0.5 + 0.5) * window.innerHeight)) + 'px';
     document.body.appendChild(d);
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1200);
   }
@@ -2366,8 +2366,8 @@
     var d = document.createElement('div');
     d.className = 'say';
     d.textContent = txt;
-    d.style.left = ((v.x * 0.5 + 0.5) * window.innerWidth) + 'px';
-    d.style.top = ((-v.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+    d.style.left = Math.max(70, Math.min(window.innerWidth - 70, (v.x * 0.5 + 0.5) * window.innerWidth)) + 'px';
+    d.style.top = Math.max(64, Math.min(window.innerHeight - 60, (-v.y * 0.5 + 0.5) * window.innerHeight)) + 'px';
     document.body.appendChild(d);
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1550);
   }
