@@ -400,6 +400,15 @@
       jar.position.set(x, 1.15, -5.3); scene.add(jar);
     });
 
+    /* الطفاية على الحيطة جنب البوتاجاز */
+    var ext = new THREE.Group();
+    ext.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.44, 10), mat(0xc0392b)));
+    var extNoz = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.18, 0.05), mat(0x2b2b2b));
+    extNoz.position.set(0, 0.27, 0.02);
+    ext.add(extNoz);
+    ext.position.set(2.55, 1.32, -5.7);
+    scene.add(ext);
+
     if (window.FURN) {
       var frg = window.FURN.fridge();
       frg.position.set(5.0, 0, -5.4);
@@ -1450,6 +1459,8 @@
     consider({ type: 'fridge' }, 5.0, -4.6, 1.9);
     consider({ type: 'computer' }, COMPUTER.x, COMPUTER.z, 1.8);
     consider({ type: 'sink' }, -4.6, -4.9, 1.9);
+    consider({ type: 'ext' }, 2.55, -5.0, 1.9);
+    consider({ type: 'store' }, -6.0, -1.6, 2.0);
     for (var i = 0; i < customers.length; i++) {
       var c = customers[i];
       if (c.state !== 'wait_order' && c.state !== 'wait_food') continue;
@@ -1478,6 +1489,12 @@
     if (t.type === 'stain') return 'بقعة على الأرض — دوس استخدم تنضفها';
     if (t.type === 'floorfire') return 'نار على الأرض! دوس استخدم تطفّيها';
     if (t.type === 'computer') return 'دوس استخدم تفتح الكمبيوتر';
+    if (t.type === 'ext') {
+      if (extCarrying) return 'الطفاية في إيدك (' + extCharges + ' شحنة) — قرّب من أي نار ودوس استخدم';
+      if (extCharges <= 0) return 'الطفاية فاضية — املأها من المخزن';
+      return 'دوس استخدم تاخد الطفاية (' + extCharges + ' شحنات)';
+    }
+    if (t.type === 'store') return 'دوس استخدم تفتح المخزن';
     if (t.type === 'sink') {
       if (dirtyDishes <= 0) return 'المواعين نضيفة — مفيش حاجة تتغسل';
       return 'دوس استخدم تغسل المواعين (' + dirtyDishes + ' وسخة)';
@@ -1498,7 +1515,7 @@
       return 'لوح التقطيع — هات مكونة من التلاجة';
     }
     if (t.type === 'stove') {
-      if (panFire[t.slot] > 0) return 'النار! دوس استخدم تطفّيها';
+      if (panFire[t.slot] > 0) return (extCarrying && extCharges > 0) ? 'النار! دوس استخدم تطفّيها بالطفاية' : 'النار! دوس استخدم تطفّيها';
       var ck = cookAt(t.slot);
       if (ck) {
         if (ck.ready) return 'جاهز! دوس استخدم تشيله';
@@ -1519,17 +1536,43 @@
     return 'مستني الأكل — اطبخه الأول';
   }
 
+  function useExtinguisher() {
+    floorFires.slice().forEach(function (f) { clearFloorFire(f); });
+    for (var i = 0; i < panFire.length; i++) if (panFire[i] > 0) { panFire[i] = 0; }
+    extCharges--;
+    if (extCharges <= 0) { extCarrying = false; toast('طفيتها — الطفاية فاضية، املأها من المخزن'); }
+    else toast('طفيتها بالطفاية — فاضل ' + extCharges + ' شحنة');
+    beep(300, 0.14); noiseBurst(0.32, 900, 0.08);
+  }
+
   function doAction() {
     if (game.mode !== 'play') return;
     var t = nearestTarget();
     if (!t) return;
     if (t.type === 'floorfire') {
+      if (extCarrying && extCharges > 0) { useExtinguisher(); return; }
       addStain(t.f.x, t.f.z); clearFloorFire(t.f);
       toast('طفيتها'); beep(420, 0.1); buzz(30); noiseBurst(0.2, 1200, 0.06);
       return;
     }
     if (t.type === 'stain') { clearStain(t.s); beep(340, 0.08); buzz(20); return; }
     if (t.type === 'computer') { openComputer(); return; }
+    if (t.type === 'ext') {
+      if (extCarrying) { toast('الطفاية في إيدك بالفعل (' + extCharges + ' شحنة)'); return; }
+      if (extCharges <= 0) { toast('الطفاية فاضية — املأها من المخزن'); beep(200, 0.18, 'square'); return; }
+      extCarrying = true;
+      toast('خدت الطفاية — ' + extCharges + ' شحنات');
+      beep(600, 0.09);
+      return;
+    }
+    if (t.type === 'store') {
+      if (extCarrying) { extCarrying = false; }
+      if (extCharges >= 3) { toast('المخزن فاضي — الطفاية مليانة'); return; }
+      extCharges = 3;
+      toast('مليت الطفاية من المخزن — ٣ شحنات');
+      beep(520, 0.1);
+      return;
+    }
     if (t.type === 'sink') {
       if (dirtyDishes <= 0) { toast('مفيش مواعين وسخة'); return; }
       dirtyDishes--;
@@ -1586,6 +1629,7 @@
     }
 
     if (t.type === 'stove') {
+      if (panFire[t.slot] > 0 && extCarrying && extCharges > 0) { useExtinguisher(); return; }
       if (panFire[t.slot] > 0) {
         panFire[t.slot] = 0;
         if (panFlame[t.slot]) panFlame[t.slot].visible = false;
@@ -1889,6 +1933,7 @@
     game.spawnTimer = 0.5;
     dayClosing = false;
     dirtyDishes = 0;
+    extCharges = 3; extCarrying = false;
     player.x = 0; player.z = -3.6; player.yaw = Math.PI; player.pitch = -0.02;
     hideAllScreens();
     hudEl.classList.remove('hidden');
@@ -1916,6 +1961,8 @@
   var dayClosing = false;
   /* المواعين: كل طبق بيتقدم بيوسّخ طبق، والحوض بيغسلهم */
   var dirtyDishes = 0, DIRTY_MAX = 6;
+  /* الطفاية: ٣ شحنات في اليوم، والمخزن بيملاها */
+  var extCharges = 3, extCarrying = false;
 
   function endGame() {
     dayClosing = false;
