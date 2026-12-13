@@ -1,0 +1,182 @@
+/* ============================================================================
+   netsrv.js — السيرفر المحلي جوه التطبيق (وضع اللعب مع الصحاب من غير نت)
+   ----------------------------------------------------------------------------
+   في نسخة الـAPK: المضيف بيشغّل سيرفر HTTP حقيقي جوه التطبيق (NanoHTTPD عن طريق
+   @cantoo/capacitor-http-server). السيرفر بيخدم:
+     GET  /              → ملفات اللعبة نفسها (بروكسي من أصل التطبيق)
+     GET  /state         → لقطة حالة المطعم JSON
+     POST /act           → فعل من لاعب تاني {type}
+     GET  /ping          → {ok:true, name}
+   الباقي على نفس الشبكة بيفتحوا http://<IP المضيف>:<PORT>/ في المتصفح ويلعبوا.
+   مفيش نت، مفيش QR، مفيش signaling.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var Net = window.MATAMNA_NET;
+  if (!Net) return;
+
+  var server = null, urls = [], port = 0, running = false;
+  var guests = {};   // ip -> { x, z, yaw, name, seen }
+  var CORS = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': 'content-type',
+    'access-control-allow-methods': 'GET,POST,OPTIONS'
+  };
+
+  function plugin() {
+    try {
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.HttpServer) {
+        return window.Capacitor.Plugins.HttpServer;
+      }
+    } catch (e) {}
+    return null;
+  }
+  Net.hasServer = function () { return !!plugin(); };
+
+  /* ---------- بروكسي ملفات اللعبة ---------- */
+  function mimeOf(p) {
+    if (/\.html?$/.test(p)) return 'text/html; charset=utf-8';
+    if (/\.js$/.test(p)) return 'application/javascript; charset=utf-8';
+    if (/\.json$/.test(p)) return 'application/json; charset=utf-8';
+    if (/\.css$/.test(p)) return 'text/css; charset=utf-8';
+    if (/\.png$/.test(p)) return 'image/png';
+    if (/\.jpe?g$/.test(p)) return 'image/jpeg';
+    if (/\.svg$/.test(p)) return 'image/svg+xml';
+    return 'application/octet-stream';
+  }
+
+  function jsonResp(req, obj, status) {
+    var P = plugin();
+    return P.respond({
+      requestId: req.requestId,
+      status: status || 200,
+      headers: Object.assign({ 'content-type': 'application/json; charset=utf-8' }, CORS),
+      bodyText: JSON.stringify(obj)
+    });
+  }
+
+  function proxyFile(req, path) {
+    var P = plugin();
+    var clean = path === '/' ? '/index.html' : path;
+    if (clean.indexOf('..') >= 0) return jsonResp(req, { ok: false }, 400);
+    return fetch(clean, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('404');
+      return r.text();
+    }).then(function (txt) {
+      return P.respond({
+        requestId: req.requestId,
+        status: 200,
+        headers: Object.assign({ 'content-type': mimeOf(clean) }, CORS),
+        bodyText: txt
+      });
+    }).catch(function () {
+      return jsonResp(req, { ok: false, error: 'not found' }, 404);
+    });
+  }
+
+  function onRequest(req) {
+    var P = plugin();
+    if (!P) return;
+    var path = (req.path || '/').split('?')[0];
+    var method = (req.method || 'GET').toUpperCase();
+
+    if (method === 'OPTIONS') {
+      return P.respond({ requestId: req.requestId, status: 204, headers: CORS, bodyText: '' });
+    }
+    if (path === '/ping') return jsonResp(req, { ok: true, name: 'مطعمنا' });
+    if (path === '/state') {
+      var s = Net.snapshot();
+      if (s) {
+        s.players = { host: Net.players.local, guest: guests[req.remoteAddress || 'guest'] || null };
+      }
+      return jsonResp(req, { ok: true, s: s });
+    }
+    if (path === '/act' && method === 'POST') {
+      var body = {};
+      try { body = JSON.parse(req.bodyText || '{}'); } catch (e) {}
+      var ip = req.remoteAddress || 'guest';
+      if (body.pos) guests[ip] = { x: body.pos.x, z: body.pos.z, yaw: body.pos.yaw, name: body.pos.name, seen: Date.now() };
+      if (Net.onRemoteAction && body.type) Net.onRemoteAction(ip, body.type, body.data);
+      return jsonResp(req, { ok: true });
+    }
+    if (path === '/pos' && method === 'POST') {
+      var b2 = {};
+      try { b2 = JSON.parse(req.bodyText || '{}'); } catch (e) {}
+      var ip2 = req.remoteAddress || 'guest';
+      guests[ip2] = { x: b2.x, z: b2.z, yaw: b2.yaw, name: b2.name, seen: Date.now() };
+      return jsonResp(req, { ok: true });
+    }
+    return proxyFile(req, path);
+  }
+
+  /* ---------- تشغيل السيرفر ---------- */
+  Net.startServer = function (cb) {
+    var P = plugin();
+    if (!P) { cb && cb('مفيش سيرفر محلي في النسخة دي'); return; }
+    if (running) { cb && cb(null, urls); return; }
+    try {
+      P.addListener('request', function (req) {
+        try { onRequest(req); } catch (e) {
+          try { P.respond({ requestId: req.requestId, status: 500, headers: CORS, bodyText: '{}' }); } catch (e2) {}
+        }
+      });
+      P.start({
+        android: {
+          notificationTitle: 'مطعمنا',
+          notificationText: 'السيرفر شغال — أصحابك بيلعبوا معاك'
+        }
+      }).then(function (res) {
+        running = true;
+        urls = (res && (res.urls || (res.url ? [res.url] : []))) || [];
+        port = (res && res.port) || 0;
+        if (Net.onServerUp) Net.onServerUp(urls, port);
+        cb && cb(null, urls);
+      }).catch(function (e) {
+        cb && cb('مش قادر أشغّل السيرفر: ' + (e && e.message ? e.message : ''));
+      });
+    } catch (e) {
+      cb && cb('مش قادر أشغّل السيرفر');
+    }
+  };
+
+  Net.serverUrls = function () { return urls; };
+
+  /* ---------- العميل: بيدخل على IP المضيف ---------- */
+  Net.clientPoll = function (host, name) {
+    var base = host.indexOf('http') === 0 ? host : ('http://' + host);
+    base = base.replace(/\/+$/, '');
+    Net.mode = 'client';
+    var sendPos = function () {
+      var lp = Net.players.local || {};
+      fetch(base + '/pos', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ x: lp.x, z: lp.z, yaw: lp.yaw, name: lp.name })
+      }).catch(function () {});
+    };
+    setInterval(function () {
+      fetch(base + '/state', { cache: 'no-store' }).then(function (r) { return r.json(); })
+        .then(function (d) { if (d && d.s) Net.applySnapshot(d.s); })
+        .catch(function () {});
+    }, 100);
+    setInterval(sendPos, 120);
+    Net.sendAct = function (type, data) {
+      fetch(base + '/act', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ type: type, data: data || null })
+      }).catch(function () {});
+    };
+    return base;
+  };
+
+  /* لو اللعبة اتفتحت من رابط المضيف، نبقى عميل تلقائي */
+  Net.autoJoin = function () {
+    var m = /[?&]h=([^&]+)/.exec(location.search || '');
+    if (!m) return false;
+    var host = decodeURIComponent(m[1]);
+    Net.clientPoll(host);
+    return true;
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { Net.autoJoin(); });
+  else Net.autoJoin();
+})();
