@@ -1754,12 +1754,13 @@
     c.el.style.left = blx + 'px';
     c.el.style.top = bly + 'px';
     var pct = Math.max(0, c.patience / c.maxPatience);
+    var who = c.tagEl ? (c.tagEl.textContent || '') : '';
     if (c.state === 'wait_order') {
-      c.tx.textContent = 'عايز يطلب';
+      c.tx.textContent = who ? (who + ' عايز يطلب') : 'عايز يطلب';
     } else if (c.state === 'eat') {
       c.tx.textContent = 'لذيذ! 😋';
     } else {
-      c.tx.textContent = 'مستني: ' + c.dish.name;
+      c.tx.textContent = (who ? who + ': ' : '') + 'مستني ' + c.dish.name;
     }
     c.fill.style.width = (pct * 100) + '%';
     if (pct < 0.3) c.el.classList.add('late'); else c.el.classList.remove('late');
