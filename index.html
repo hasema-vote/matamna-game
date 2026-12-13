@@ -21,12 +21,12 @@
   .logoTxt{font-size:31px;font-weight:800;letter-spacing:1px;color:#8a4b1e;line-height:1.05;
     text-shadow:0 2px 0 rgba(255,255,255,.6)}
   .logoTxt .ta{position:relative;display:inline-block}
-  .logoHat{position:absolute;left:50%;bottom:74%;transform:translateX(-50%);width:40px;height:27px;
+  .logoHat{position:absolute;left:50%;bottom:100%;margin-bottom:7px;transform:translateX(-50%);width:40px;height:27px;
     filter:drop-shadow(0 2px 2px rgba(0,0,0,.12))}
-  .logoSmoke{position:absolute;left:50%;bottom:130%;transform:translateX(-50%);width:24px;height:32px;opacity:.35;
-    animation:smokeUp 3.2s ease-in-out infinite}
-  @keyframes smokeUp{0%{transform:translateY(7px) scale(.85);opacity:0}
-    30%{opacity:.75}65%{opacity:.5}100%{transform:translateY(-12px) scale(1.2);opacity:0}}
+  .logoSmoke{position:absolute;left:50%;bottom:calc(100% + 36px);transform:translateX(-50%);
+    width:22px;height:26px;opacity:0;animation:smokeUp 3.4s ease-in-out infinite}
+  @keyframes smokeUp{0%{transform:translateX(-50%) translateY(6px) scale(.8);opacity:0}
+    30%{opacity:.5}70%{opacity:.25}100%{transform:translateX(-50%) translateY(-12px) scale(1.15);opacity:0}}
   .sub{margin:0 0 8px;text-align:center;font-size:12px;color:#7a6650}
   .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
     border:none;border-radius:14px;padding:11px;font-size:17px;font-weight:700;
@@ -250,8 +250,8 @@
     h1{font-size:24px;margin-bottom:0}
     .logoTxt{font-size:25px}
     .logo{padding-top:16px}
-    .logoHat{width:36px;height:24px;right:32%}
-    .logoSmoke{width:20px;height:26px;top:-18px;right:28%}
+    .logoHat{width:34px;height:23px;margin-bottom:5px}
+    .logoSmoke{width:18px;height:22px;bottom:calc(100% + 28px)}
     .sub{font-size:11px;margin-bottom:5px}
     .btn{padding:8px;font-size:15px;margin-top:5px;border-radius:11px}
     .btn.ghost{padding:6px;font-size:13px}
@@ -380,8 +380,10 @@
 <div id="menu" class="screen">
   <div class="card">
     <div class="logo">
-      <span class="logoTxt">م<span class="ta"><svg class="logoSmoke" viewBox="0 0 40 60" aria-hidden="true">
-        <path d="M20 56c-7-9 7-12 0-21-6-8 6-10 0-18" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="4" stroke-linecap="round"/>
+      <span class="logoTxt">م<span class="ta"><svg class="logoSmoke" viewBox="0 0 40 46" aria-hidden="true">
+        <circle cx="20" cy="34" r="6" fill="#fffdf7" opacity=".55"/>
+        <circle cx="14" cy="22" r="4.6" fill="#fffdf7" opacity=".4"/>
+        <circle cx="25" cy="12" r="3.4" fill="#fffdf7" opacity=".3"/>
       </svg>ط<svg class="logoHat" viewBox="0 0 64 42" aria-hidden="true">
         <path d="M13 30c-6 0-9-4-9-8 0-4 3-7 6-8 1-6 5-10 12-10s11 4 12 10c3 1 6 4 6 8 0 4-3 8-9 8H13z" fill="#fffdf7" stroke="#c99a5f" stroke-width="2.5" stroke-linejoin="round"/>
         <rect x="13" y="29" width="34" height="8" rx="3.5" fill="#fffdf7" stroke="#c99a5f" stroke-width="2.5"/>
@@ -549,7 +551,7 @@
 <script src="net.js?v=58"></script>
 <script src="netsrv.js?v=55"></script>
 <script src="audio.js?v=54"></script>
-<script src="game.js?v=68"></script>
+<script src="game.js?v=69"></script>
 <script src="settings-ui.js?v=1"></script>
 <div id="hurtFlash"></div>
 </body>
