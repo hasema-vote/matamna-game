@@ -1847,7 +1847,11 @@
     /* وانت في شاشة (منيو/إعدادات/…) كل حاجة بتاعة اللعب تتخبى */
     document.body.classList.toggle('screen-open', !!id);
   }
-  function hideAllScreens() { SCREENS.forEach(function (s) { $(s).classList.add('hidden'); }); }
+  function hideAllScreens() {
+    SCREENS.forEach(function (s) { $(s).classList.add('hidden'); });
+    /* مهم: لما نقفل كل الشاشات لازم نشيل العلامة اللي بتخفي الـHUD */
+    document.body.classList.remove('screen-open');
+  }
 
   function clearDay() {
     customers.slice().forEach(function (c) { removeCustomer(c, false); });
