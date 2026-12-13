@@ -2353,6 +2353,7 @@
       hideAllScreens();
       hudEl.classList.remove('hidden');
       if ($('helpBtn')) $('helpBtn').classList.remove('hidden');
+      if ($('setBtn')) $('setBtn').classList.remove('hidden');
     } else {
       startFromMenu();
     }
@@ -2366,6 +2367,7 @@
     persist();
     startGame();
     if ($('helpBtn')) $('helpBtn').classList.remove('hidden');
+    if ($('setBtn')) $('setBtn').classList.remove('hidden');
   }
   $('startBtn').addEventListener('click', function () {
     var v = ($('nameInput').value || '').trim();
@@ -2397,6 +2399,17 @@
     openCustomize();
   });
   $('settingsBtn').addEventListener('click', function () { paintSettings(); showScreen('settings'); });
+  /* إعدادات جوه اللعب نفسه: بيفتح نفس الشاشة وبيوقف اليوم لحد ما ترجع */
+  var setFromPlay = false;
+  if ($('setBtn')) $('setBtn').addEventListener('click', function () {
+    if (game.mode !== 'play') return;
+    setFromPlay = true;
+    game.mode = 'settings';
+    if ($('helpBtn')) $('helpBtn').classList.add('hidden');
+    $('setBtn').classList.add('hidden');
+    paintSettings();
+    showScreen('settings');
+  });
   $('custName').addEventListener('input', function () {
     save.name = $('custName').value.trim();
     pvTag.textContent = save.name || 'الشيف';
@@ -2422,7 +2435,18 @@
   });
   var reCustom = $('reCustom');
   if (reCustom) reCustom.addEventListener('click', function () { custFrom = 'settings'; openCustomize(); });
-  $('setBack').addEventListener('click', function () { showScreen('menu'); });
+  $('setBack').addEventListener('click', function () {
+    if (setFromPlay) {
+      setFromPlay = false;
+      hideAllScreens();
+      hudEl.classList.remove('hidden');
+      if ($('helpBtn')) $('helpBtn').classList.remove('hidden');
+      if ($('setBtn')) $('setBtn').classList.remove('hidden');
+      game.mode = 'play';
+      return;
+    }
+    showScreen('menu');
+  });
   var resetBtn = $('resetBtn');
   if (resetBtn) resetBtn.addEventListener('click', function () {
     if (window.confirm('هتمسح الخانة دي بس: الفلوس والاسم والشكل والتطويرات. متأكد؟')) resetSlot();
