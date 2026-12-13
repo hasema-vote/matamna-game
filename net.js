@@ -182,6 +182,10 @@
       '#netRow .nbtn{margin-top:6px}',
       '#netCard .netsep{font-size:10.5px;line-height:1.1;font-weight:800;color:#8a7455;margin:4px 0 1px}',
       '#netListBox{display:flex;flex-direction:column;gap:4px;margin-top:4px}',
+      '#netSlots{display:flex;gap:5px}',
+      '#netSlots .slotbtn{flex:1;padding:5px 2px;border-radius:10px;border:2px solid #d9b98d;background:#fffdf8;',
+      'font-family:inherit;font-size:12px;font-weight:800;color:#6b4a2a;cursor:pointer}',
+      '#netSlots .slotbtn.on{background:#e0863c;border-color:#a85a1f;color:#fff9ef}',
       '#netListBox button{display:flex;justify-content:space-between;align-items:center;gap:8px;',
       '  width:100%;padding:6px 10px;border-radius:10px;border:2px solid #e2c9a2;background:#fffaf0;',
       '  font-family:inherit;font-size:12.5px;font-weight:800;color:#6b4a2a;cursor:pointer}',
@@ -195,6 +199,8 @@
       '<div id="netCard">',
       '  <h3>العب مع صاحبك</h3>',
       '  <div id="netStatus">العب مع صاحبك على نفس الشبكة — من غير نت</div>',
+      '  <div class="netsep">اختار الخانة اللي هتفتحها</div>',
+      '  <div id="netSlots"><button type="button" class="slotbtn" data-slot="0">خانة ١</button><button type="button" class="slotbtn" data-slot="1">خانة ٢</button><button type="button" class="slotbtn" data-slot="2">خانة ٣</button></div>',
       '  <button class="nbtn pri" id="netHostBtn">افتح مطعمي للصحاب (المضيف)</button>',
       '  <div id="netCodeBox" class="hidden"><div id="netCode" style="letter-spacing:0;font-size:16px">----</div></div>',
       '  <div class="netsep">أو العب في مطعم صاحبك</div>',
@@ -211,6 +217,24 @@
 
     var $ = function (id) { return document.getElementById(id); };
     $('netClose').addEventListener('click', function () { d.classList.add('hidden'); });
+    /* اختيار الخانة اللي هتتفتح للصحاب */
+    var slotBtns = $('netSlots') ? $('netSlots').querySelectorAll('button') : [];
+    var actSlot = 0;
+    try { actSlot = parseInt(localStorage.getItem('matamna_active_slot') || '0', 10) || 0; } catch (e) {}
+    function markSlot(i) {
+      Array.prototype.forEach.call(slotBtns, function (x) {
+        x.classList.toggle('on', parseInt(x.getAttribute('data-slot'), 10) === i);
+      });
+    }
+    markSlot(actSlot);
+    Array.prototype.forEach.call(slotBtns, function (b) {
+      b.addEventListener('click', function () {
+        var i = parseInt(b.getAttribute('data-slot'), 10) || 0;
+        if (window.MATAMNA && window.MATAMNA.loadSlot) { try { window.MATAMNA.loadSlot(i); } catch (e) {} }
+        markSlot(i);
+        $('netStatus').textContent = 'هتفتح خانة ' + (i + 1) + ' — دوس الزرار البرتقالي';
+      });
+    });
     $('netHostBtn').addEventListener('click', function () {
       if (Net.startServer) {
         $('netStatus').textContent = 'بشغّل السيرفر…';
