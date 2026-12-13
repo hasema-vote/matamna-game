@@ -18,6 +18,23 @@
   var server = null, urls = [], port = 0, running = false;
   var guests = {};   // ip -> { x, z, yaw, name, seen }
   var known = {};    // ip -> true (الضيوف اللي دخلوا ومخرجوش)
+  var guestIds = {}; // ip -> معرّف ثابت للضيف (g1, g2, g3 …) — لحد ٤ لاعبين في الغرفة
+  var guestSeq = 0;
+  function guestId(ip) {
+    if (!guestIds[ip]) guestIds[ip] = 'g' + (++guestSeq);
+    return guestIds[ip];
+  }
+  /* كل الضيوف اللي ليهم مكان حديث — المضيف بيرسمهم كلهم */
+  function guestPlayers(now) {
+    var out = {};
+    Object.keys(guests).forEach(function (ip) {
+      var g = guests[ip];
+      if (now - (g.seen || 0) > 6000) return;
+      out[guestId(ip)] = { x: g.x, z: g.z, yaw: g.yaw, name: g.name || 'الشيف' };
+    });
+    return out;
+  }
+  Net.guestPlayers = function () { return guestPlayers(Date.now()); };
   var notices = [];  // { kind:'join'|'leave'|'buy', name, text }
 
   /* إشعارات الدخول والخروج: مين دخل، مين خرج (مفيش رد ٦ ثواني)، ومين اشترى */
@@ -103,7 +120,11 @@
     if (path === '/state') {
       var s = Net.snapshot();
       if (s) {
-        s.players = { host: Net.players.local, guest: guests[req.remoteAddress || 'guest'] || null };
+        s.players = { host: Net.players.local };
+        var gp = guestPlayers(Date.now());
+        Object.keys(gp).forEach(function (k) { s.players[k] = gp[k]; });
+        var mine = req.remoteAddress || 'guest';
+        s.players.guest = guests[mine] || null;
         tickGuests(Date.now());
         if (notices.length) { s.notices = notices.slice(); notices.length = 0; }
       }
@@ -176,12 +197,17 @@
       }).catch(function () {});
     };
     /* الهارتبيت: لو المضيف بطل يرد ٦ ثواني، الضيف يرجع للقائمة برسالة */
-    var lastOk = Date.now(), lost = false;
+    var lastOk = Date.now(), lost = false, joinedOnce = false;
     setInterval(function () {
       fetch(base + '/state', { cache: 'no-store' }).then(function (r) { return r.json(); })
         .then(function (d) {
           lastOk = Date.now();
           if (d && d.s) {
+            if (!joinedOnce) {
+              joinedOnce = true;
+              var hn = (d.s.players && d.s.players.host && d.s.players.host.name) || 'صاحبك';
+              if (Net.onJoinHost) { try { Net.onJoinHost(hn); } catch (e) {} }
+            }
             Net.applySnapshot(d.s);
             if (d.s.notices && d.s.notices.length && Net.onNotice) {
               d.s.notices.forEach(function (n) { try { Net.onNotice(n); } catch (e) {} });
