@@ -1224,13 +1224,13 @@
     var dist = Math.sqrt(dx * dx + dz * dz);
     if (dist > 3.0) { c.tagEl.style.display = 'none'; return; }
     var seated = (c.state === 'wait_order' || c.state === 'wait_food');
-    tagV.set(c.x, c.mesh.position.y + (seated ? 1.95 : 2.45), c.z).project(camera);
+    tagV.set(c.x, c.mesh.position.y + (seated ? 2.42 : 2.45), c.z).project(camera);
     if (tagV.z > 1) { c.tagEl.style.display = 'none'; return; }
     c.tagEl.style.display = 'block';
     var tlx = (tagV.x * 0.5 + 0.5) * window.innerWidth;
     var tly = (-tagV.y * 0.5 + 0.5) * window.innerHeight;
     tlx = Math.max(46, Math.min(window.innerWidth - 46, tlx));
-    tly = Math.max(62, Math.min(window.innerHeight - 40, tly));
+    tly = Math.max(76, Math.min(window.innerHeight - 40, tly));
     c.tagEl.style.left = tlx + 'px';
     c.tagEl.style.top = tly + 'px';
     var a = Math.max(0, Math.min(1, (3.0 - dist) / 1.1));
