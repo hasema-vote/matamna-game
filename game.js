@@ -1832,11 +1832,11 @@
   }
 
   var toastEl = null, toastTimer = 0;
-  function toast(msg) {
+  function toast(msg, secs) {
     if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'toast'; document.body.appendChild(toastEl); }
     toastEl.textContent = msg;
     toastEl.style.display = 'block';
-    toastTimer = 1.2;
+    toastTimer = secs || 1.2;
   }
 
   /* ---------- شاشات ---------- */
@@ -2194,6 +2194,10 @@
         persistRest();
         paintComputer(); updateHUD();
         beep(760, 0.07);
+        /* الضيف يبلّغ المضيف إنه اشترى حاجة */
+        if (window.MATAMNA_NET && window.MATAMNA_NET.role() === 'client') {
+          window.MATAMNA_NET.sendAct('buy', { name: save.name || 'الشيف', text: g.name + ' ' + g.price });
+        }
       });
       ing.appendChild(b);
     });
@@ -2683,6 +2687,23 @@
       player.x = rp.x; player.z = rp.z; player.yaw = rp.yaw;
       try { if (type === 'chop') { chopping = !!data; } else doAction(); }
       finally { player.x = sx; player.z = sz; player.yaw = sy; }
+    };
+    /* إشعارات الشبكة: دخول/خروج/شراء + المضيف خرج */
+    window.MATAMNA_NET.onNotice = function (n) {
+      if (!n) return;
+      var who = n.name || 'الشيف';
+      if (n.kind === 'join') { toast('دخل معاك صاحبك (' + who + ')', 4); beep(880, 0.09, 'sine'); }
+      else if (n.kind === 'leave') { toast('خرج صاحبك (' + who + ')', 4); }
+      else if (n.kind === 'buy') { toast(who + ' اشترى ' + (n.text || 'حاجة'), 4); }
+    };
+    window.MATAMNA_NET.onLost = function () {
+      toast('صاحب اللعبة خرج', 4);
+      try { window.MATAMNA_NET.stop(); } catch (e) {}
+      game.mode = 'menu';
+      if ($('helpBtn')) $('helpBtn').classList.add('hidden');
+      renderSlots();
+      paintShopField();
+      showScreen('menu');
     };
     window.MATAMNA_NET.setLocalPlayer('local', {
       x: player.x, z: player.z, yaw: player.yaw,
