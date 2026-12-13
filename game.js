@@ -21,7 +21,7 @@
     LOAD.hidden = true;
     loadStep(1, 'جاهز!');
     var now = (performance && performance.now) ? performance.now() : Date.now();
-    var wait = Math.max(0, 900 - (now - LOAD.t0));
+    var wait = Math.max(0, 2800 - (now - LOAD.t0));
     setTimeout(function () {
       if (!LOAD.el) return;
       LOAD.el.classList.add('gone');
