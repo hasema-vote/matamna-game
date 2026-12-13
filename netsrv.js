@@ -168,6 +168,53 @@
     return base;
   };
 
+
+  /* ---------- اكتشاف السيرفرات على الشبكة المحلية ----------
+     بنجرب أشهر عناوين الراوتر/الهوت سبوت على بورت اللعبة.
+     في المتصفح ممكن المتصفح يمنع الطلبات دي (HTTPS → HTTP)، فبنسجل كده
+     وبنقول للمستخدم يستخدم الإدخال اليدوي. جوه التطبيق غالبًا بيشتغل. */
+  var SCAN_HOSTS = [];
+  (function () {
+    var subs = ['192.168.0.', '192.168.1.', '192.168.43.', '192.168.4.', '10.0.0.'];
+    var last = [1, 2, 3, 4, 5, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110];
+    for (var i = 0; i < subs.length; i++)
+      for (var j = 0; j < last.length; j++)
+        SCAN_HOSTS.push(subs[i] + last[j] + ':8080');
+  })();
+
+  function probe(host, ms) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var ctl = null;
+      try { ctl = new AbortController(); } catch (e) {}
+      var timer = setTimeout(function () { if (!done) { done = true; try { ctl && ctl.abort(); } catch (e) {} resolve(null); } }, ms || 900);
+      fetch('http://' + host + '/ping', { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (done) return; done = true; clearTimeout(timer);
+          resolve(j && j.ok ? { host: host, name: j.name || 'مطعم' } : null);
+        })
+        .catch(function () { if (done) return; done = true; clearTimeout(timer); resolve(null); });
+    });
+  }
+
+  /* بيرجع { list: [...], blocked: true/false } */
+  Net.scan = function (onFound, onDone) {
+    var found = [], blocked = 0, tried = 0, finished = 0;
+    var total = SCAN_HOSTS.length;
+    return new Promise(function (resolve) {
+      SCAN_HOSTS.forEach(function (h) {
+        probe(h, 1100).then(function (r) {
+          finished++;
+          if (r) { found.push(r); if (onFound) onFound(r); }
+          if (finished === total) resolve({ list: found, blocked: blocked === total });
+        });
+      });
+    });
+  };
+
+  Net.joinHost = function (host) { return Net.clientPoll(host, 'الشيف'); };
+
   /* لو اللعبة اتفتحت من رابط المضيف، نبقى عميل تلقائي */
   Net.autoJoin = function () {
     var m = /[?&]h=([^&]+)/.exec(location.search || '');
