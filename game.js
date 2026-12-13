@@ -1220,6 +1220,14 @@
     return null;
   }
   function stockOf(ing) { return (rest.stock && rest.stock[ing]) || 0; }
+  /* المخزن: بياخد الزيادة اللي مش داخلة التلاجة، وترجّعها للتلاجة لما تحتاجها */
+  var FRIDGE_MAX = 6, STORE_MAX = 9;
+  function storeOf(ing) { return (rest.store && rest.store[ing]) || 0; }
+  function storeTotal() {
+    var n = 0;
+    for (var i = 0; i < INGREDIENTS.length; i++) n += storeOf(INGREDIENTS[i].id);
+    return n;
+  }
   function totalStock() {
     var n = 0;
     for (var i = 0; i < INGREDIENTS.length; i++) n += stockOf(INGREDIENTS[i].id);
@@ -1494,7 +1502,11 @@
       if (extCharges <= 0) return 'الطفاية فاضية — املأها من المخزن';
       return 'دوس استخدم تاخد الطفاية (' + extCharges + ' شحنات)';
     }
-    if (t.type === 'store') return 'دوس استخدم تفتح المخزن';
+    if (t.type === 'store') {
+      var st = storeTotal();
+      if (st <= 0) return 'المخزن فاضي — اشتري من الكمبيوتر والزيادة هتتخزن هنا';
+      return 'المخزن فيه ' + st + ' مكونة — دوس استخدم تنقل واحدة للتلاجة';
+    }
     if (t.type === 'sink') {
       if (dirtyDishes <= 0) return 'المواعين نضيفة — مفيش حاجة تتغسل';
       return 'دوس استخدم تغسل المواعين (' + dirtyDishes + ' وسخة)';
@@ -1567,10 +1579,24 @@
     }
     if (t.type === 'store') {
       if (extCarrying) { extCarrying = false; }
-      if (extCharges >= 3) { toast('المخزن فاضي — الطفاية مليانة'); return; }
-      extCharges = 3;
-      toast('مليت الطفاية من المخزن — ٣ شحنات');
-      beep(520, 0.1);
+      if (extCharges < 3) {
+        extCharges = 3;
+        toast('مليت الطفاية من المخزن — ٣ شحنات');
+        beep(520, 0.1);
+        return;
+      }
+      /* نقل مكونة من المخزن للتلاجة */
+      var moved = null;
+      for (var gi = 0; gi < INGREDIENTS.length; gi++) {
+        var gid = INGREDIENTS[gi].id;
+        if (storeOf(gid) > 0 && stockOf(gid) < FRIDGE_MAX) { moved = INGREDIENTS[gi]; break; }
+      }
+      if (!moved) { toast(storeTotal() > 0 ? 'التلاجة مليانة — استخدم اللي فيها الأول' : 'المخزن فاضي'); return; }
+      rest.store[moved.id] = storeOf(moved.id) - 1;
+      rest.stock[moved.id] = stockOf(moved.id) + 1;
+      persistRest(); updateHUD();
+      toast('نقلت ' + moved.name + ' من المخزن للتلاجة');
+      beep(560, 0.08);
       return;
     }
     if (t.type === 'sink') {
@@ -2276,7 +2302,8 @@
         if (game.money < g.price) return;
         game.money -= g.price;
         game.expenses += g.price;
-        rest.stock[g.id] = stockOf(g.id) + 1;
+        if (stockOf(g.id) < FRIDGE_MAX) rest.stock[g.id] = stockOf(g.id) + 1;
+        else if (storeOf(g.id) < STORE_MAX) { rest.store = rest.store || {}; rest.store[g.id] = storeOf(g.id) + 1; }
         persistRest();
         paintComputer(); updateHUD();
         beep(760, 0.07);
