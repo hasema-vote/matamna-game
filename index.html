@@ -170,6 +170,10 @@
   .mbtn:active{transform:translateY(2px);box-shadow:none}
   .mbtn .mic{width:24px;height:24px;flex:0 0 auto}
   /* شاشة التحميل */
+.cartLine{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:12px;flex-wrap:nowrap}
+.cartLine .cl-name{flex:1 1 auto;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cartLine b{min-width:18px;text-align:center;font-size:13px}
+.cartLine .btn{width:auto;flex:0 0 auto;margin:0;padding:5px 10px;font-size:12px;border-radius:10px;border-bottom-width:2px}
   body.screen-open #hud, body.screen-open #useBtn, body.screen-open #joy,
   body.screen-open #bubbles, body.screen-open #ticket, body.screen-open #carry,
   body.screen-open #prompt, body.screen-open #tags{display:none !important}
@@ -372,6 +376,7 @@
 
 <button class="helpBtn" id="helpBtn" type="button" aria-label="مساعدة">؟</button>
 <button class="helpBtn" id="setBtn" type="button" aria-label="إعدادات" style="top:44px">⚙</button>
+<button id="startDayBtn" type="button" style="display:none;position:fixed;right:10px;top:8px;z-index:41;border:0;border-radius:14px;padding:8px 14px;font-family:inherit;font-size:12px;font-weight:700;color:#fff;background:#c2703a;box-shadow:0 2px 6px rgba(0,0,0,.25)">ابدأ يوم جديد</button>
 <div id="hud" class="hidden">
   <div class="hud-top">
     <div class="pill money">الفلوس <b id="hMoney">0</b></div>
@@ -387,6 +392,7 @@
   <div id="cookWrap" class="hidden"><i id="cookFill"></i><span id="cookMark"></span><span id="cookMark2"></span></div>
   <div id="lookZone"></div>
   <div id="joy"><div id="joyKnob"></div></div>
+  <button class="helpBtn" id="invBtn" type="button" aria-label="المخزن" style="top:80px;font-size:15px">🧺</button>
   <button id="useBtn">استخدم</button>
 </div>
 
@@ -524,6 +530,16 @@
   </div>
 </div>
 
+<div id="inv" class="screen hidden">
+  <div class="card">
+    <h1 style="font-size:21px">المخزن</h1>
+    <p class="sub" id="invMoney">معاك 0 جنيه</p>
+    <div class="sec-title">اللي عندك واللي ناقص</div>
+    <div id="invList"></div>
+    <button class="btn ghost" id="invClose" style="margin-top:10px">قفل المخزن</button>
+  </div>
+</div>
+
 <div id="slotsScreen" class="screen hidden">
   <div class="card">
     <h1 style="font-size:22px">اختار مطعمك</h1>
@@ -550,10 +566,9 @@
     <div class="stat"><span>كسبت تيبس</span><b id="eTips">0 جنيه</b></div>
     <div class="stat"><span>رضا الزباين</span><b id="eRating">—</b></div>
     <div class="stat"><span>الفلوس معاك</span><b id="eMoney2">0</b></div>
-    <div class="sec-title">تطوير المطعم</div>
-    <div id="shop"></div>
     <div class="row">
       <button class="btn primary" id="nextDayBtn">ابدأ يوم جديد</button>
+      <button class="btn ghost" id="endBackBtn">أرجع للمطعم</button>
       <button class="btn ghost" id="menuBtn" style="flex:0 0 30%">القائمة</button>
     </div>
   </div>
@@ -564,8 +579,13 @@
     <h1 style="font-size:21px">كمبيوتر المطبخ</h1>
     <p class="sub" id="compMoney">معاك 0 جنيه</p>
     <div class="sec-title">مكونات — كل حبة تكفي طلب واحد</div>
-    <div id="compIng" class="grid"></div>
-    <div class="sec-title">معدات المطعم</div>
+    <div id="compIng"></div>
+    <div class="stat"><span>التوتل</span><b id="cartTotal">0 جنيه</b></div>
+    <div class="row">
+      <button class="btn primary" id="cartOrder" disabled>اطلب</button>
+      <button class="btn ghost" id="cartClear" style="flex:0 0 40%">فضّي العربة</button>
+    </div>
+    <div class="sec-title">تطوير المطعم</div>
     <div id="compEq" class="grid"></div>
     <button class="btn ghost" id="compClose" style="margin-top:10px">قفل الكمبيوتر</button>
   </div>
@@ -587,7 +607,7 @@
 <script src="netsrv.js?v=55"></script>
 <script src="audio.js?v=54"></script>
 <script src="radio.js?v=1"></script>
-<script src="game.js?v=77"></script>
+<script src="game.js?v=79"></script>
 <script src="settings-ui.js?v=2"></script>
 <div id="hurtFlash"></div>
 </body>
