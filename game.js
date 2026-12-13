@@ -1449,6 +1449,7 @@
     consider({ type: 'board' }, BOARD.x, BOARD.z, 1.9);
     consider({ type: 'fridge' }, 5.0, -4.6, 1.9);
     consider({ type: 'computer' }, COMPUTER.x, COMPUTER.z, 1.8);
+    consider({ type: 'sink' }, -4.6, -4.9, 1.9);
     for (var i = 0; i < customers.length; i++) {
       var c = customers[i];
       if (c.state !== 'wait_order' && c.state !== 'wait_food') continue;
@@ -1477,6 +1478,10 @@
     if (t.type === 'stain') return 'بقعة على الأرض — دوس استخدم تنضفها';
     if (t.type === 'floorfire') return 'نار على الأرض! دوس استخدم تطفّيها';
     if (t.type === 'computer') return 'دوس استخدم تفتح الكمبيوتر';
+    if (t.type === 'sink') {
+      if (dirtyDishes <= 0) return 'المواعين نضيفة — مفيش حاجة تتغسل';
+      return 'دوس استخدم تغسل المواعين (' + dirtyDishes + ' وسخة)';
+    }
     if (t.type === 'fridge') {
       if (hand) return 'إيدك مليانة — خلّص اللي في إيدك';
       var ft = freeTicketForRaw();
@@ -1525,6 +1530,13 @@
     }
     if (t.type === 'stain') { clearStain(t.s); beep(340, 0.08); buzz(20); return; }
     if (t.type === 'computer') { openComputer(); return; }
+    if (t.type === 'sink') {
+      if (dirtyDishes <= 0) { toast('مفيش مواعين وسخة'); return; }
+      dirtyDishes--;
+      beep(520, 0.06); noiseBurst(0.18, 2200, 0.05);
+      toast(dirtyDishes > 0 ? 'غسلت طبق — فاضل ' + dirtyDishes : 'المواعين كلها نضيفة');
+      return;
+    }
 
     if (t.type === 'fridge') {
       if (hand) { toast('إيدك مليانة'); return; }
@@ -1614,6 +1626,7 @@
     if (c.state === 'wait_food') {
       if (!hand || hand.stage !== 'cooked') return;
       if (hand.dish.id !== c.dish.id) { toast('ده مش طلبه'); return; }
+      if (dirtyDishes >= DIRTY_MAX) { toast('المواعين كلها وسخة — اغسلها في الحوض'); beep(200, 0.18, 'square'); return; }
       var price = c.dish.price;
       game.money += price;
       game.sales += price;
@@ -1623,6 +1636,7 @@
       game.ratingCount++;
       for (var i = tickets.length - 1; i >= 0; i--) if (tickets[i].c === c) tickets.splice(i, 1);
       hand = null; refreshCarry(); refreshTickets();
+      dirtyDishes++;
       addServedPlate(c);
       floatEmoji(c.x, 2.05, c.z, leftRatio > 0.6 ? '😍' : '😊');
       if (leftRatio > 0.85) setTimeout(function () { floatEmoji(c.x, 2.2, c.z, '⭐'); }, 260);
@@ -1874,6 +1888,7 @@
     game.burns = 0; game.ratingSum = 0; game.ratingCount = 0;
     game.spawnTimer = 0.5;
     dayClosing = false;
+    dirtyDishes = 0;
     player.x = 0; player.z = -3.6; player.yaw = Math.PI; player.pitch = -0.02;
     hideAllScreens();
     hudEl.classList.remove('hidden');
@@ -1899,6 +1914,8 @@
   }
 
   var dayClosing = false;
+  /* المواعين: كل طبق بيتقدم بيوسّخ طبق، والحوض بيغسلهم */
+  var dirtyDishes = 0, DIRTY_MAX = 6;
 
   function endGame() {
     dayClosing = false;
@@ -2963,5 +2980,5 @@
     while (panFood[i || 0].children.length) panFood[i || 0].remove(panFood[i || 0].children[0]);
     if (window.buildDish) panFood[i || 0].add(window.buildDish(dish, 'cooked', { plate: false }));
     panFood[i || 0].scale.set(1.45, 1.45, 1.45);
-  }, fireTest: function (i) { panFire[i || 0] = 5; }, carryTest: function (i, st) { hand = { dish: DISHES[i || 0], ticket: null, stage: st || 'cooked' }; refreshCarry(); }, hand: function () { return hand; }, board: function () { return board; }, chop: function (v) { chopping = !!v; }, netApply: applyNetWorld, remoteChefs: function () { return remoteChefs; } };
+  }, fireTest: function (i) { panFire[i || 0] = 5; }, dirty: function (n) { if (n !== undefined) dirtyDishes = n; return dirtyDishes; }, carryTest: function (i, st) { hand = { dish: DISHES[i || 0], ticket: null, stage: st || 'cooked' }; refreshCarry(); }, hand: function () { return hand; }, board: function () { return board; }, chop: function (v) { chopping = !!v; }, netApply: applyNetWorld, remoteChefs: function () { return remoteChefs; } };
 })();
