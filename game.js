@@ -2251,12 +2251,21 @@
         info.appendChild(b); info.appendChild(sp);
         var acts = document.createElement('div');
         acts.className = 'acts';
+        var nameInp = document.createElement('input');
+        nameInp.type = 'text';
+        nameInp.className = 'slotname';
+        nameInp.id = 'slotName_' + i;
+        nameInp.maxLength = 16;
+        nameInp.placeholder = 'اسم المطعم';
+        nameInp.value = (sl && sl.shopName) || '';
         var go = document.createElement('button');
         go.type = 'button';
         go.className = 'go' + (sl ? '' : ' new');
         go.textContent = sl ? 'كمّل' : 'ابدأ جديد';
         go.addEventListener('click', function () {
+          var typed = (nameInp.value || '').trim();
           loadSlot(i);
+          if (typed) { save.shopName = typed; persist(); }
           renderSlots();
           renderSlotList();
           $('nameInput').value = save.name || '';
@@ -2266,6 +2275,7 @@
           if (!tutDone()) { openTutorial('menu'); return; }
           startFromMenu();
         });
+        acts.appendChild(nameInp);
         acts.appendChild(go);
         if (sl) {
           var del = document.createElement('button');
@@ -2352,7 +2362,7 @@
   }
   $('startBtn').addEventListener('click', function () {
     var v = ($('nameInput').value || '').trim();
-    if (v && !shopLocked()) save.shopName = v;
+    if (v) save.name = v;
     persist();
     renderSlotList();
     /* «ابدأ اللعب» بيفتح شاشة اختيار المطعم على طول */
@@ -2364,13 +2374,13 @@
     if (!sl) return false;
     return (sl.day || 1) > 1 || (sl.money || 0) > 0 || (sl.stars || 0) > 0 || !!(sl.shopName);
   }
+  /* خانة شاشة البداية بقت اسم اللاعب، مش اسم المطعم */
   function paintShopField() {
     var inp = $('nameInput');
     if (!inp) return;
-    var locked = shopLocked();
-    inp.value = save.shopName || '';
-    inp.disabled = locked;
-    inp.placeholder = locked ? 'اسم المطعم ثابت — امسح المطعم عشان تغيّره' : 'اكتب اسم مطعمك';
+    inp.value = save.name || '';
+    inp.disabled = false;
+    inp.placeholder = 'اكتب اسمك';
   }
   var slotsBack = $('slotsBack');
   if (slotsBack) slotsBack.addEventListener('click', function () { showScreen('menu'); });
