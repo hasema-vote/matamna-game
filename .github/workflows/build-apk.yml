@@ -38,7 +38,7 @@ jobs:
         run: |
           mkdir -p www
           cp index.html www/
-          for f in furniture.js dishes.js character.js state.js net.js netsrv.js game.js; do
+          for f in furniture.js dishes.js character.js state.js net.js netsrv.js audio.js game.js; do
             if [ -f "$f" ]; then cp "$f" www/; fi
           done
           # three.js لازم يبقى جوه التطبيق — من غيره اللعبة محتاجة نت
@@ -85,8 +85,8 @@ jobs:
       - name: Publish APK to Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2
-          name: مطعمنا v2
+          tag_name: v3
+          name: مطعمنا v3
           body: نسخة تجريبية من لعبة مطعمنا
           files: matamna.apk
           fail_on_unmatched_files: true
