@@ -190,8 +190,8 @@
       '  <div id="netStatus">اعمل غرفة وادّي الكود لصاحبك، أو اكتب الكود اللي هو أداهولك</div>',
       '  <button class="nbtn pri" id="netHostBtn">اعمل غرفة</button>',
       '  <div id="netCodeBox" class="hidden"><div id="netCode">----</div></div>',
-      '  <input id="netCodeInput" inputmode="numeric" maxlength="4" placeholder="الكود">',
-      '  <div id="netRow"><button class="nbtn" id="netJoinBtn">دخول بالكود</button></div>',
+      '  <input id="netCodeInput" inputmode="text" placeholder="IP المضيف (مثال 192.168.43.1:8080)">',
+      '  <div id="netRow"><button class="nbtn" id="netJoinBtn">انضم</button></div>',
       '  <button class="nbtn gho" id="netClose">رجوع</button>',
       '</div>'
     ].join('');
@@ -200,10 +200,31 @@
     var $ = function (id) { return document.getElementById(id); };
     $('netClose').addEventListener('click', function () { d.classList.add('hidden'); });
     $('netHostBtn').addEventListener('click', function () {
+      if (Net.startServer) {
+        $('netStatus').textContent = 'بشغّل السيرفر…';
+        Net.startServer(function (err, urls) {
+          if (err) { $('netStatus').textContent = err; return; }
+          var u = (urls && urls[0]) || '';
+          var box = $('netCodeBox');
+          if (box) box.classList.remove('hidden');
+          $('netCode').textContent = u.replace(/^https?:\/\//, '');
+          $('netStatus').textContent = 'السيرفر شغال — صاحبك يفتح العنوان ده في المتصفح على نفس الشبكة، أو يكتبه هنا ويضغط انضم';
+        });
+        return;
+      }
       Net.hostStart(function (msg) { $('netStatus').textContent = msg; });
     });
     $('netJoinBtn').addEventListener('click', function () {
-      Net.clientJoin($('netCodeInput').value, function (msg) { $('netStatus').textContent = msg; });
+      var v = ($('netCodeInput').value || '').trim();
+      if (!v) { $('netStatus').textContent = 'اكتب IP المضيف'; return; }
+      if (/^\d{4}$/.test(v)) { Net.clientJoin(v, function (msg) { $('netStatus').textContent = msg; }); return; }
+      if (Net.clientPoll) {
+        Net.clientPoll(v, 'الشيف');
+        $('netStatus').textContent = 'بحاول أدخل على ' + v + '…';
+        setTimeout(function () { if (Net.mode === 'client') $('netStatus').textContent = 'دخلت! يلا نطبخ'; }, 2500);
+        return;
+      }
+      $('netStatus').textContent = 'الطريقة دي محتاجة نسخة التطبيق';
     });
     window.MATAMNA_NET_SHOW = function () { d.classList.remove('hidden'); };
     window.MATAMNA_NET_HIDE = function () { d.classList.add('hidden'); };
@@ -220,6 +241,10 @@
   document.addEventListener('DOMContentLoaded', function () {
     var fb = document.getElementById('friendsBtn');
     if (!fb) return;
+    fb.disabled = false;
+    fb.classList.remove('locked');
+    var soon = fb.querySelector('.soon');
+    if (soon && soon.parentNode) soon.parentNode.removeChild(soon);
     fb.addEventListener('click', function (e) {
       if (fb.disabled) { e.preventDefault(); return; }
       e.preventDefault();
