@@ -960,14 +960,12 @@
     { id: 'tables', label: 'طرابيزات' },
     { id: 'expand', label: 'توسيع' },
     { id: 'upgrade', label: 'ترقية' },
-    { id: 'furniture', label: 'أثاث' }
   ];
   var UPGRADES = [
     { id: 'tables', cat: 'tables', name: 'ترابيزة زيادة', price: 80, stars: 0, repeat: true, note: 'ترابيزة وزبون زيادة' },
     { id: 'expand', cat: 'expand', name: 'توسيع المطعم', price: 220, stars: 3, note: 'ترابيزتين وزبونين زيادة' },
     { id: 'stove', cat: 'upgrade', name: 'بوتاجاز أسرع', price: 60, stars: 2, note: 'الأكل يستوي أسرع' },
     { id: 'microwave', cat: 'upgrade', name: 'بوتاجاز تاني', price: 120, stars: 5, note: 'تطبق طلبين في نفس الوقت' },
-    { id: 'furn', cat: 'furniture', name: 'طقم أثاث', price: 100, stars: 1, note: 'الزبون يستحمل يستنى أطول' }
   ];
   /* التطوير بيتشرى ويشتغل على طول لو اليوم لسه ما بدأش، وإلا يستنى بداية اليوم الجاي */
   function upCount(id) { return (rest.upgrades && +rest.upgrades[id]) || 0; }
