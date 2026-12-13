@@ -35,15 +35,21 @@
     return out;
   }
   Net.guestPlayers = function () { return guestPlayers(Date.now()); };
-  var notices = [];  // { kind:'join'|'leave'|'buy', name, text }
+  var notices = [];  // { id, kind:'join'|'leave'|'buy', name, text }
+  var noticeSeq = 0;
+  /* كل لاعب بيقرا من مكانه (since) — عشان الإشعار يوصل للكل مش للمضيف بس */
+  function pushNotice(n) {
+    n.id = ++noticeSeq; notices.push(n);
+    if (notices.length > 60) notices.splice(0, notices.length - 60);
+  }
 
   /* إشعارات الدخول والخروج: مين دخل، مين خرج (مفيش رد ٦ ثواني)، ومين اشترى */
   function tickGuests(now) {
     Object.keys(guests).forEach(function (ip) {
       var g = guests[ip];
-      if (!known[ip]) { known[ip] = true; notices.push({ kind: 'join', name: g.name || 'الشيف' }); }
+      if (!known[ip]) { known[ip] = true; pushNotice({ kind: 'join', name: g.name || 'الشيف' }); }
       if (now - (g.seen || 0) > 6000) {
-        if (known[ip]) { notices.push({ kind: 'leave', name: g.name || 'الشيف' }); delete known[ip]; }
+        if (known[ip]) { pushNotice({ kind: 'leave', name: g.name || 'الشيف' }); delete known[ip]; }
         delete guests[ip];
       }
     });
@@ -126,7 +132,13 @@
         var mine = req.remoteAddress || 'guest';
         s.players.guest = guests[mine] || null;
         tickGuests(Date.now());
-        if (notices.length) { s.notices = notices.slice(); notices.length = 0; }
+        var qs = String(req.path || '').split('?')[1] || '';
+        var mm = /(?:^|&)since=(\d+)/.exec(qs);
+        var sinceId = mm ? parseInt(mm[1], 10) : 0;
+        if (notices.length) {
+          s.notices = notices.filter(function (n) { return n.id > sinceId; });
+        }
+        s.noticeId = noticeSeq;
       }
       return jsonResp(req, { ok: true, s: s });
     }
@@ -137,7 +149,7 @@
       if (body.pos) guests[ip] = { x: body.pos.x, z: body.pos.z, yaw: body.pos.yaw, name: body.pos.name, seen: Date.now() };
       if (body.type === 'buy') {
         var nm = (guests[ip] && guests[ip].name) || (body.data && body.data.name) || 'الشيف';
-        notices.push({ kind: 'buy', name: nm, text: (body.data && body.data.text) || 'حاجة' });
+        pushNotice({ kind: 'buy', name: nm, text: (body.data && body.data.text) || 'حاجة' });
       }
       if (Net.onRemoteAction && body.type) Net.onRemoteAction(ip, body.type, body.data);
       return jsonResp(req, { ok: true });
@@ -197,9 +209,9 @@
       }).catch(function () {});
     };
     /* الهارتبيت: لو المضيف بطل يرد ٦ ثواني، الضيف يرجع للقائمة برسالة */
-    var lastOk = Date.now(), lost = false, joinedOnce = false;
+    var lastOk = Date.now(), lost = false, joinedOnce = false, noticeSince = 0;
     setInterval(function () {
-      fetch(base + '/state', { cache: 'no-store' }).then(function (r) { return r.json(); })
+      fetch(base + '/state?since=' + noticeSince, { cache: 'no-store' }).then(function (r) { return r.json(); })
         .then(function (d) {
           lastOk = Date.now();
           if (d && d.s) {
@@ -212,6 +224,7 @@
             if (d.s.notices && d.s.notices.length && Net.onNotice) {
               d.s.notices.forEach(function (n) { try { Net.onNotice(n); } catch (e) {} });
             }
+            if (d.s.noticeId) noticeSince = d.s.noticeId;
           }
         })
         .catch(function () {});
