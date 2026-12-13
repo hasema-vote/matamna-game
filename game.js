@@ -2400,6 +2400,12 @@
   function loop(now) {
     var dt = (now - clock) / 1000;
     clock = now;
+    /* الموسيقى بتتظبط من هنا كل فريم — مفيش حاجة تقدر تسيبها على التراك الغلط */
+    if (window.AUDIO && window.AUDIO.isUnlocked()) {
+      var wantTrack = (game.mode === 'play') ? 'play' : 'menu';
+      if (save.sound !== 'on' || save.musicVol <= 0) wantTrack = null;
+      if (window.AUDIO.current() !== wantTrack) window.AUDIO.music(wantTrack);
+    }
     if (dt > 0.06) dt = 0.06;
 
     if (game.mode === 'play') {
@@ -2471,7 +2477,6 @@
     window.AUDIO.music('menu');
     var unlockOnce = function () {
       window.AUDIO.unlock();
-      window.AUDIO.music(save.musicVol > 0 ? (game.mode === 'play' ? 'play' : 'menu') : null);
       document.removeEventListener('pointerdown', unlockOnce);
     };
     document.addEventListener('pointerdown', unlockOnce);
