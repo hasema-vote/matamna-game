@@ -229,9 +229,9 @@
     scene.add(box(2.4, 1.0, 0.3, wallC, 0, 2.5, 6));
     scene.add(box(2.4, 0.35, 0.4, 0x6b4a30, 0, 1.1, 6));
     /* برة الباب: ليل دافي مش فراغ أسود */
-    scene.add(box(2.6, 2.6, 0.16, 0x2b2a33, 0, 1.3, 6.55));
+    scene.add(box(2.6, 2.6, 0.16, 0x9db4c8, 0, 1.3, 6.55));
     scene.add(box(1.1, 0.5, 0.1, 0xffd9a0, 0, 2.05, 6.45));
-    scene.add(box(2.6, 0.12, 0.9, 0x3a3630, 0, 0.06, 6.4));
+    scene.add(box(2.6, 0.12, 0.9, 0xbfae97, 0, 0.06, 6.4));
     scene.add(box(14, 0.9, 0.34, baseC, 0, 0.45, -5.82));
     scene.add(box(0.34, 0.9, 12, baseC, -6.82, 0.45, 0));
     scene.add(box(0.34, 0.9, 12, baseC, 6.82, 0.45, 0));
@@ -353,27 +353,31 @@
     for (var i = 0; i < OUTFITS.length; i++) if (OUTFITS[i].id === save.outfit) return OUTFITS[i];
     return OUTFITS[0];
   }
+  function lightHex(hex, k) {
+    var c = new THREE.Color(hex); c.lerp(new THREE.Color(0xffffff), k); return c.getHex();
+  }
   function armMesh(side) {
     var def = currentOutfit();
     var rolled = def.sleeve === 'rolled';
     var g = new THREE.Group();
-    var foreLen = 0.15;
-    var fore = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.072, foreLen), mat(save.skin));
+    var foreLen = 0.2;
+    var skinC = lightHex(save.skin, 0.16);
+    var fore = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.056, foreLen), mat(skinC));
     fore.position.set(0, 0, -foreLen / 2);
     g.add(fore);
     if (!rolled) {
-      var cuff = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.09), mat(save.shirt));
-      cuff.position.set(0, 0, 0.02);
+      var cuff = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.082, 0.075), mat(lightHex(save.shirt, 0.1)));
+      cuff.position.set(0, 0, 0.035);
       g.add(cuff);
     }
-    var hand = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.085, 0.125), mat(save.skin));
-    hand.position.set(0, 0.005, -foreLen - 0.035);
+    var hand = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.07, 0.108), mat(skinC));
+    hand.position.set(0, 0.004, -foreLen - 0.03);
     g.add(hand);
-    var thumb = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.05, 0.06), mat(save.skin));
-    thumb.position.set(side * -0.055, 0.03, -foreLen - 0.02);
+    var thumb = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.042, 0.05), mat(skinC));
+    thumb.position.set(side * -0.046, 0.026, -foreLen - 0.018);
     g.add(thumb);
-    g.position.set(side * 0.22, -0.44, -0.55);
-    g.rotation.set(0.62, side * 0.3, 0);
+    g.position.set(side * 0.2, -0.46, -0.58);
+    g.rotation.set(0.6, side * 0.28, 0);
     g.userData.side = side;
     return g;
   }
@@ -1310,17 +1314,18 @@
 
   /* ---------- معاينة الشخصية ---------- */
   var pvCanvas = $('pvCanvas');
-  var pvRenderer = new THREE.WebGLRenderer({ canvas: pvCanvas, antialias: true });
+  var pvRenderer = new THREE.WebGLRenderer({ canvas: pvCanvas, antialias: true, alpha: true });
   pvRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   pvRenderer.setSize(pvCanvas.width, pvCanvas.height, false);
   if ('outputEncoding' in pvRenderer && THREE.sRGBEncoding) pvRenderer.outputEncoding = THREE.sRGBEncoding;
   var pvScene = new THREE.Scene();
-  pvScene.background = new THREE.Color(0xefe2cd);
+  pvScene.background = null;
+  pvRenderer.setClearColor(0xf5e9d6, 1);
   var pvCam = new THREE.PerspectiveCamera(30, pvCanvas.width / pvCanvas.height, 0.1, 20);
-  pvCam.position.set(0, 1.02, 4.7);
-  pvCam.lookAt(0, 0.98, 0);
-  pvScene.add(new THREE.HemisphereLight(0xffffff, 0x9a8a76, 1.15));
-  var pvDir = new THREE.DirectionalLight(0xfff4e2, 0.85);
+  pvCam.position.set(0, 1.0, 4.15);
+  pvCam.lookAt(0, 0.92, 0);
+  pvScene.add(new THREE.HemisphereLight(0xffffff, 0xb0a190, 1.5));
+  var pvDir = new THREE.DirectionalLight(0xfff6e8, 1.15);
   pvDir.position.set(2, 5, 6); pvScene.add(pvDir);
   var pvChar = null;
   var pvTag = document.createElement('div');
