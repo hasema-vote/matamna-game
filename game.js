@@ -1879,6 +1879,8 @@
     game.money = rest.money || 0;
     refreshSign();
     clearDay();
+    /* الغرفة بتفتح لوحدها أول ما اللعب يبدأ */
+    try { if (window.MATAMNA_NET && window.MATAMNA_NET.autoHost) window.MATAMNA_NET.autoHost(); } catch (e) {}
   }
 
   function nextDay() {
