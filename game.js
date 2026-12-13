@@ -204,6 +204,7 @@
   var panMeshes = [];
 
   /* ---------- الترابيزات والكراسي ---------- */
+  var rugMesh = null;
   var furniture = new THREE.Group();
   var TABLE_SPOTS = [[-4.6, 2.4], [0, 2.4], [4.6, 2.4], [-4.6, 4.6]];
   var tablesBuilt = 0;
@@ -396,6 +397,7 @@
     if ('encoding' in rtex && THREE.sRGBEncoding) rtex.encoding = THREE.sRGBEncoding;
     var rug = new THREE.Mesh(new THREE.PlaneGeometry(12.6, 4.6), new THREE.MeshLambertMaterial({ map: rtex }));
     rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.013, 3.3); scene.add(rug);
+    rugMesh = rug;
 
     /* شريط خشب على الحيطة */
     scene.add(box(14, 0.09, 0.1, 0x8a5a34, 0, 1.02, -5.82));
@@ -1825,9 +1827,10 @@
     $('eRating').textContent = game.ratingCount ? (Math.round(stars * 10) / 10) + ' من 5' : '—';
     var tot = game.served + game.missed + game.burns;
     var ratio = tot > 0 ? game.served / tot : 0;
-    var starsN = 1;
-    if (game.served >= 2 && ratio >= 0.5) starsN = 2;
-    if (game.served >= 3 && ratio >= 0.75) starsN = 3;
+    var starsN = 0;
+    if (game.served >= 1) starsN = 1;
+    if (game.served >= 3 && ratio >= 0.5) starsN = 2;
+    if (game.served >= 5 && ratio >= 0.75) starsN = 3;
     if ($('eStars')) {
       var sh = '';
       for (var si2 = 0; si2 < 3; si2++) sh += si2 < starsN ? '<b>★</b>' : '★';
@@ -1983,11 +1986,12 @@
 
   /* ---------- الجرافيك ---------- */
   var QUALITY = {
-    low: { dpr: 1, shadows: false, shadowSize: 256, soft: false, decor: true, hi: false, maxCustomers: 1, lamp: false,
-      note: 'أخف حاجة: دقة أقل، من غير ظلال ولا تفاصيل زيادة، وزبون واحد' },
-    med: { dpr: 1.35, shadows: true, shadowSize: 512, soft: false, decor: true, hi: true, maxCustomers: 2, lamp: true,
+    low: { dpr: 1, shadows: false, shadowSize: 256, soft: false, decor: false, hi: false, maxCustomers: 1, lamp: false,
+      rug: false, smoke: 3,
+      note: 'أخف حاجة: دقة أقل، من غير ظلال ولا نباتات ولا لمبات ولا سجادة، ودخان أقل، وزبون واحد' },
+    med: { dpr: 1.35, shadows: true, shadowSize: 512, soft: false, decor: true, hi: true, maxCustomers: 2, lamp: true, rug: true, smoke: 8,
       note: 'متوسط: الديكور والتفاصيل كلها وزبونين وظلال خفيفة' },
-    high: { dpr: 2, shadows: true, shadowSize: 1024, soft: true, decor: true, hi: true, maxCustomers: 3, lamp: true,
+    high: { dpr: 2, shadows: true, shadowSize: 1024, soft: true, decor: true, hi: true, maxCustomers: 3, lamp: true, rug: true, smoke: 12,
       note: 'عالي: ظلال ناعمة + دقة أعلى + تفاصيل زيادة + ٣ زباين' }
   };
   var maxCustomers = 2;
@@ -2013,6 +2017,12 @@
     }
     decor.visible = q.decor;
     decorHi.visible = q.hi;
+    if (rugMesh) rugMesh.visible = (q.rug !== false);
+    if (typeof smoke !== 'undefined' && smoke) {
+      for (var sk = 0; sk < smoke.length; sk++) {
+        if (sk >= (q.smoke || 8)) { smoke[sk].life = 0; smoke[sk].m.visible = false; }
+      }
+    }
     lamp.visible = q.lamp;
     maxCustomers = customersCap(game.day);
     scene.traverse(function (o) {
