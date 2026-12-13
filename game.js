@@ -1075,6 +1075,7 @@
   /* ---------- الطبخ: حط → اقلب → شيل ---------- */
   var COOK_DUR = 3.4, READY_WINDOW = 3.6, FLIP_AT = 0.4, FLIP_END = 0.8;
   var PAN_X = [0.7, -0.7];
+  var panFire = [0, 0];   // ثواني النار في كل طاسة
   var cooks = [];
   var panFood = [];
   var panFlame = [];
@@ -1084,9 +1085,17 @@
     pf.visible = false;
     scene.add(pf);
     panFood.push(pf);
-    var fl = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.24, 6),
-      new THREE.MeshBasicMaterial({ color: 0xff8a2a }));
-    fl.position.set(PAN_X[pi], 1.34, -5.0);
+    var fl = new THREE.Group();
+    var outer = new THREE.Mesh(new THREE.ConeGeometry(0.135, 0.34, 7),
+      new THREE.MeshBasicMaterial({ color: 0xff7a1e }));
+    outer.position.y = 0.17; fl.add(outer);
+    var inner = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffd54a }));
+    inner.position.y = 0.10; fl.add(inner);
+    var ember = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4),
+      new THREE.MeshBasicMaterial({ color: 0xffb040 }));
+    ember.position.set(0.05, 0.02, 0.03); fl.add(ember);
+    fl.position.set(PAN_X[pi], 1.22, -5.0);
     fl.visible = false;
     scene.add(fl);
     panFlame.push(fl);
@@ -1112,6 +1121,7 @@
   }
 
   function startCook(slot) {
+    if (panFire[slot] > 0) { toast('الطاسة فيها نار — طفّيها الأول'); return; }
     if (cookAt(slot) || !hand || hand.stage !== 'chopped') return;
     var t = hand.ticket;
     if (t) t.state = 'cooking';
@@ -1152,7 +1162,8 @@
     buzz(80);
     beep(180, 0.3, 'sawtooth');
     addStain(PAN_X[c.slot] + (Math.random() - 0.5) * 0.6, -3.75 + Math.random() * 0.5);
-    toast(c.flipped ? 'احترق! شيله في وقته' : 'احترق! كنت لازم تقلبه');
+    panFire[c.slot] = 5;
+    toast(c.flipped ? 'احترق وولّع! طفّي النار بسرعة' : 'احترق وولّع! كنت لازم تقلبه');
   }
 
   function updateCook(dt) {
@@ -1173,11 +1184,34 @@
     }
     for (var f = 0; f < panFlame.length; f++) {
       var cc = cookAt(f);
-      var on = !!(cc && cc.ready && cc.burn > 1.2);
+      var on = !!(cc && cc.ready && cc.burn > 1.2) || panFire[f] > 0;
       panFlame[f].visible = on;
       if (on) {
-        var k2 = 1 + Math.sin(performance.now() * 0.02) * 0.18;
-        panFlame[f].scale.set(k2, 1 + Math.sin(performance.now() * 0.03) * 0.3, k2);
+        var big = panFire[f] > 0 ? 1.9 : 1;
+        var k2 = big * (1 + Math.sin(performance.now() * 0.02) * 0.18);
+        panFlame[f].scale.set(k2, big * (1 + Math.sin(performance.now() * 0.03) * 0.3), k2);
+      }
+    }
+    for (var pf = 0; pf < panFire.length; pf++) {
+      if (panFire[pf] <= 0) continue;
+      panFire[pf] -= dt;
+      if (panFire[pf] > 0) continue;
+      panFire[pf] = 0;
+      var other = -1;
+      for (var q = 0; q < panFire.length; q++) if (q !== pf && panFire[q] <= 0) other = q;
+      addStain(PAN_X[pf] + (Math.random() - 0.5) * 0.7, -3.7 + Math.random() * 0.5);
+      if (other >= 0 && cookAt(other)) {
+        panFire[other] = 5;
+        toast('النار انتشرت للطاسة التانية!');
+        beep(160, 0.3, 'sawtooth'); buzz(120);
+      } else if (other >= 0) {
+        panFire[other] = 5;
+        toast('النار انتشرت!');
+        beep(160, 0.3, 'sawtooth'); buzz(120);
+      } else {
+        game.money = Math.max(0, game.money - 15);
+        toast('النار كلت ١٥ جنيه');
+        beep(140, 0.35, 'sawtooth');
       }
     }
     stoveGlow.visible = cooks.length > 0 && Math.sin(performance.now() * 0.02) > -0.3;
@@ -1292,6 +1326,7 @@
       return 'لوح التقطيع — هات مكونة من التلاجة';
     }
     if (t.type === 'stove') {
+      if (panFire[t.slot] > 0) return 'النار! دوس استخدم تطفّيها';
       var ck = cookAt(t.slot);
       if (ck) {
         if (ck.ready) return 'جاهز! دوس استخدم تشيله';
@@ -1367,6 +1402,14 @@
     }
 
     if (t.type === 'stove') {
+      if (panFire[t.slot] > 0) {
+        panFire[t.slot] = 0;
+        if (panFlame[t.slot]) panFlame[t.slot].visible = false;
+        addStain(PAN_X[t.slot] + (Math.random() - 0.5) * 0.5, -3.7 + Math.random() * 0.4);
+        toast('طفيتها — بس سابت بقعة');
+        beep(420, 0.12); buzz(30);
+        return;
+      }
       var ck = cookAt(t.slot);
       if (ck) {
         if (ck.ready) { takeFromPan(t.slot); return; }
@@ -1609,6 +1652,7 @@
     for (var ci = 0; ci < panFood.length; ci++) panFood[ci].visible = false;
     for (var fi = 0; fi < panFlame.length; fi++) panFlame[fi].visible = false;
     clearStains();
+    panFire[0] = 0; panFire[1] = 0;
     if (stoveGlow) stoveGlow.visible = false;
     game.time = DAY_SECONDS;
     game.sales = 0; game.expenses = 0; game.arrivals = 0; game.served = 0; game.missed = 0;
@@ -2177,5 +2221,5 @@
   $('nameInput').value = save.name || '';
   refreshHandColors();
   requestAnimationFrame(loop);
-  window.MATAMNA = { renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, stains: function () { return stains; }, stainTest: function (x, z) { addStain(x, z); }, carryTest: function (i, st) { hand = { dish: DISHES[i || 0], ticket: null, stage: st || 'cooked' }; refreshCarry(); }, hand: function () { return hand; }, board: function () { return board; }, chop: function (v) { chopping = !!v; } };
+  window.MATAMNA = { renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, stains: function () { return stains; }, stainTest: function (x, z) { addStain(x, z); }, fire: function () { return panFire.slice(); }, fireTest: function (i) { panFire[i || 0] = 5; }, carryTest: function (i, st) { hand = { dish: DISHES[i || 0], ticket: null, stage: st || 'cooked' }; refreshCarry(); }, hand: function () { return hand; }, board: function () { return board; }, chop: function (v) { chopping = !!v; } };
 })();
