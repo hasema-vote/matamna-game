@@ -70,10 +70,17 @@
 
   /* HUD */
   #hud{position:fixed;inset:0;z-index:10;pointer-events:none}
-  .hud-top{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:6px;justify-content:flex-start}
-  .pill{background:rgba(28,22,16,.62);color:#ffe9c9;border-radius:12px;padding:5px 10px;
-    font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center}
-  .pill b{font-size:15px;color:#fff;font-variant-numeric:tabular-nums}
+  .hud-top{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:6px;justify-content:flex-start;align-items:flex-start}
+  .pill{background:rgba(24,18,12,.74);color:#ffe9c9;border:1.5px solid rgba(255,255,255,.16);
+    border-radius:12px;padding:5px 11px;font-size:13px;font-weight:700;display:flex;gap:6px;
+    align-items:center;box-shadow:0 2px 6px rgba(0,0,0,.28)}
+  .pill b{font-size:16px;color:#fff;font-variant-numeric:tabular-nums}
+  .pill.money{background:linear-gradient(#ffc35a,#e8912a);border-color:#ffe6b8;color:#4a2c05}
+  .pill.money b{color:#3a2204;font-size:18px}
+  .pill.time b{font-size:18px;letter-spacing:.5px}
+  .pill.time.low{background:linear-gradient(#e8563c,#b7301c);border-color:#ffb3a3;color:#fff}
+  .pill.sm{background:rgba(24,18,12,.52);font-size:11px;padding:4px 8px}
+  .pill.sm b{font-size:13px}
   #tickets{position:absolute;top:44px;left:8px;display:flex;flex-direction:column;gap:5px;width:170px}
   .ticket{background:rgba(255,250,240,.94);border:2px solid #c99a5f;border-radius:11px;padding:5px 9px;
     font-size:13px;font-weight:700;color:#4a3418;box-shadow:0 3px 8px rgba(0,0,0,.25)}
@@ -84,8 +91,9 @@
   .ticket .ic{width:15px;height:15px;display:block}
   .tbar{height:6px;border-radius:4px;background:#e6d6bd;margin-top:4px;overflow:hidden}
   .tbar i{display:block;height:100%;background:#5aa469;transition:width .1s linear}
-  #carry{position:absolute;top:44px;left:50%;transform:translateX(-50%);
-    background:rgba(28,22,16,.72);color:#ffe9c9;padding:5px 13px;border-radius:12px;font-size:14px;font-weight:700}
+  #carry{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);
+    background:rgba(28,22,16,.78);color:#ffe9c9;border:1.5px solid rgba(255,255,255,.18);
+    padding:5px 13px;border-radius:12px;font-size:13px;font-weight:700;max-width:44%;text-align:center}
   #prompt{position:absolute;bottom:118px;right:14px;left:auto;transform:none;max-width:66%;
     background:rgba(255,247,235,.95);color:#3a2a17;padding:6px 12px;border-radius:12px;
     font-size:13px;font-weight:700;border:2px solid #c99a5f;text-align:center;line-height:1.3}
@@ -252,11 +260,11 @@
 <button class="helpBtn" id="helpBtn" type="button" aria-label="مساعدة">؟</button>
 <div id="hud" class="hidden">
   <div class="hud-top">
-    <div class="pill">اليوم <b id="hDay">1</b></div>
-    <div class="pill">الفلوس <b id="hMoney">0</b></div>
-    <div class="pill">المكونات <b id="hStock">0</b></div>
-    <div class="pill">الوقت <b id="hTime">10:00</b></div>
-    <div class="pill">قدمت <b id="hServed">0</b></div>
+    <div class="pill money">الفلوس <b id="hMoney">0</b></div>
+    <div class="pill time" id="pillTime">الوقت <b id="hTime">10:00</b></div>
+    <div class="pill sm">اليوم <b id="hDay">1</b></div>
+    <div class="pill sm">قدمت <b id="hServed">0</b></div>
+    <div class="pill sm">المكونات <b id="hStock">0</b></div>
   </div>
   <div id="tickets"></div>
   <div id="hGoal">استنى زبون يدخل…</div>
@@ -399,8 +407,8 @@
 <script src="furniture.js?v=29"></script>
 <script src="dishes.js?v=29"></script>
 <script src="character.js?v=29"></script>
-<script src="state.js?v=31"></script>
-<script src="game.js?v=31"></script>
+<script src="state.js?v=32"></script>
+<script src="game.js?v=32"></script>
 <div id="hurtFlash"></div>
 </body>
 </html>
