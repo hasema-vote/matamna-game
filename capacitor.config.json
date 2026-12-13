@@ -3,7 +3,9 @@
   "appName": "مطعمنا",
   "webDir": "www",
   "android": {
-    "allowMixedContent": true
+    "allowMixedContent": true,
+    "adjustMarginsForEdgeToEdge": "disable",
+    "backgroundColor": "#15130f"
   },
   "server": {
     "androidScheme": "https"
