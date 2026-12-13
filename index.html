@@ -7,10 +7,10 @@
 <title>مطعمنا</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#15130f;color:#2b2015;
+  html,body{margin:0;padding:0;height:100%;height:100dvh;width:100%;overflow:hidden;background:#15130f;color:#2b2015;
     font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",Arial,sans-serif;
     touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-  #c{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block;background:#15130f}
   .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:8px;z-index:30}
   .hidden{display:none !important}
 
@@ -107,6 +107,15 @@
     color:#fff9ef;padding:5px 12px;border-radius:12px;font-size:13px;font-weight:700;
     box-shadow:0 3px 8px rgba(0,0,0,.25)}
   .vol{width:100%;height:26px;margin:2px 0 4px;accent-color:#e0863c;background:transparent}
+  .btn.big{font-size:19px;padding:13px;gap:10px;margin-top:10px}
+  .btn.big .ic{width:22px;height:22px}
+  .menuRow{display:flex;gap:7px;margin-top:8px}
+  .mbtn{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 4px;
+    border-radius:14px;border:2px solid #e2c9a2;background:#fdf5e9;color:#6b4a2a;
+    font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;
+    box-shadow:0 2px 0 #d9bd95;transition:transform .06s}
+  .mbtn:active{transform:translateY(2px);box-shadow:none}
+  .mbtn .mic{width:24px;height:24px;flex:0 0 auto}
   .grid{display:flex;flex-wrap:wrap;gap:6px}
   .grid .btn{flex:1 1 46%;margin-top:0;font-size:13px;padding:8px;flex-direction:column;gap:1px;line-height:1.35}
   .grid .btn .qty{font-size:11px;font-weight:600;opacity:.75}
@@ -140,9 +149,9 @@
   .stat.net{border-bottom:none;font-size:17px}
   .stat.net b{color:#2f7a45}
 
-  #rotate{position:fixed;inset:0;z-index:50;background:#15130f;color:#ffe9c9;display:none;
+  #rotate{display:none !important;
     align-items:center;justify-content:center;flex-direction:column;gap:14px;font-size:18px;text-align:center;padding:24px}
-  @media (orientation:portrait){#rotate{display:flex}}
+  
   .toast{position:fixed;top:88px;left:50%;transform:translate(-50%,0);z-index:40;
     background:rgba(28,22,16,.85);color:#ffe9c9;padding:9px 16px;border-radius:14px;font-size:16px;font-weight:700}
 
@@ -285,17 +294,33 @@
     <label class="fld">اسمك
       <input id="nameInput" maxlength="14" placeholder="اكتب اسمك هنا" autocomplete="off">
     </label>
-    <button class="btn primary" id="startBtn">ابدأ</button>
-    <button class="btn" id="customBtn">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
-        stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 7.5V6.2a1.9 1.9 0 1 1 1.9-1.9"/>
-        <path d="M12 7.5 4.4 14.2a1.6 1.6 0 0 0 1 2.8h13.2a1.6 1.6 0 0 0 1-2.8L12 7.5Z"/>
-      </svg>
-      خصص شخصيتك
+    <button class="btn primary big" id="startBtn">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.2v13.6l11-6.8z"/></svg>
+      ابدأ اللعب
     </button>
-    <button class="btn locked" id="friendsBtn" disabled>العب مع أصحابك <span class="soon">قريبًا</span></button>
-    <button class="btn ghost" id="settingsBtn">إعدادات</button>
+    <div class="menuRow">
+      <button class="mbtn" id="friendsBtn">
+        <svg class="mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="8.5" r="2.7"/><path d="M3.6 19c0-2.7 2.4-4.6 5.4-4.6s5.4 1.9 5.4 4.6"/>
+          <circle cx="17" cy="9.6" r="2.1"/><path d="M15.4 14.6c2.6.2 4.9 1.9 4.9 4.4"/>
+        </svg>
+        <span>مع أصحابك</span>
+      </button>
+      <button class="mbtn" id="customBtn">
+        <svg class="mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 7.5V6.2a1.9 1.9 0 1 1 1.9-1.9"/>
+          <path d="M12 7.5 4.4 14.2a1.6 1.6 0 0 0 1 2.8h13.2a1.6 1.6 0 0 0 1-2.8L12 7.5Z"/>
+        </svg>
+        <span>شكلك ولبسك</span>
+      </button>
+      <button class="mbtn" id="settingsBtn">
+        <svg class="mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3.1"/>
+          <path d="M12 3.2v2.2M12 18.6v2.2M4.8 7.8l1.9 1.1M17.3 15.1l1.9 1.1M4.8 16.2l1.9-1.1M17.3 8.9l1.9-1.1"/>
+        </svg>
+        <span>إعدادات</span>
+      </button>
+    </div>
   </div>
 </div>
 
@@ -401,7 +426,7 @@
   </div>
 </div>
 
-<div id="rotate">لفّ الموبايل بالعرض<br><span style="font-size:14px;opacity:.7">اللعبة بتتلاعب بالعرض</span></div>
+
 
 <script src="three.min.js"></script>
 <script>
@@ -412,10 +437,10 @@
 <script src="furniture.js?v=29"></script>
 <script src="dishes.js?v=29"></script>
 <script src="character.js?v=29"></script>
-<script src="state.js?v=36"></script>
-<script src="net.js?v=36"></script>
-<script src="audio.js?v=36"></script>
-<script src="game.js?v=36"></script>
+<script src="state.js?v=37"></script>
+<script src="net.js?v=37"></script>
+<script src="audio.js?v=37"></script>
+<script src="game.js?v=37"></script>
 <div id="hurtFlash"></div>
 </body>
 </html>
