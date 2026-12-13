@@ -85,8 +85,8 @@ jobs:
       - name: Publish APK to Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3
-          name: مطعمنا v3
+          tag_name: v4
+          name: مطعمنا v4
           body: نسخة تجريبية من لعبة مطعمنا
           files: matamna.apk
           fail_on_unmatched_files: true
