@@ -138,6 +138,7 @@
     colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, decor: !!isDecor });
   }
   var decor = new THREE.Group();
+  var decorHi = new THREE.Group();   // تفاصيل زيادة: متوسط وعالي بس
 
   function floorTexture() {
     var cv = document.createElement('canvas');
@@ -227,11 +228,18 @@
     scene.add(box(5.8, ROOM.h, 0.3, wallC, -4.1, ROOM.h / 2, 6));
     scene.add(box(5.8, ROOM.h, 0.3, wallC, 4.1, ROOM.h / 2, 6));
     scene.add(box(2.4, 1.0, 0.3, wallC, 0, 2.5, 6));
-    scene.add(box(2.4, 0.35, 0.4, 0x6b4a30, 0, 1.1, 6));
-    /* برة الباب: ليل دافي مش فراغ أسود */
-    scene.add(box(2.6, 2.6, 0.16, 0x9db4c8, 0, 1.3, 6.55));
-    scene.add(box(1.1, 0.5, 0.1, 0xffd9a0, 0, 2.05, 6.45));
-    scene.add(box(2.6, 0.12, 0.9, 0xbfae97, 0, 0.06, 6.4));
+    /* برواز باب خشب واضح + اللي برة الباب */
+    var frameC = 0x8a5a34;
+    scene.add(box(0.17, 2.16, 0.44, frameC, -1.27, 1.08, 6.0));
+    scene.add(box(0.17, 2.16, 0.44, frameC, 1.27, 1.08, 6.0));
+    scene.add(box(2.74, 0.19, 0.44, frameC, 0, 2.12, 6.0));
+    scene.add(box(2.34, 1.34, 0.12, 0x9fc4dc, 0, 1.33, 6.66));
+    scene.add(box(2.34, 0.66, 0.12, 0xcfb894, 0, 0.33, 6.66));
+    scene.add(box(2.34, 0.07, 0.14, 0x8a7458, 0, 0.66, 6.64));
+    scene.add(box(0.3, 0.44, 0.08, 0x7d9a63, -0.92, 0.28, 6.6));
+    scene.add(box(2.44, 0.1, 0.86, 0xbfae97, 0, 0.05, 6.32));
+    /* لوحة اسم المطعم على العتب */
+    scene.add(box(2.4, 0.72, 0.12, 0x33251a, 0, 2.6, 5.9));
     scene.add(box(14, 0.9, 0.34, baseC, 0, 0.45, -5.82));
     scene.add(box(0.34, 0.9, 12, baseC, -6.82, 0.45, 0));
     scene.add(box(0.34, 0.9, 12, baseC, 6.82, 0.45, 0));
@@ -317,6 +325,57 @@
   }
   buildWorld();
 
+  /* ---------- تفاصيل زيادة للمطعم (متوسط وعالي) ---------- */
+  function buildHiDecor() {
+    scene.add(decorHi);
+    /* رف على الحيطة الشمال عليه أطباق مرصوصة */
+    decorHi.add(box(0.24, 0.07, 2.6, 0x8a5a34, -6.66, 1.35, 1.4));
+    for (var i = 0; i < 4; i++) {
+      for (var s = 0; s < 3; s++) {
+        var pl = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.03, 10), mat(0xf6f1e6));
+        pl.position.set(-6.64, 1.41 + s * 0.035, 0.5 + i * 0.62);
+        decorHi.add(pl);
+      }
+    }
+    decorHi.add(box(0.24, 0.07, 2.2, 0x8a5a34, -6.66, 2.1, -1.0));
+    for (var j = 0; j < 4; j++) {
+      decorHi.add(box(0.18, 0.26, 0.24, [0xd1495b, 0x5aa469, 0xe0b93c, 0xb5793f][j], -6.66, 2.26, -1.85 + j * 0.56));
+    }
+    /* الحيطة اليمين: رفوف وبرطمانات */
+    decorHi.add(box(0.24, 0.07, 2.8, 0x8a5a34, 6.66, 1.6, 0.4));
+    for (var k = 0; k < 5; k++) {
+      var jar = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.24, 8), mat([0xe0b93c, 0xd1495b, 0x5aa469][k % 3]));
+      jar.position.set(6.64, 1.76, -0.85 + k * 0.6);
+      decorHi.add(jar);
+    }
+    decorHi.add(box(0.24, 0.07, 2.2, 0x8a5a34, 6.66, 2.25, 1.2));
+    for (var n = 0; n < 3; n++) {
+      decorHi.add(box(0.2, 0.2, 0.22, 0xf6f1e6, 6.66, 2.4, 0.6 + n * 0.55));
+    }
+    /* ساعة على الحيطة اللي قصاد اللاعب */
+    var clock = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.06, 16), mat(0xffffff));
+    clock.rotation.x = Math.PI / 2;
+    clock.position.set(-3.4, 2.35, -5.82);
+    decorHi.add(clock);
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.045, 6, 16), mat(0x8a5a34));
+    ring.position.set(-3.4, 2.35, -5.79);
+    decorHi.add(ring);
+    decorHi.add(box(0.045, 0.19, 0.02, 0x33251a, -3.4, 2.42, -5.77));
+    decorHi.add(box(0.14, 0.045, 0.02, 0x33251a, -3.33, 2.35, -5.77));
+    /* لوحة صورة على الحيطة */
+    decorHi.add(box(0.92, 0.72, 0.05, 0x8a5a34, 3.4, 2.4, -5.82));
+    decorHi.add(box(0.76, 0.56, 0.03, 0x9fc4dc, 3.4, 2.4, -5.78));
+    decorHi.add(box(0.5, 0.3, 0.02, 0x5aa469, 3.4, 2.26, -5.76));
+    /* نبات صغير في الركن اليمين */
+    var pot2 = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.32, 8), mat(0xb5793f));
+    pot2.position.set(6.6, 0.16, -4.0);
+    decorHi.add(pot2);
+    var leaf2 = new THREE.Mesh(new THREE.SphereGeometry(0.27, 8, 6), mat(0x4f8a4a));
+    leaf2.position.set(6.6, 0.52, -4.0);
+    decorHi.add(leaf2);
+  }
+  buildHiDecor();
+
   /* ---------- لوحة اسم المطعم ---------- */
   var signMesh = null;
   function refreshSign() {
@@ -336,7 +395,7 @@
     var tex = new THREE.CanvasTexture(cv);
     if ('encoding' in tex && THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
     var m = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.55), new THREE.MeshBasicMaterial({ map: tex }));
-    m.position.set(0, 2.35, 5.8);
+    m.position.set(0, 2.58, 5.80);
     m.rotation.y = Math.PI;
     scene.add(m);
     signMesh = m;
@@ -543,12 +602,29 @@
 
   /* ---------- الأكل ---------- */
   var DISHES = [
-    { id: 'burger', name: 'برجر',   color: 0x8a5a2b, price: 20, cost: 7, ing: 'meat' },
-    { id: 'pizza',  name: 'بيتزا',  color: 0xd9822b, price: 24, cost: 9, ing: 'pizza' },
-    { id: 'soup',   name: 'شوربة',  color: 0xd9542b, price: 16, cost: 5, ing: 'meat' },
-    { id: 'salad',  name: 'سلطة',   color: 0x5aa469, price: 14, cost: 4, ing: 'veg' },
-    { id: 'fries',  name: 'بطاطس',  color: 0xe0b93c, price: 12, cost: 3, ing: 'potato' }
+    { id: 'burger', name: 'برجر',   color: 0x8a5a2b, price: 20, cost: 7, ing: 'meat',   ings: ['bun', 'meat', 'cheese'] },
+    { id: 'pizza',  name: 'بيتزا',  color: 0xd9822b, price: 24, cost: 9, ing: 'pizza',  ings: ['dough', 'cheese', 'tomato'] },
+    { id: 'soup',   name: 'شوربة',  color: 0xd9542b, price: 16, cost: 5, ing: 'meat',   ings: ['pot', 'meat'] },
+    { id: 'salad',  name: 'سلطة',   color: 0x5aa469, price: 14, cost: 4, ing: 'veg',    ings: ['lettuce', 'tomato'] },
+    { id: 'fries',  name: 'بطاطس',  color: 0xe0b93c, price: 12, cost: 3, ing: 'potato', ings: ['potato', 'oil'] }
   ];
+  /* أيقونات المكونات اللي تطلع على تذكرة الطلب */
+  var ING_ICONS = {
+    bun:     '<path d="M2.2 9.2a5.8 4.6 0 0 1 11.6 0z" fill="#d9a05b"/><rect x="2.2" y="9.3" width="11.6" height="2.6" rx="1.2" fill="#c98b4a"/>',
+    meat:    '<ellipse cx="8" cy="9.1" rx="6" ry="3.5" fill="#7b4426"/><ellipse cx="8" cy="8.5" rx="4.4" ry="2.2" fill="#95582f"/>',
+    cheese:  '<path d="M2 11.6 13.7 5.5v6.1z" fill="#f0c04a"/><circle cx="6.3" cy="10.1" r="0.85" fill="#dfa52c"/><circle cx="9.9" cy="8.3" r="0.85" fill="#dfa52c"/>',
+    dough:   '<ellipse cx="8" cy="9.2" rx="6.1" ry="3.6" fill="#e8c98f"/><ellipse cx="8" cy="8.9" rx="4.2" ry="2.2" fill="#d1495b" opacity=".8"/>',
+    tomato:  '<circle cx="8" cy="9.1" r="4.7" fill="#d1495b"/><path d="M8 3.7l2.5 1.5L8 6.4 5.5 5.2z" fill="#4e9c5c"/>',
+    lettuce: '<path d="M1.9 12.1c0-5.6 3.1-8.4 6.1-8.4s6.1 2.8 6.1 8.4z" fill="#5aa469"/><path d="M4.5 12.1c0-3.4 1.7-5.5 3.5-5.5s3.5 2.1 3.5 5.5z" fill="#84c98f"/>',
+    potato:  '<ellipse cx="8" cy="8.7" rx="5.5" ry="3.9" fill="#c99a5b" transform="rotate(-12 8 8.7)"/><circle cx="6.1" cy="7.8" r="0.65" fill="#a87c42"/><circle cx="9.5" cy="9.6" r="0.65" fill="#a87c42"/>',
+    pot:     '<rect x="1.5" y="6.1" width="13" height="1.7" rx="0.8" fill="#b6c0cb"/><rect x="2.6" y="7.4" width="10.8" height="5.4" rx="1.4" fill="#9aa5b1"/>',
+    oil:     '<path d="M8 2.3c2.4 3 3.7 4.9 3.7 6.7A3.7 3.7 0 0 1 4.3 9c0-1.8 1.3-3.7 3.7-6.7z" fill="#e0b93c"/>'
+  };
+  function ingIcon(id) {
+    var p = ING_ICONS[id];
+    if (!p) return '';
+    return '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true">' + p + '</svg>';
+  }
   /* المكونات اللي تتشرى من الكمبيوتر */
   var INGREDIENTS = [
     { id: 'meat',   name: 'لحمة',          price: 9 },
@@ -689,8 +765,12 @@
     for (var i = 0; i < tickets.length; i++) {
       var t = tickets[i];
       var col = ('000000' + t.dish.color.toString(16)).slice(-6);
+      var icons = '';
+      var list = t.dish.ings || [];
+      for (var m = 0; m < list.length; m++) icons += ingIcon(list[m]);
       html += '<div class="ticket"><div class="tt"><span class="dot" style="background:#' + col + '"></span>' +
         t.dish.name + ' <span class="st">' + ticketState(t) + '</span></div>' +
+        (icons ? '<div class="ings">' + icons + '</div>' : '') +
         '<div class="tbar"><i style="width:100%"></i></div></div>';
     }
     elTickets.innerHTML = html;
@@ -1427,12 +1507,12 @@
 
   /* ---------- الجرافيك ---------- */
   var QUALITY = {
-    low: { dpr: 1, shadows: false, decor: true, maxCustomers: 1, lamp: false,
-      note: 'أخف حاجة: دقة أقل، من غير ظلال، وزبون واحد' },
-    med: { dpr: 1.35, shadows: false, decor: true, maxCustomers: 2, lamp: true,
-      note: 'متوسط: الديكور كله وزبونين، من غير ظلال' },
-    high: { dpr: 2, shadows: true, decor: true, maxCustomers: 3, lamp: true,
-      note: 'عالي: ظلال + دقة أعلى + ٣ زباين' }
+    low: { dpr: 1, shadows: false, decor: true, hi: false, maxCustomers: 1, lamp: false,
+      note: 'أخف حاجة: دقة أقل، من غير ظلال ولا تفاصيل زيادة، وزبون واحد' },
+    med: { dpr: 1.35, shadows: false, decor: true, hi: true, maxCustomers: 2, lamp: true,
+      note: 'متوسط: الديكور والتفاصيل كلها وزبونين، من غير ظلال' },
+    high: { dpr: 2, shadows: true, decor: true, hi: true, maxCustomers: 3, lamp: true,
+      note: 'عالي: ظلال + دقة أعلى + تفاصيل زيادة + ٣ زباين' }
   };
   var maxCustomers = 2;
 
@@ -1454,6 +1534,7 @@
       dir.shadow.camera.updateProjectionMatrix();
     }
     decor.visible = q.decor;
+    decorHi.visible = q.hi;
     lamp.visible = q.lamp;
     maxCustomers = Math.min(SEATS.length, q.maxCustomers + ((rest.upgrades && rest.upgrades.tables) ? 1 : 0));
     scene.traverse(function (o) {
