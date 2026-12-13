@@ -59,7 +59,7 @@
     } else {
       save.name = ''; save.gender = 'boy'; save.outfit = 'chef';
       save.shirt = '#f6f3ea'; save.skin = '#d8a87a'; save.hat = '#f6f3ea';
-      save.shopName = 'مطعم ' + (i + 1);
+      save.shopName = '';
       rest.money = 0; rest.day = 1; rest.upgrades = {}; rest.best = 0;
       rest.stock = freshStock();
       rest.stars = 0; rest.starsDays = {};
@@ -2770,7 +2770,7 @@
     applyRemotePlayers(s.players);
   }
 
-  window.MATAMNA = { dishIds: function () { return DISHES.map(function (d) { return d.id; }); }, renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, stains: function () { return stains; }, stainTest: function (x, z) { addStain(x, z); }, floorFires: function () { return floorFires; }, floorFireTest: function (x, z) { spawnFloorFire(x, z); }, fire: function () { return panFire.slice(); }, panTest: function (i, d) {
+  window.MATAMNA = { loadSlot: function (i) { loadSlot(i); }, activeSlot: function () { return activeSlot; }, dishIds: function () { return DISHES.map(function (d) { return d.id; }); }, renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, stains: function () { return stains; }, stainTest: function (x, z) { addStain(x, z); }, floorFires: function () { return floorFires; }, floorFireTest: function (x, z) { spawnFloorFire(x, z); }, fire: function () { return panFire.slice(); }, panTest: function (i, d) {
     var dish = DISHES[d || 0];
     cooks.push({ slot: i || 0, dish: dish, ticket: null, t: cookDuration(), flipped: true, ready: true, burn: 0 });
     panFood[i || 0].visible = true;
