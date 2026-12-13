@@ -202,18 +202,25 @@
   function addTable(i) {
     var p = TABLE_SPOTS[i];
     if (!p) return;
-    furniture.add(box(1.2, 0.09, 1.2, 0x7a4a2a, p[0], 0.74, p[1]));
-    furniture.add(box(0.16, 0.7, 0.16, 0x5a3a24, p[0], 0.36, p[1]));
-    var plate = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.02, 10), mat(0xf6f1e6));
-    plate.position.set(p[0], 0.795, p[1]);
-    furniture.add(plate);
-    var tb = makeBlob(0.95, 0.34); tb.position.set(p[0], 0.014, p[1]); furniture.add(tb);
+    if (window.FURN) {
+      var tb = window.FURN.table(1.2, 1.2);
+      tb.position.set(p[0], 0, p[1]);
+      furniture.add(tb);
+      var pl = window.FURN.plate(0.15);
+      pl.position.set(p[0], 0.755, p[1]);
+      furniture.add(pl);
+      [[-0.95, 0, 0], [0.95, 0, Math.PI], [0, -0.95, Math.PI / 2], [0, 0.95, -Math.PI / 2]].forEach(function (o) {
+        var ch = window.FURN.chair();
+        ch.position.set(p[0] + o[0], 0, p[1] + o[1]);
+        ch.rotation.y = o[2];
+        furniture.add(ch);
+      });
+    } else {
+      furniture.add(box(1.2, 0.09, 1.2, 0x7a4a2a, p[0], 0.74, p[1]));
+      furniture.add(box(0.16, 0.7, 0.16, 0x5a3a24, p[0], 0.36, p[1]));
+    }
+    var bl = makeBlob(0.95, 0.34); bl.position.set(p[0], 0.014, p[1]); furniture.add(bl);
     addCollider(p[0], p[1], 1.2, 1.2, false);
-    [[-0.95, 0], [0.95, 0], [0, -0.95], [0, 0.95]].forEach(function (o) {
-      furniture.add(box(0.44, 0.06, 0.44, 0xc2703e, p[0] + o[0], 0.45, p[1] + o[1]));
-      furniture.add(box(0.1, 0.45, 0.1, 0x6b4a30, p[0] + o[0], 0.22, p[1] + o[1]));
-      furniture.add(box(0.44, 0.34, 0.05, 0xc2703e, p[0] + o[0] * 1.2, 0.63, p[1] + o[1] * 1.2));
-    });
     tablesBuilt = i + 1;
   }
   scene.add(furniture);
@@ -243,10 +250,14 @@
   function addMicrowave() {
     if (microMesh) return;
     microMesh = new THREE.Group();
-    microMesh.add(box(1.3, 0.86, 0.9, 0xd9d2c4, 2.7, 0.43, -5.2));
-    microMesh.add(box(1.12, 0.56, 0.72, 0x8f979e, 2.7, 1.14, -5.2));
-    microMesh.add(box(0.76, 0.42, 0.03, 0x2c3035, 2.7, 1.14, -4.83));
-    microMesh.add(box(0.08, 0.08, 0.04, 0xe0b93c, 3.16, 1.14, -4.83));
+    if (window.FURN) {
+      var mw = window.FURN.microwave();
+      mw.position.set(2.7, 0.05, -5.2);
+      microMesh.add(mw);
+      microMesh.add(box(1.3, 0.06, 0.8, 0x8b949c, 2.7, 0.03, -5.2));
+    } else {
+      microMesh.add(box(1.3, 0.86, 0.9, 0xd9d2c4, 2.7, 0.43, -5.2));
+    }
     scene.add(microMesh);
     addCollider(2.7, -5.2, 1.3, 0.9);
   }
@@ -295,8 +306,11 @@
     scene.add(box(0.3, 0.16, 0.02, 0xf6f1e6, 2.6, 0.99, -2.1));
     scene.add(box(0.28, 0.03, 0.14, 0x8a5a34, 2.6, 0.9, -2.1));
     [[-1.2, 0.03], [-1.5, 0.05]].forEach(function (o) {
-      var pl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.02, 12), mat(0xf6f1e6));
-      pl.position.set(o[0], 0.91 + o[1], -2.02); scene.add(pl);
+      if (window.FURN) {
+        var pl2 = window.FURN.plate(0.12);
+        pl2.position.set(o[0], 0.9 + o[1], -2.02);
+        scene.add(pl2);
+      }
     });
     var jar2 = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.18, 8), mat(0x5aa469));
     jar2.position.set(3.4, 0.99, -2.05); scene.add(jar2);
@@ -306,41 +320,52 @@
       scene.add(box(0.12, 0.5, 0.12, 0x6b4a30, x, 0.26, -1.15));
     });
 
-    scene.add(box(2.6, 0.95, 1.1, 0x5c6066, 0, 0.475, -5.0));
-    scene.add(box(2.7, 0.08, 1.2, 0x8d7a63, 0, 0.97, -5.0));
+    if (window.FURN) {
+      var stv = window.FURN.stove();
+      stv.position.set(0, 0, -5.0);
+      scene.add(stv);
+      [-0.7, 0.7].forEach(function (x) {
+        var pn = window.FURN.pan();
+        pn.position.set(x, 0.94, -5.0);
+        scene.add(pn);
+        panMeshes.push(pn);
+      });
+    } else {
+      scene.add(box(2.6, 0.95, 1.1, 0x5c6066, 0, 0.475, -5.0));
+      scene.add(box(2.7, 0.08, 1.2, 0x8d7a63, 0, 0.97, -5.0));
+    }
     scene.add(box(3.4, 1.3, 0.1, 0xdcd3c2, 0, 1.7, -5.88));
-    scene.add(box(3.6, 0.5, 0.9, 0x7a8189, 0, 2.45, -5.5));
-    scene.add(box(0.9, 0.6, 0.5, 0x6f767e, 0, 2.85, -5.6));
-    [-0.9, 0.9].forEach(function (x) {
-      var j = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.22, 8), mat(0xe0b93c));
-      j.position.set(x, 1.35, -5.78); scene.add(j);
-    });
     scene.add(box(3.2, 0.06, 0.3, 0x9a8570, 0, 1.24, -5.78));
-    addCollider(0, -5.0, 2.7, 1.2);
-    [-0.7, 0.7].forEach(function (x) {
-      var burner = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 18), mat(0x3a3f46));
-      burner.position.set(x, 1.03, -5.0); scene.add(burner);
-      var pan = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.13, 18), mat(0x59616b));
-      pan.position.set(x, 1.1, -5.0); scene.add(pan); panMeshes.push(pan);
-      var rim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.32, 0.04, 18), mat(0x77808a));
-      rim.position.set(x, 1.18, -5.0); scene.add(rim);
-      var handle = box(0.05, 0.05, 0.26, 0x2c3035, x, 1.14, -4.68);
-      scene.add(handle);
+    [-0.9, 0.9].forEach(function (x) {
+      if (window.FURN) {
+        var pt = window.FURN.pot(); pt.position.set(x, 1.27, -5.78); scene.add(pt);
+      }
     });
+    addCollider(0, -5.0, 2.7, 1.2);
     stoveGlow = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff8a3c }));
     stoveGlow.position.set(0.7, 1.05, -4.78);
     stoveGlow.visible = false;
     scene.add(stoveGlow);
 
     scene.add(box(3.6, 1.0, 0.9, 0xd9d2c4, -4.6, 0.5, -5.3));
+    if (window.FURN) {
+      var sk = window.FURN.sink();
+      sk.position.set(-4.6, 0, -5.3);
+      scene.add(sk);
+    }
     addCollider(-4.6, -5.3, 3.6, 0.9);
     [-5.7, -4.9, -4.1, -3.5].forEach(function (x, i) {
       var jar = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.3, 8), mat([0xd1495b, 0x5aa469, 0xe0b93c, 0x8e6bbf][i]));
       jar.position.set(x, 1.15, -5.3); scene.add(jar);
     });
 
-    scene.add(box(1.6, 1.7, 1.0, 0xdfe6ea, 5.0, 0.85, -5.4));
-    scene.add(box(1.5, 0.06, 0.06, 0x9aa6ad, 5.0, 1.1, -4.88));
+    if (window.FURN) {
+      var frg = window.FURN.fridge();
+      frg.position.set(5.0, 0, -5.4);
+      scene.add(frg);
+    } else {
+      scene.add(box(1.6, 1.7, 1.0, 0xdfe6ea, 5.0, 0.85, -5.4));
+    }
     addCollider(5.0, -5.4, 1.6, 1.0);
 
     decor.add(box(0.1, 1.1, 2.2, 0x6b4a30, -6.7, 1.85, -1.6));
@@ -397,7 +422,13 @@
     addTable(0); addTable(1); addTable(2);
     if (rest.upgrades && rest.upgrades.tables) addTable(3);
     buildComputer();
-    scene.add(box(1.0, 0.07, 0.56, 0xd9b98d, BOARD.x, 0.93, BOARD.z));
+    if (window.FURN) {
+      var bd = window.FURN.board();
+      bd.position.set(BOARD.x, 0.9, BOARD.z);
+      scene.add(bd);
+    } else {
+      scene.add(box(1.0, 0.07, 0.56, 0xd9b98d, BOARD.x, 0.93, BOARD.z));
+    }
     scene.add(box(0.26, 0.03, 0.06, 0x9aa6ad, BOARD.x + 0.32, 0.99, BOARD.z - 0.1));
     scene.add(box(0.12, 0.05, 0.055, 0x6b4a30, BOARD.x + 0.47, 0.99, BOARD.z - 0.1));
     if (rest.upgrades && rest.upgrades.microwave) addMicrowave();
