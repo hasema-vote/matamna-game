@@ -103,9 +103,10 @@
   #cookFill.flip{background:#e0b93c}
   #cookMark{position:absolute;top:0;bottom:0;width:3px;background:rgba(255,255,255,.85);left:40%}
   #cookMark2{position:absolute;top:0;bottom:0;width:3px;background:rgba(255,255,255,.5);left:80%}
-  #hGoal{position:absolute;top:44px;right:10px;max-width:56%;background:rgba(224,134,60,.92);
-    color:#fff9ef;padding:5px 12px;border-radius:12px;font-size:13px;font-weight:700;
-    box-shadow:0 3px 8px rgba(0,0,0,.25)}
+  #hGoal{position:absolute;top:56px;right:8px;max-width:44vw;background:rgba(224,134,60,.88);
+    color:#fff9ef;padding:3px 9px;border-radius:10px;font-size:11.5px;font-weight:700;
+    box-shadow:0 2px 6px rgba(0,0,0,.22);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #hGoal.hidden{display:none}
   .vol{width:100%;height:26px;margin:2px 0 4px;accent-color:#e0863c;background:transparent}
   #fridgeBox{position:fixed;left:0;top:0;transform:translate(-50%,-100%);z-index:40;pointer-events:none;
     background:rgba(32,24,16,.92);border:2px solid #c99a5f;border-radius:14px;padding:8px 10px;
@@ -219,7 +220,9 @@
   body.screen-open .toast{display:none !important}
 
   @media (max-height:520px){
-    #end .card{max-width:680px;padding:6px 12px}
+    #end .card{max-width:680px;padding:6px 12px 40px;max-height:94vh;overflow-y:auto}
+    #end .row{position:sticky;bottom:0;background:linear-gradient(rgba(255,250,240,0),#fffaf0 35%);
+      padding-top:6px;padding-bottom:2px}
     #end h1{font-size:17px}
     #end .big{font-size:13px;margin:0 0 3px}
     #end .stat{display:inline-flex;width:49%;justify-content:flex-start;gap:5px;
@@ -525,7 +528,7 @@
 <script src="net.js?v=58"></script>
 <script src="netsrv.js?v=55"></script>
 <script src="audio.js?v=54"></script>
-<script src="game.js?v=65"></script>
+<script src="game.js?v=66"></script>
 <script src="settings-ui.js?v=1"></script>
 <div id="hurtFlash"></div>
 </body>
