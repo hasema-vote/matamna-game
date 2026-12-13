@@ -269,11 +269,11 @@
     scene.add(box(3.2, 0.06, 0.3, 0x9a8570, 0, 1.24, -5.78));
     addCollider(0, -5.0, 2.7, 1.2);
     [-0.7, 0.7].forEach(function (x) {
-      var burner = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 12), mat(0x3a3f46));
+      var burner = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 18), mat(0x3a3f46));
       burner.position.set(x, 1.03, -5.0); scene.add(burner);
-      var pan = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.13, 12), mat(0x59616b));
+      var pan = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.13, 18), mat(0x59616b));
       pan.position.set(x, 1.1, -5.0); scene.add(pan);
-      var rim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.32, 0.04, 12), mat(0x77808a));
+      var rim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.32, 0.04, 18), mat(0x77808a));
       rim.position.set(x, 1.18, -5.0); scene.add(rim);
       var handle = box(0.05, 0.05, 0.26, 0x2c3035, x, 1.14, -4.68);
       scene.add(handle);
@@ -382,7 +382,7 @@
   hands.visible = false;
 
   var heldItem = new THREE.Group();
-  var heldPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.165, 0.028, 16), mat(0xf6f1e6));
+  var heldPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.165, 0.028, 18), new THREE.MeshBasicMaterial({ color: 0xfdf8ee }));
   heldItem.add(heldPlate);
   var heldFood = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), mat(0x8a5a2b));
   heldFood.position.y = 0.05;
@@ -1139,7 +1139,8 @@
     var dx = c.x - player.x, dz = c.z - player.z;
     var dist = Math.sqrt(dx * dx + dz * dz);
     if (dist > 3.0) { c.tagEl.style.display = 'none'; return; }
-    tagV.set(c.x, c.mesh.position.y + 2.45, c.z).project(camera);
+    var seated = (c.state === 'wait_order' || c.state === 'wait_food');
+    tagV.set(c.x, c.mesh.position.y + (seated ? 1.95 : 2.45), c.z).project(camera);
     if (tagV.z > 1) { c.tagEl.style.display = 'none'; return; }
     c.tagEl.style.display = 'block';
     var tlx = (tagV.x * 0.5 + 0.5) * window.innerWidth;
