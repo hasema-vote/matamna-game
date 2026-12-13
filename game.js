@@ -98,15 +98,31 @@
   var camera = new THREE.PerspectiveCamera(70, 1, 0.06, 60);
   camera.rotation.order = 'YXZ';
 
-  var hemi = new THREE.HemisphereLight(0xffeed4, 0x5a4a3a, 0.62);
+  var hemi = new THREE.HemisphereLight(0xfff4e0, 0x7a6248, 0.42);
   scene.add(hemi);
-  var dir = new THREE.DirectionalLight(0xfff0d0, 0.26);
-  dir.position.set(5, 9, 6);
+  var dir = new THREE.DirectionalLight(0xfff1d4, 0.56);
+  dir.position.set(5, 9, 2.6);
   scene.add(dir);
-  var lamp = new THREE.PointLight(0xffd9a0, 0.3, 14);
-  scene.add(new THREE.AmbientLight(0xfff6e8, 0.4));
-  lamp.position.set(0, 2.7, 0);
+  var ambient = new THREE.AmbientLight(0xfff3e2, 0.16);
+  scene.add(ambient);
+  var lamp = new THREE.PointLight(0xffd9a0, 0.30, 13);
+  lamp.position.set(0, 2.7, -1.5);
   scene.add(lamp);
+  /* لمبات معلقة دافية */
+  var pendants = [];
+  function addPendant(x, z, col) {
+    var g = new THREE.Group();
+    var cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.7, 4), mat(0x2c2620));
+    cord.position.y = 0.35; g.add(cord);
+    var shade = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.2, 10, 1, true), mat(col || 0xd9b98d));
+    shade.position.y = 0.02; shade.rotation.x = Math.PI; g.add(shade);
+    var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff0c0 }));
+    bulb.position.y = -0.05; g.add(bulb);
+    g.position.set(x, 2.42, z);
+    scene.add(g);
+    pendants.push(g);
+    return g;
+  }
 
   function resize() {
     var w = window.innerWidth, h = window.innerHeight;
@@ -137,6 +153,25 @@
   function addCollider(x, z, w, d, isDecor) {
     colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, decor: !!isDecor });
   }
+  /* هالة ظل ناعمة تحت الأجسام */
+  var blobTex = (function () {
+    var cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    var g2 = cv.getContext('2d');
+    var gr = g2.createRadialGradient(32, 32, 2, 32, 32, 31);
+    gr.addColorStop(0, 'rgba(0,0,0,0.55)');
+    gr.addColorStop(0.55, 'rgba(0,0,0,0.22)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(cv);
+  })();
+  function makeBlob(r, op) {
+    var m2 = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2),
+      new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: op || 0.5, depthWrite: false }));
+    m2.rotation.x = -Math.PI / 2;
+    m2.renderOrder = 1;
+    return m2;
+  }
+
   var decor = new THREE.Group();
   var decorHi = new THREE.Group();   // تفاصيل زيادة: متوسط وعالي بس
 
@@ -158,6 +193,7 @@
   /* ---------- بناء المطعم ---------- */
   var ROOM = { minX: -7, maxX: 7, minZ: -6, maxZ: 6, h: 3 };
   var stoveGlow = null;
+  var panMeshes = [];
 
   /* ---------- الترابيزات والكراسي ---------- */
   var furniture = new THREE.Group();
@@ -166,11 +202,12 @@
   function addTable(i) {
     var p = TABLE_SPOTS[i];
     if (!p) return;
-    furniture.add(box(1.2, 0.09, 1.2, 0x8a5a34, p[0], 0.74, p[1]));
-    furniture.add(box(0.16, 0.7, 0.16, 0x6b4a30, p[0], 0.36, p[1]));
+    furniture.add(box(1.2, 0.09, 1.2, 0x7a4a2a, p[0], 0.74, p[1]));
+    furniture.add(box(0.16, 0.7, 0.16, 0x5a3a24, p[0], 0.36, p[1]));
     var plate = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.02, 10), mat(0xf6f1e6));
     plate.position.set(p[0], 0.795, p[1]);
     furniture.add(plate);
+    var tb = makeBlob(0.95, 0.34); tb.position.set(p[0], 0.014, p[1]); furniture.add(tb);
     addCollider(p[0], p[1], 1.2, 1.2, false);
     [[-0.95, 0], [0.95, 0], [0, -0.95], [0, 0.95]].forEach(function (o) {
       furniture.add(box(0.44, 0.06, 0.44, 0xc2703e, p[0] + o[0], 0.45, p[1] + o[1]));
@@ -221,13 +258,17 @@
     scene.add(floor);
 
     var wallC = 0xf2e6d2, baseC = 0xc98b5a;
-    scene.add(box(14, 0.2, 12, 0xf2e8d6, 0, 3.1, 0));
-    scene.add(box(14, ROOM.h, 0.3, wallC, 0, ROOM.h / 2, -6));
-    scene.add(box(0.3, ROOM.h, 12, wallC, -7, ROOM.h / 2, 0));
-    scene.add(box(0.3, ROOM.h, 12, wallC, 7, ROOM.h / 2, 0));
-    scene.add(box(5.8, ROOM.h, 0.3, wallC, -4.1, ROOM.h / 2, 6));
-    scene.add(box(5.8, ROOM.h, 0.3, wallC, 4.1, ROOM.h / 2, 6));
-    scene.add(box(2.4, 1.0, 0.3, wallC, 0, 2.5, 6));
+    /* السقف والحيطان مش بتعمل ظل — عشان الشمس الصناعية توصل جوه */
+    var shell = [
+      box(14, 0.2, 12, 0xe6d7bf, 0, 3.1, 0),
+      box(14, ROOM.h, 0.3, wallC, 0, ROOM.h / 2, -6),
+      box(0.3, ROOM.h, 12, wallC, -7, ROOM.h / 2, 0),
+      box(0.3, ROOM.h, 12, wallC, 7, ROOM.h / 2, 0),
+      box(5.8, ROOM.h, 0.3, wallC, -4.1, ROOM.h / 2, 6),
+      box(5.8, ROOM.h, 0.3, wallC, 4.1, ROOM.h / 2, 6),
+      box(2.4, 1.0, 0.3, wallC, 0, 2.5, 6)
+    ];
+    shell.forEach(function (m3) { m3.userData.noShadow = true; scene.add(m3); });
     /* برواز باب خشب واضح + اللي برة الباب */
     var frameC = 0x8a5a34;
     scene.add(box(0.17, 2.16, 0.44, frameC, -1.27, 1.08, 6.0));
@@ -280,7 +321,7 @@
       var burner = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 18), mat(0x3a3f46));
       burner.position.set(x, 1.03, -5.0); scene.add(burner);
       var pan = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.13, 18), mat(0x59616b));
-      pan.position.set(x, 1.1, -5.0); scene.add(pan);
+      pan.position.set(x, 1.1, -5.0); scene.add(pan); panMeshes.push(pan);
       var rim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.32, 0.04, 18), mat(0x77808a));
       rim.position.set(x, 1.18, -5.0); scene.add(rim);
       var handle = box(0.05, 0.05, 0.26, 0x2c3035, x, 1.14, -4.68);
@@ -306,6 +347,52 @@
     for (var i = 0; i < 4; i++) {
       decor.add(box(0.04, 0.22, 0.26, 0xfff8ea, -6.62, 2.15 - i * 0.3, -1.6 + (i % 2 ? 0.3 : -0.3)));
     }
+
+    /* سجادة منطقة الطرابيز */
+    var rcv = document.createElement('canvas'); rcv.width = 256; rcv.height = 128;
+    var rg = rcv.getContext('2d');
+    rg.fillStyle = '#9a4f3c'; rg.fillRect(0, 0, 256, 128);
+    rg.fillStyle = '#b9604a'; rg.fillRect(10, 10, 236, 108);
+    rg.fillStyle = '#d9b98d'; rg.fillRect(20, 20, 216, 88);
+    rg.fillStyle = '#c4724f'; rg.fillRect(30, 30, 196, 68);
+    for (var ri = 0; ri < 6; ri++) {
+      rg.fillStyle = ri % 2 ? '#d9b98d' : '#b9604a';
+      rg.fillRect(34 + ri * 33, 34, 14, 60);
+    }
+    var rtex = new THREE.CanvasTexture(rcv);
+    if ('encoding' in rtex && THREE.sRGBEncoding) rtex.encoding = THREE.sRGBEncoding;
+    var rug = new THREE.Mesh(new THREE.PlaneGeometry(12.6, 4.6), new THREE.MeshLambertMaterial({ map: rtex }));
+    rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.013, 3.3); scene.add(rug);
+
+    /* شريط خشب على الحيطة */
+    scene.add(box(14, 0.09, 0.1, 0x8a5a34, 0, 1.02, -5.82));
+    scene.add(box(0.1, 0.09, 12, 0x8a5a34, -6.82, 1.02, 0));
+    scene.add(box(0.1, 0.09, 12, 0x8a5a34, 6.82, 1.02, 0));
+
+    /* لوحة قائمة الأكل */
+    var mv = document.createElement('canvas'); mv.width = 256; mv.height = 208;
+    var mg = mv.getContext('2d');
+    mg.fillStyle = '#2c2620'; mg.fillRect(0, 0, 256, 208);
+    mg.strokeStyle = '#e0b47c'; mg.lineWidth = 6; mg.strokeRect(7, 7, 242, 194);
+    mg.fillStyle = '#ffe9c9'; mg.textAlign = 'right'; mg.textBaseline = 'middle';
+    mg.font = 'bold 26px Tahoma, Arial';
+    mg.fillText('قائمة الأكل', 236, 38);
+    mg.font = '20px Tahoma, Arial';
+    [['برجر', 20], ['بيتزا', 24], ['شوربة', 16], ['سلطة', 14], ['بطاطس', 12]].forEach(function (d, i) {
+      mg.fillStyle = '#ffe9c9'; mg.fillText(d[0], 236, 78 + i * 25);
+      mg.fillStyle = '#e0b47c'; mg.fillText(d[1] + ' ج', 60, 78 + i * 25);
+    });
+    var mtex = new THREE.CanvasTexture(mv);
+    if ('encoding' in mtex && THREE.sRGBEncoding) mtex.encoding = THREE.sRGBEncoding;
+    var mboard = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.22), new THREE.MeshBasicMaterial({ map: mtex }));
+    mboard.position.set(6.78, 1.9, 2.6); mboard.rotation.y = -Math.PI / 2; scene.add(mboard);
+    scene.add(box(0.08, 1.3, 1.58, 0x5a3f28, 6.84, 1.9, 2.6));
+
+    /* لمبات معلقة */
+    addPendant(-3.4, 3.3, 0xd9b98d);
+    addPendant(3.4, 3.3, 0xd9b98d);
+    addPendant(0, -2.6, 0xc2703e);
+    addPendant(0, 1.0, 0xc2703e);
 
     addTable(0); addTable(1); addTable(2);
     if (rest.upgrades && rest.upgrades.tables) addTable(3);
@@ -445,15 +532,31 @@
   hands.visible = false;
 
   var heldItem = new THREE.Group();
-  var heldPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.165, 0.028, 18), new THREE.MeshBasicMaterial({ color: 0xfdf8ee }));
-  heldItem.add(heldPlate);
-  var heldFood = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), mat(0x8a5a2b));
-  heldFood.position.y = 0.05;
-  heldFood.scale.set(1, 0.72, 1);
-  heldItem.add(heldFood);
+  var heldDish = new THREE.Group();
+  heldItem.add(heldDish);
+  heldItem.scale.set(0.9, 0.9, 0.9);
+  heldItem.rotation.x = 0.55;
   heldItem.position.set(0, -0.30, -0.80);
   heldItem.visible = false;
   camera.add(heldItem);
+  function setHeld(dish, stage) {
+    while (heldDish.children.length) heldDish.remove(heldDish.children[0]);
+    if (!dish || !window.buildDish) return;
+    var g = window.buildDish(dish, stage || 'cooked');
+    g.rotation.y = 0.45;
+    heldDish.add(g);
+  }
+
+  /* سكينة التقطيع */
+  var knife = new THREE.Group();
+  var blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.012, 0.2), mat(0xd8dde2));
+  blade.position.set(0, 0, -0.1); knife.add(blade);
+  var kh = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.11), mat(0x4a3423));
+  kh.position.set(0, 0, 0.05); knife.add(kh);
+  knife.position.set(0.2, -0.42, -0.62);
+  knife.rotation.set(-0.45, 0.22, -0.15);
+  knife.visible = false;
+  camera.add(knife);
 
   function refreshHandColors() {
     while (hands.children.length) hands.remove(hands.children[0]);
@@ -723,13 +826,14 @@
     });
     mesh.position.set(0, 0, 7.2);
     scene.add(mesh);
+    var bl = makeBlob(0.42, 0.4); bl.position.set(0, 0.02, 7.2); scene.add(bl);
     var b = makeBubble();
     var tagEl = document.createElement('div');
     tagEl.className = 'tag';
     tagEl.textContent = CUSTOMER_NAMES[Math.floor(Math.random() * CUSTOMER_NAMES.length)];
     tagsEl.appendChild(tagEl);
     var c = {
-      mesh: mesh, seat: seat, dish: dish, state: 'walk_in',
+      mesh: mesh, blob: bl, seat: seat, dish: dish, state: 'walk_in',
       x: 0, z: 7.2, patience: 46, maxPatience: 46,
       el: b.el, tx: b.tx, fill: b.fill, tagEl: tagEl, y: 0, wp: 0, path: SEATS[seat].path
     };
@@ -738,8 +842,19 @@
     bell();
   }
 
+  function addServedPlate(c) {
+    if (!window.buildDish) return;
+    var t = TABLE_SPOTS[c.seat] || TABLE_SPOTS[0];
+    var g = window.buildDish(c.dish, 'cooked');
+    g.position.set(t[0], 0.80, t[1] + 0.38);
+    scene.add(g);
+    c.plate = g;
+  }
+
   function removeCustomer(c, angry) {
     scene.remove(c.mesh);
+    if (c.blob) { scene.remove(c.blob); c.blob = null; }
+    if (c.plate) { scene.remove(c.plate); c.plate = null; }
     if (c.el.parentNode) c.el.parentNode.removeChild(c.el);
     if (c.tagEl && c.tagEl.parentNode) c.tagEl.parentNode.removeChild(c.tagEl);
     var i = customers.indexOf(c);
@@ -749,7 +864,7 @@
     if (hand && hand.ticket && hand.ticket.c === c) { hand = null; refreshCarry(); }
     if (board && board.ticket && board.ticket.c === c) { board = null; showBoardItem(null); }
     for (var q = cooks.length - 1; q >= 0; q--) if (cooks[q].ticket && cooks[q].ticket.c === c) cooks.splice(q, 1);
-    if (angry) { game.missed++; beep(150, 0.25, 'square'); }
+    if (angry) { game.missed++; beep(150, 0.25, 'square'); floatEmoji(c.x, 2.05, c.z, '😡'); }
   }
 
   /* ---------- تذاكر الطلبات ---------- */
@@ -806,11 +921,10 @@
       if (hand.stage === 'cooked') lbl += ' — جاهز';
       elCarryName.textContent = lbl;
       heldItem.visible = true;
-      heldPlate.visible = hand.stage === 'cooked';
-      heldFood.visible = true;
-      heldFood.material = mat(hand.dish.color);
-      var sc = hand.stage === 'chopped' ? 0.8 : 1;
-      heldFood.scale.set(sc, sc * 0.8, sc);
+      if (hand.key !== hand.dish.id + '|' + hand.stage) {
+        hand.key = hand.dish.id + '|' + hand.stage;
+        setHeld(hand.dish, hand.stage);
+      }
     } else {
       elCarry.classList.add('hidden');
       heldItem.visible = false;
@@ -820,17 +934,8 @@
   function showBoardItem(dish, chopped) {
     if (boardItem) { scene.remove(boardItem); boardItem = null; }
     if (!dish) return;
-    var g = new THREE.Group();
-    if (chopped) {
-      var n = typeof chopped === 'number' ? chopped : 3;
-      for (var i = 0; i < n; i++) {
-        var b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.12), mat(dish.color));
-        b.position.set(-0.14 + (i % 3) * 0.14, 0, (i > 2 ? 0.09 : (i % 2 ? 0.06 : -0.05)));
-        g.add(b);
-      }
-    } else {
-      g.add(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.18), mat(dish.color)));
-    }
+    var g = window.buildDish ? window.buildDish(dish, chopped ? 'chopped' : 'raw') : new THREE.Group();
+    g.rotation.y = 0.6;
     g.position.set(BOARD.x, 1.0, BOARD.z);
     scene.add(g);
     boardItem = g;
@@ -862,8 +967,8 @@
   var panFood = [];
   var panFlame = [];
   for (var pi = 0; pi < 2; pi++) {
-    var pf = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), mat(0x8a5a2b));
-    pf.position.set(PAN_X[pi], 1.22, -5.0);
+    var pf = new THREE.Group();
+    pf.position.set(PAN_X[pi], 1.19, -5.0);
     pf.visible = false;
     scene.add(pf);
     panFood.push(pf);
@@ -901,8 +1006,9 @@
     cooks.push({ slot: slot, dish: hand.dish, ticket: t, t: 0, flipped: false, ready: false, burn: 0 });
     hand = null;
     panFood[slot].visible = true;
-    panFood[slot].material = mat(t ? t.dish.color : 0x8a5a2b);
-    panFood[slot].scale.set(0.5, 0.4, 0.5);
+    while (panFood[slot].children.length) panFood[slot].remove(panFood[slot].children[0]);
+    if (window.buildDish) panFood[slot].add(window.buildDish(hand ? hand.dish : (t ? t.dish : null), 'cooked', { plate: false }));
+    panFood[slot].scale.set(0.85, 0.85, 0.85);
     beep(420, 0.08);
     refreshCarry(); refreshTickets();
   }
@@ -925,8 +1031,8 @@
         var p = c.t / dur;
         if (!c.flipped && p >= FLIP_END) { burnCook(c); cooks.splice(i, 1); continue; }
         if (p >= 1) { c.ready = true; c.t = dur; beep(880, 0.12); }
-        var sc = 0.5 + 0.5 * Math.min(1, p);
-        panFood[c.slot].scale.set(sc, sc * 0.8, sc);
+        var sc = 0.45 + 0.4 * Math.min(1, p);
+        panFood[c.slot].scale.set(sc, sc, sc);
       } else {
         c.burn += dt;
         if (c.burn >= READY_WINDOW) { burnCook(c); cooks.splice(i, 1); continue; }
@@ -1127,7 +1233,12 @@
       if (ck) {
         if (ck.ready) { takeFromPan(t.slot); return; }
         if (!ck.flipped) {
-          if (ck.t / cookDuration() >= FLIP_AT) { ck.flipped = true; beep(620, 0.08); toast('قلبتها'); }
+          if (ck.t / cookDuration() >= FLIP_AT) {
+            ck.flipped = true; beep(620, 0.08); toast('قلبتها');
+            var pm = panMeshes[t.slot];
+            if (pm) pm.userData.flip = 0.45;
+            floatEmoji(camera.position.x, 1.5, camera.position.z - 0.6, '🔥');
+          }
           else toast('استنى شوية… لسه مش وقت القلب');
         }
         return;
@@ -1159,9 +1270,11 @@
       game.ratingCount++;
       for (var i = tickets.length - 1; i >= 0; i--) if (tickets[i].c === c) tickets.splice(i, 1);
       hand = null; refreshCarry(); refreshTickets();
-      c.state = 'walk_out';
-      c.wp = 0;
-      c.outPath = SEATS[c.seat].path.slice().reverse().concat([[0, 7.6]]);
+      addServedPlate(c);
+      floatEmoji(c.x, 2.05, c.z, leftRatio > 0.6 ? '😍' : '😊');
+      if (leftRatio > 0.85) setTimeout(function () { floatEmoji(c.x, 2.2, c.z, '⭐'); }, 260);
+      c.state = 'eat';
+      c.eatT = 2.4;
       beep(760, 0.1); setTimeout(function () { beep(980, 0.12); }, 90);
       buzz(22);
       toast('+' + price + ' جنيه');
@@ -1191,6 +1304,7 @@
         var arrived = moveTo(c, tx, tz, 1.9, dt);
         if (arrived && c.wp < s.path.length) { c.wp++; arrived = false; }
         c.mesh.position.set(c.x, 0, c.z);
+        if (c.blob) c.blob.position.set(c.x, 0.02, c.z);
         c.mesh.rotation.y = Math.atan2(s.x - c.x, s.z - c.z);
         if (arrived) {
           c.x = s.x; c.z = s.z;
@@ -1202,14 +1316,45 @@
       } else if (c.state === 'wait_order' || c.state === 'wait_food') {
         c.patience -= dt;
         if (c.patience <= 0) { removeCustomer(c, true); continue; }
+      } else if (c.state === 'eat') {
+        c.eatT -= dt;
+        if (c.bubble) { }
+        if (c.eatT <= 0) {
+          c.state = 'walk_out';
+          c.wp = 0;
+          c.outPath = SEATS[c.seat].path.slice().reverse().concat([[0, 7.6]]);
+        }
       } else if (c.state === 'walk_out') {
         var ox = 0, oz = 7.6;
         if (c.wp < c.outPath.length) { ox = c.outPath[c.wp][0]; oz = c.outPath[c.wp][1]; }
         var gone = moveTo(c, ox, oz, 2.2, dt);
         if (gone && c.wp < c.outPath.length) { c.wp++; gone = false; }
         c.mesh.position.set(c.x, 0, c.z);
+        if (c.blob) c.blob.position.set(c.x, 0.02, c.z);
         c.mesh.rotation.y = Math.atan2(ox - c.x, oz - c.z);
         if (gone) { removeCustomer(c, false); continue; }
+      }
+      if (c.state === 'eat' && c.mesh.userData.arms) {
+        var ep = Math.sin(performance.now() * 0.004) * 0.18;
+        c.mesh.userData.arms[1].rotation.x = -1.05 + ep;
+        c.mesh.userData.arms[0].rotation.x = -0.5;
+      }
+      var walking = (c.state === 'walk_in' || c.state === 'walk_out');
+      if (walking) {
+        c.phase = (c.phase || 0) + dt * 8.2;
+        var sw = Math.sin(c.phase);
+        var ud = c.mesh.userData;
+        if (ud.legs) {
+          ud.legs[0].rotation.x = sw * 0.62;
+          ud.legs[1].rotation.x = -sw * 0.62;
+          if (ud.legs[0].userData.knee) ud.legs[0].userData.knee.rotation.x = Math.max(0, -sw) * 0.7;
+          if (ud.legs[1].userData.knee) ud.legs[1].userData.knee.rotation.x = Math.max(0, sw) * 0.7;
+        }
+        if (ud.arms) {
+          ud.arms[0].rotation.x = -sw * 0.55;
+          ud.arms[1].rotation.x = sw * 0.55;
+        }
+        c.mesh.position.y = Math.abs(Math.sin(c.phase)) * 0.035;
       }
       updateBubble(c);
     }
@@ -1223,7 +1368,7 @@
     var dx = c.x - player.x, dz = c.z - player.z;
     var dist = Math.sqrt(dx * dx + dz * dz);
     if (dist > 3.0) { c.tagEl.style.display = 'none'; return; }
-    var seated = (c.state === 'wait_order' || c.state === 'wait_food');
+    var seated = (c.state === 'wait_order' || c.state === 'wait_food' || c.state === 'eat');
     tagV.set(c.x, c.mesh.position.y + (seated ? 2.42 : 2.45), c.z).project(camera);
     if (tagV.z > 1) { c.tagEl.style.display = 'none'; return; }
     c.tagEl.style.display = 'block';
@@ -1255,6 +1400,8 @@
     var pct = Math.max(0, c.patience / c.maxPatience);
     if (c.state === 'wait_order') {
       c.tx.textContent = 'عايز يطلب';
+    } else if (c.state === 'eat') {
+      c.tx.textContent = 'لذيذ! 😋';
     } else {
       c.tx.textContent = 'مستني: ' + c.dish.name;
     }
@@ -1507,12 +1654,12 @@
 
   /* ---------- الجرافيك ---------- */
   var QUALITY = {
-    low: { dpr: 1, shadows: false, decor: true, hi: false, maxCustomers: 1, lamp: false,
+    low: { dpr: 1, shadows: false, shadowSize: 256, soft: false, decor: true, hi: false, maxCustomers: 1, lamp: false,
       note: 'أخف حاجة: دقة أقل، من غير ظلال ولا تفاصيل زيادة، وزبون واحد' },
-    med: { dpr: 1.35, shadows: false, decor: true, hi: true, maxCustomers: 2, lamp: true,
-      note: 'متوسط: الديكور والتفاصيل كلها وزبونين، من غير ظلال' },
-    high: { dpr: 2, shadows: true, decor: true, hi: true, maxCustomers: 3, lamp: true,
-      note: 'عالي: ظلال + دقة أعلى + تفاصيل زيادة + ٣ زباين' }
+    med: { dpr: 1.35, shadows: true, shadowSize: 512, soft: false, decor: true, hi: true, maxCustomers: 2, lamp: true,
+      note: 'متوسط: الديكور والتفاصيل كلها وزبونين وظلال خفيفة' },
+    high: { dpr: 2, shadows: true, shadowSize: 1024, soft: true, decor: true, hi: true, maxCustomers: 3, lamp: true,
+      note: 'عالي: ظلال ناعمة + دقة أعلى + تفاصيل زيادة + ٣ زباين' }
   };
   var maxCustomers = 2;
 
@@ -1522,12 +1669,14 @@
     renderer.setPixelRatio(dpr);
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     renderer.shadowMap.enabled = q.shadows;
-    renderer.shadowMap.type = THREE.BasicShadowMap;
+    renderer.shadowMap.type = q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     dir.castShadow = q.shadows;
-    dir.shadow.bias = -0.0025;
+    dir.shadow.bias = -0.0015;
+    dir.shadow.normalBias = 0.02;
     if (q.shadows) {
-      dir.shadow.mapSize.width = 512;
-      dir.shadow.mapSize.height = 512;
+      var ss = q.shadowSize || 512;
+      dir.shadow.mapSize.width = ss;
+      dir.shadow.mapSize.height = ss;
       dir.shadow.camera.left = -9; dir.shadow.camera.right = 9;
       dir.shadow.camera.top = 9; dir.shadow.camera.bottom = -9;
       dir.shadow.camera.near = 1; dir.shadow.camera.far = 30;
@@ -1539,7 +1688,7 @@
     maxCustomers = Math.min(SEATS.length, q.maxCustomers + ((rest.upgrades && rest.upgrades.tables) ? 1 : 0));
     scene.traverse(function (o) {
       if (o.isMesh) {
-        o.castShadow = q.shadows;
+        o.castShadow = q.shadows && !o.userData.noShadow;
         o.receiveShadow = q.shadows;
         if (o.material) o.material.needsUpdate = true;
       }
@@ -1759,6 +1908,45 @@
   var clock = performance.now();
   var menuT = 0;
 
+  /* ---------- أنيميشن ---------- */
+  var chopPhase = 0, chopHit = 0;
+  function updateKnife(dt) {
+    var active = chopping && board && !board.done;
+    knife.visible = !!active;
+    if (!active) { chopPhase = 0; chopHit = 0; return; }
+    chopPhase += dt * 12;
+    var s2 = Math.abs(Math.sin(chopPhase));
+    knife.rotation.x = -0.3 - (1 - s2) * 0.6;
+    knife.position.y = -0.42 - (1 - s2) * 0.05;
+    if (chopPhase - chopHit > Math.PI) {
+      chopHit = chopPhase;
+      beep(190 + Math.random() * 50, 0.035, 'square');
+      buzz(8);
+    }
+  }
+  function updatePans(dt) {
+    for (var i = 0; i < panMeshes.length; i++) {
+      var p2 = panMeshes[i];
+      if (p2.userData.flip > 0) {
+        p2.userData.flip -= dt;
+        var k = Math.max(0, p2.userData.flip / 0.45);
+        p2.rotation.x = Math.sin((1 - k) * Math.PI) * 0.9;
+        if (p2.userData.flip <= 0) p2.rotation.x = 0;
+      }
+    }
+  }
+  function floatEmoji(x, y, z, txt) {
+    var v = new THREE.Vector3(x, y, z).project(camera);
+    if (v.z > 1) return;
+    var d = document.createElement('div');
+    d.className = 'emo';
+    d.textContent = txt;
+    d.style.left = ((v.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+    d.style.top = ((-v.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+    document.body.appendChild(d);
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1200);
+  }
+
   function loop(now) {
     var dt = (now - clock) / 1000;
     clock = now;
@@ -1769,6 +1957,8 @@
       updateCustomers(dt);
       updateCook(dt);
       updateChop(dt);
+      updateKnife(dt);
+      updatePans(dt);
       updateTicketBars();
 
       game.time -= dt;
@@ -1824,5 +2014,5 @@
   $('nameInput').value = save.name || '';
   refreshHandColors();
   requestAnimationFrame(loop);
-  window.MATAMNA = { state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, carryTest: function (i, st) { hand = { dish: DISHES[i || 0], ticket: null, stage: st || 'cooked' }; refreshCarry(); }, hand: function () { return hand; }, board: function () { return board; }, chop: function (v) { chopping = !!v; } };
+  window.MATAMNA = { renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, carryTest: function (i, st) { hand = { dish: DISHES[i || 0], ticket: null, stage: st || 'cooked' }; refreshCarry(); }, hand: function () { return hand; }, board: function () { return board; }, chop: function (v) { chopping = !!v; } };
 })();
