@@ -138,7 +138,10 @@
     font-size:13px;font-weight:800;cursor:pointer}
   .slotRow .go{background:#e0863c;color:#fff9ef;box-shadow:0 2px 0 #a85a1f}
   .slotRow .go.new{background:#5aa469;box-shadow:0 2px 0 #3d7a4c}
-  .slotRow .del{background:#f7e4e4;color:#a8323f;box-shadow:0 2px 0 #d9b3b3;font-size:12px;padding:9px 9px}
+  .slotRow .del{background:#f7e4e4;color:#a8323f;box-shadow:0 2px 0 #d9b3b3;font-size:12px;padding:9px 10px}
+  .slotRow .chip{display:inline-block;font-style:normal;font-size:11px;font-weight:700;color:#7a5b38;
+    background:#f3e6d2;border-radius:7px;padding:1px 6px;margin-left:4px;unicode-bidi:isolate}
+  #nameInput:disabled{background:#f0e8dc;color:#8a7455}
   .grid{display:flex;flex-wrap:wrap;gap:6px}
   .grid .btn{flex:1 1 46%;margin-top:0;font-size:13px;padding:8px;flex-direction:column;gap:1px;line-height:1.35}
   .grid .btn .qty{font-size:11px;font-weight:600;opacity:.75}
@@ -319,8 +322,8 @@
     <h1>مطعمنا</h1>
     <p class="sub">مطعم صغير… وانت اللي شغّاله</p>
     <div class="slots" id="slots"></div>
-    <label class="fld">اسمك
-      <input id="nameInput" maxlength="14" placeholder="اكتب اسمك هنا" autocomplete="off">
+    <label class="fld">اسم المطعم
+      <input id="nameInput" maxlength="18" placeholder="اكتب اسم مطعمك" autocomplete="off">
     </label>
     <button class="btn primary big" id="startBtn">
       <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.2v13.6l11-6.8z"/></svg>
@@ -476,10 +479,11 @@
 <script src="furniture.js?v=29"></script>
 <script src="dishes.js?v=29"></script>
 <script src="character.js?v=29"></script>
-<script src="state.js?v=39"></script>
-<script src="net.js?v=39"></script>
-<script src="audio.js?v=39"></script>
-<script src="game.js?v=39"></script>
+<script src="state.js?v=40"></script>
+<script src="net.js?v=40"></script>
+<script src="netsrv.js?v=40"></script>
+<script src="audio.js?v=40"></script>
+<script src="game.js?v=40"></script>
 <div id="hurtFlash"></div>
 </body>
 </html>
