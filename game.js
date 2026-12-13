@@ -508,25 +508,29 @@
     var g = new THREE.Group();
     var foreLen = 0.2;
     var skinC = lightHex(save.skin, 0.16);
-    var fore = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.056, foreLen), mat(skinC));
+    var fore = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.03, foreLen, 8), mat(skinC));
+    fore.rotation.x = Math.PI / 2;
     fore.position.set(0, 0, -foreLen / 2);
     g.add(fore);
     if (!rolled) {
-      var cuff = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.082, 0.075), mat(lightHex(save.shirt, 0.1)));
-      cuff.position.set(0, 0, 0.035);
+      var cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.06, 8), mat(lightHex(save.shirt, 0.1)));
+      cuff.rotation.x = Math.PI / 2;
+      cuff.position.set(0, 0, 0.03);
       g.add(cuff);
     }
-    var hand = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.07, 0.108), mat(skinC));
-    hand.position.set(0, 0.004, -foreLen - 0.03);
+    var hand = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), mat(skinC));
+    hand.scale.set(0.9, 0.8, 1.15);
+    hand.position.set(0, 0.004, -foreLen - 0.035);
     g.add(hand);
-    var thumb = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.042, 0.05), mat(skinC));
-    thumb.position.set(side * -0.046, 0.026, -foreLen - 0.018);
+    var thumb = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), mat(skinC));
+    thumb.position.set(side * -0.04, 0.026, -foreLen - 0.015);
     g.add(thumb);
     g.position.set(side * 0.2, -0.46, -0.58);
     g.rotation.set(0.6, side * 0.28, 0);
     g.userData.side = side;
     return g;
   }
+
   var armR = armMesh(1), armL = armMesh(-1);
   hands.add(armR); hands.add(armL);
   hands.visible = false;
