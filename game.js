@@ -2353,18 +2353,10 @@
   $('startBtn').addEventListener('click', function () {
     var v = ($('nameInput').value || '').trim();
     if (v && !shopLocked()) save.shopName = v;
-    var curSlot = slots[activeSlot];
-    var hadSlot = !!(curSlot && (curSlot.shopName || (curSlot.day || 1) > 1 || (curSlot.money || 0) > 0 || (curSlot.stars || 0) > 0));
     persist();
     renderSlotList();
-    /* لو فيه خانة متختارة بالفعل، «ابدأ اللعب» تدخل على طول.
-       لو مفيش، بنفتح شاشة اختيار المطعم. */
-    if (hadSlot) {
-      if (!tutDone()) { openTutorial('menu'); return; }
-      startFromMenu();
-    } else {
-      showScreen('slotsScreen');
-    }
+    /* «ابدأ اللعب» بيفتح شاشة اختيار المطعم على طول */
+    showScreen('slotsScreen');
   });
   /* اسم المطعم ثابت بعد ما المطعم يبدأ — التغيير محتاج مسح أو مطعم جديد */
   function shopLocked() {
