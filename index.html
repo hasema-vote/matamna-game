@@ -40,6 +40,19 @@
   .soon{font-size:11px;font-weight:700;background:#c9b28d;color:#5a4530;padding:2px 8px;border-radius:9px}
   .ic{width:20px;height:20px;flex:0 0 auto}
   .fld{display:block;font-size:13px;color:#6c5a45;margin:8px 2px 0}
+  #radio .rNow{font-size:12px;color:#6c5a45;text-align:center;margin:0 0 5px;min-height:15px}
+  #radio .rCtl{display:flex;gap:6px}
+  #radio .rCtl .btn{flex:1}
+  #radio .rList{max-height:32vh;overflow-y:auto;margin-top:6px;display:flex;flex-direction:column;gap:4px}
+  #radio .rRow{display:flex;gap:5px;align-items:center}
+  #radio .rPlay{flex:1;text-align:right;padding:5px 8px;border-radius:9px;border:2px solid #e2c9a2;
+    background:#fffaf0;font-family:inherit;font-size:12px;font-weight:700;color:#6b4a2a;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+  #radio .rRow.on .rPlay{border-color:#a85a1f;background:#ffe9c9}
+  #radio .rDel{width:27px;height:27px;border-radius:8px;border:2px solid #e0b4b4;background:#fff5f5;
+    color:#a8323f;font-weight:800;cursor:pointer;font-family:inherit}
+  #radio .rEmpty{font-size:11px;color:#8a7455;text-align:center;padding:8px}
+  #radioRepeat.on{background:#e0863c;color:#fff9ef;border-color:#a85a1f}
   .fld input{display:block;width:100%;margin-top:4px;padding:9px 12px;border-radius:12px;
     border:2px solid #d9b98d;background:#fffdf8;font-size:16px;font-family:inherit;color:#2b2015;text-align:center}
   .fld input:focus{outline:none;border-color:#e0863c}
@@ -490,6 +503,27 @@
   </div>
 </div>
 
+<div id="radio" class="screen hidden">
+  <div class="card">
+    <h1 style="font-size:20px">راديو المطعم</h1>
+    <div class="rNow" id="radioNow">مفيش أغاني — ضيف من موبايلك</div>
+    <div class="rCtl">
+      <button class="btn" id="radioPrev" style="padding:6px;font-size:12px;margin:0">اللي قبله</button>
+      <button class="btn primary" id="radioPlayBtn" style="padding:6px;font-size:12px;margin:0">شغّل / وقّف</button>
+      <button class="btn" id="radioNext" style="padding:6px;font-size:12px;margin:0">اللي بعده</button>
+    </div>
+    <div class="srow" style="margin-top:6px">
+      <button class="btn ghost" id="radioRepeat" style="padding:6px;font-size:12px;margin:0">إعادة</button>
+      <button class="btn" id="radioAdd" style="padding:6px;font-size:12px;margin:0">+ ضيف أغنية</button>
+      <b class="sval" id="radioVolVal">80%</b>
+    </div>
+    <input type="range" id="radioVol" class="vol" min="0" max="100" value="80">
+    <div class="rList" id="radioList"></div>
+    <input type="file" id="radioFile" accept="audio/*" multiple style="display:none">
+    <button class="btn ghost" id="radioBack" style="margin-top:6px">رجوع</button>
+  </div>
+</div>
+
 <div id="slotsScreen" class="screen hidden">
   <div class="card">
     <h1 style="font-size:22px">اختار مطعمك</h1>
@@ -551,7 +585,8 @@
 <script src="net.js?v=58"></script>
 <script src="netsrv.js?v=55"></script>
 <script src="audio.js?v=54"></script>
-<script src="game.js?v=74"></script>
+<script src="radio.js?v=1"></script>
+<script src="game.js?v=75"></script>
 <script src="settings-ui.js?v=1"></script>
 <div id="hurtFlash"></div>
 </body>
