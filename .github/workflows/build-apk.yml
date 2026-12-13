@@ -58,6 +58,18 @@ jobs:
       - name: Sync
         run: npx cap sync android
 
+      - name: Lock landscape orientation
+        run: |
+          python3 - <<'EOF'
+          import re
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p, encoding='utf-8').read()
+          if 'screenOrientation' not in s:
+              s = s.replace('<activity', '<activity android:screenOrientation="sensorLandscape"', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          print(re.findall(r'<activity[^>]*>', s)[:1])
+          EOF
+
       - name: Apply app icons
         run: |
           test -d android/app/src/main/res/mipmap-anydpi-v26
@@ -85,8 +97,8 @@ jobs:
       - name: Publish APK to Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v4
-          name: مطعمنا v4
+          tag_name: v5
+          name: مطعمنا v5
           body: نسخة تجريبية من لعبة مطعمنا
           files: matamna.apk
           fail_on_unmatched_files: true
