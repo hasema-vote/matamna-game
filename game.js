@@ -1870,6 +1870,7 @@
     game.sales = 0; game.expenses = 0; game.arrivals = 0; game.served = 0; game.missed = 0;
     game.burns = 0; game.ratingSum = 0; game.ratingCount = 0;
     game.spawnTimer = 0.5;
+    dayClosing = false;
     player.x = 0; player.z = -3.6; player.yaw = Math.PI; player.pitch = -0.02;
     hideAllScreens();
     hudEl.classList.remove('hidden');
@@ -1894,12 +1895,23 @@
     clearDay();
   }
 
+  var dayClosing = false;
+
   function endGame() {
+    dayClosing = false;
     if (window.AUDIO) { window.AUDIO.music('menu'); window.AUDIO.sfx('dayEnd'); }
     game.mode = 'end';
     if ($('helpBtn')) $('helpBtn').classList.add('hidden');
+    if ($('setBtn')) $('setBtn').classList.add('hidden');
     if (toastEl) toastEl.style.display = 'none';
     hudEl.classList.add('hidden');
+    /* زرار اليوم الجديد للمضيف/صاحب المطعم بس — الضيف ميشوفهوش */
+    if ($('nextDayBtn')) {
+      $('nextDayBtn').textContent = 'ابدأ يوم جديد';
+      var N2 = window.MATAMNA_NET;
+      var isGuest = !!(N2 && ((N2.mode === 'client') || (N2.role && N2.role() === 'client')));
+      $('nextDayBtn').style.display = isGuest ? 'none' : '';
+    }
     var stillInside = 0;
     customers.forEach(function (c) {
       if (c.state === 'wait_order' || c.state === 'wait_food' || c.state === 'walk_in') stillInside++;
@@ -2277,6 +2289,7 @@
           var typed = (nameInp.value || '').trim();
           loadSlot(i);
           if (typed) { save.shopName = typed; persist(); }
+          try { refreshSign(); } catch (e) {}
           renderSlots();
           renderSlotList();
           $('nameInput').value = save.name || '';
@@ -2425,6 +2438,7 @@
   $('custSave').addEventListener('click', function () {
     save.name = ($('custName').value || '').trim() || 'الشيف';
     if ($('shopInput')) save.shopName = ($('shopInput').value || '').trim() || save.shopName;
+    try { refreshSign(); } catch (e) {}
     persist();
     $('nameInput').value = save.name;
     pvTag.textContent = save.name;
@@ -2656,10 +2670,16 @@
       updateTicketBars();
 
       game.time -= dt;
-      if (game.time <= 0) { game.time = 0; updateHUD(); endGame(); }
+      if (game.time <= 0) {
+        game.time = 0; updateHUD();
+        /* اليوم بيخلص لما كل الزباين يمشوا — حتى لو الوقت خلص وفيه زباين لسه */
+        dayClosing = true;
+        if (!customers.length) endGame();
+      }
       else {
         game.spawnTimer -= dt;
-        if (game.spawnTimer <= 0) {
+        if (dayClosing) { /* مفيش زباين جداد بعد ما الوقت يخلص */ }
+        else if (game.spawnTimer <= 0) {
           if (customers.length < maxCustomers) spawnCustomer();
           game.spawnTimer = dayGap(game.day) + Math.random() * 2.5;
         }
