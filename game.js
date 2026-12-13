@@ -1081,7 +1081,7 @@
   var panFlame = [];
   for (var pi = 0; pi < 2; pi++) {
     var pf = new THREE.Group();
-    pf.position.set(PAN_X[pi], 1.19, -5.0);
+    pf.position.set(PAN_X[pi], 1.02, -5.0);
     pf.visible = false;
     scene.add(pf);
     panFood.push(pf);
@@ -1130,7 +1130,7 @@
     panFood[slot].visible = true;
     while (panFood[slot].children.length) panFood[slot].remove(panFood[slot].children[0]);
     if (window.buildDish) panFood[slot].add(window.buildDish(hand ? hand.dish : (t ? t.dish : null), 'cooked', { plate: false }));
-    panFood[slot].scale.set(0.85, 0.85, 0.85);
+    panFood[slot].scale.set(1.2, 1.2, 1.2);
     beep(420, 0.08);
     refreshCarry(); refreshTickets();
   }
@@ -1175,7 +1175,7 @@
         var p = c.t / dur;
         if (!c.flipped && p >= FLIP_END) { burnCook(c); cooks.splice(i, 1); continue; }
         if (p >= 1) { c.ready = true; c.t = dur; beep(880, 0.12); }
-        var sc = 0.45 + 0.4 * Math.min(1, p);
+        var sc = 1.15 + 0.4 * Math.min(1, p);
         panFood[c.slot].scale.set(sc, sc, sc);
       } else {
         c.burn += dt;
@@ -2221,5 +2221,12 @@
   $('nameInput').value = save.name || '';
   refreshHandColors();
   requestAnimationFrame(loop);
-  window.MATAMNA = { renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, stains: function () { return stains; }, stainTest: function (x, z) { addStain(x, z); }, fire: function () { return panFire.slice(); }, fireTest: function (i) { panFire[i || 0] = 5; }, carryTest: function (i, st) { hand = { dish: DISHES[i || 0], ticket: null, stage: st || 'cooked' }; refreshCarry(); }, hand: function () { return hand; }, board: function () { return board; }, chop: function (v) { chopping = !!v; } };
+  window.MATAMNA = { renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, stains: function () { return stains; }, stainTest: function (x, z) { addStain(x, z); }, fire: function () { return panFire.slice(); }, panTest: function (i, d) {
+    var dish = DISHES[d || 0];
+    cooks.push({ slot: i || 0, dish: dish, ticket: null, t: cookDuration(), flipped: true, ready: true, burn: 0 });
+    panFood[i || 0].visible = true;
+    while (panFood[i || 0].children.length) panFood[i || 0].remove(panFood[i || 0].children[0]);
+    if (window.buildDish) panFood[i || 0].add(window.buildDish(dish, 'cooked', { plate: false }));
+    panFood[i || 0].scale.set(1.45, 1.45, 1.45);
+  }, fireTest: function (i) { panFire[i || 0] = 5; }, carryTest: function (i, st) { hand = { dish: DISHES[i || 0], ticket: null, stage: st || 'cooked' }; refreshCarry(); }, hand: function () { return hand; }, board: function () { return board; }, chop: function (v) { chopping = !!v; } };
 })();
