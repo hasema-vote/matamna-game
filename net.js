@@ -216,18 +216,24 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildUI);
   else buildUI();
 
+  /* الزرار بيفضل مقفول لحد ما وضع الـ LAN يخلص — بنعرض اللوحة للاختبار بس */
   document.addEventListener('DOMContentLoaded', function () {
+    var fb = document.getElementById('friendsBtn');
+    if (!fb) return;
+    fb.addEventListener('click', function (e) {
+      if (fb.disabled) { e.preventDefault(); return; }
+      e.preventDefault();
+      if (window.MATAMNA_NET_SHOW) window.MATAMNA_NET_SHOW();
+    });
+  });
+  window.MATAMNA_NET_ENABLE = function () {
     var fb = document.getElementById('friendsBtn');
     if (!fb) return;
     fb.disabled = false;
     fb.classList.remove('locked');
     var soon = fb.querySelector('.soon');
     if (soon && soon.parentNode) soon.parentNode.removeChild(soon);
-    fb.addEventListener('click', function (e) {
-      e.preventDefault();
-      if (window.MATAMNA_NET_SHOW) window.MATAMNA_NET_SHOW();
-    });
-  });
+  };
 
   /* أول ما الاتصال يقوم: اقفل الشاشة وابدأ اللعب */
   Net.onConnect = function (r) {
