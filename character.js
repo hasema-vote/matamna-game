@@ -1,4 +1,4 @@
-/* ============ شخصيات مطعمنا — أطقم low-poly ============ */
+/* ============ شخصيات مطعمنا — أطقم مدورة (low-poly) ============ */
 (function () {
   'use strict';
   var _matCache = {};
@@ -6,17 +6,19 @@
     if (!_matCache[col]) _matCache[col] = new THREE.MeshLambertMaterial({ color: new THREE.Color(col) });
     return _matCache[col];
   }
-  function bx(w, h, d, col, x, y, z) {
-    var mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m(col));
+  function add(parent, geo, col, x, y, z) {
+    var mesh = new THREE.Mesh(geo, m(col));
     mesh.position.set(x || 0, y || 0, z || 0);
+    parent.add(mesh);
     return mesh;
   }
-  function cyl(rt, rb, h, seg, col, x, y, z) {
-    var mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m(col));
-    mesh.position.set(x || 0, y || 0, z || 0);
-    return mesh;
+  function bx(p, w, h, d, col, x, y, z) { return add(p, new THREE.BoxGeometry(w, h, d), col, x, y, z); }
+  function cyl(p, rt, rb, h, seg, col, x, y, z) { return add(p, new THREE.CylinderGeometry(rt, rb, h, seg), col, x, y, z); }
+  function sph(p, r, col, x, y, z, sx, sy, sz) {
+    var me = add(p, new THREE.SphereGeometry(r, 10, 8), col, x, y, z);
+    me.scale.set(sx || 1, sy || 1, sz || 1);
+    return me;
   }
-  /* تغميق/تفتيح لون */
   function shade(hex, f) {
     var n = parseInt(String(hex).replace('#', ''), 16);
     if (isNaN(n)) return hex;
@@ -26,267 +28,251 @@
     return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
   }
 
-  /* كل طقم: شكل مختلف مش لون بس */
+  /* كل طقم بشكله مش لون بس */
   var OUTFITS = [
-    { id: 'chef', name: 'شيف', shirt: '#f6f3ea', pants: '#3c3c47', hat: '#f6f3ea',
-      hatType: 'toque', apron: 'full', apronColor: '#4a4a58', sleeve: 'long', trim: '#c9c4b4' },
-    { id: 'cook', name: 'مساعد مطبخ', shirt: '#4a86c8', pants: '#2f3540', hat: '#b0303f',
-      hatType: 'bandana', apron: 'half', apronColor: '#2f3540', sleeve: 'rolled' },
-    { id: 'cashier', name: 'كاشير', shirt: '#e9dfc6', pants: '#3b3b46', hat: '#6d4c9a',
-      hatType: 'flatcap', vest: '#6d4c9a', sleeve: 'long', skirt: true, skirtColor: '#6d4c9a' },
-    { id: 'manager', name: 'مدير', shirt: '#2b3a55', pants: '#2b3a55', hat: null,
+    { id: 'chef', name: 'شيف', shirt: '#f7f4ec', pants: '#3f4350', hat: '#f7f4ec',
+      hatType: 'toque', apron: 'full', apronColor: '#8fb43a', sleeve: 'long', trim: '#e6e1d2' },
+    { id: 'cook', name: 'مساعد مطبخ', shirt: '#7fb6dd', pants: '#333a46', hat: '#b0303f',
+      hatType: 'bandana', apron: 'half', apronColor: '#333a46', sleeve: 'rolled' },
+    { id: 'cashier', name: 'كاشير', shirt: '#efe6cc', pants: '#3f4350', hat: '#7a5aa8',
+      hatType: 'flatcap', vest: '#7a5aa8', sleeve: 'long', skirt: true, skirtColor: '#7a5aa8' },
+    { id: 'manager', name: 'مدير', shirt: '#31415e', pants: '#31415e', hat: null,
       hatType: 'none', tie: '#d1495b', collar: true, sleeve: 'long' },
-    { id: 'delivery', name: 'توصيل', shirt: '#e0863c', pants: '#3b3b46', hat: '#e0863c',
+    { id: 'delivery', name: 'توصيل', shirt: '#e58f3f', pants: '#3f4350', hat: '#e58f3f',
       hatType: 'cap', backpack: '#8a5a2b', sleeve: 'long' },
-    { id: 'pizza', name: 'بيتزا', shirt: '#f6f3ea', pants: '#4a4a58', hat: '#f6f3ea',
-      hatType: 'flatcap', apron: 'full', apronColor: '#b0303f', stripes: true, sleeve: 'rolled',
-      skirt: true, skirtColor: '#b0303f' }
+    { id: 'pizza', name: 'بيتزا', shirt: '#f7f4ec', pants: '#4a4a58', hat: '#f7f4ec',
+      hatType: 'toque', apron: 'full', apronColor: '#c9542f', stripes: true, sleeve: 'rolled',
+      skirt: true, skirtColor: '#c9542f' }
   ];
 
   function buildCharacter(o) {
     o = o || {};
-    var def = null;
+    var def = OUTFITS[0];
     for (var i = 0; i < OUTFITS.length; i++) if (OUTFITS[i].id === (o.outfit || 'chef')) def = OUTFITS[i];
-    if (!def) def = OUTFITS[0];
     var shirt = o.shirt || def.shirt;
     var hatCol = o.hat || def.hat || shirt;
-    var skin = o.skin || '#e0b48c';
-    var skinDark = shade(skin, 0.86);
+    var skin = o.skin || '#e8bd93';
+    var skinDark = shade(skin, 0.88);
     var girl = o.gender === 'girl';
+    var HAIR = o.hair || '#3a2718';
     var g = new THREE.Group();
 
-    var torsoW = girl ? 0.42 : 0.54;
-    var torsoH = girl ? 0.56 : 0.6;
+    var torsoR = girl ? 0.165 : 0.19;
+    var torsoH = girl ? 0.5 : 0.54;
     var useSkirt = girl && def.skirt;
-
-    /* ---------- رجلين (مفصلين عشان الزبون يقعد) ---------- */
-    var hipY = 0.66;
-    var legX = girl ? 0.1 : 0.12;
     var legCol = useSkirt ? skin : def.pants;
+
+    /* ---------- رجلين مدورة ---------- */
     function legGroup(side) {
       var hip = new THREE.Group();
-      hip.position.set(side * legX, hipY, 0);
-      hip.add(bx(0.145, 0.32, 0.19, legCol, 0, -0.16, 0));
+      hip.position.set(side * (girl ? 0.085 : 0.1), 0.72, 0);
+      cyl(hip, 0.072, 0.062, 0.34, 8, legCol, 0, -0.17, 0);
       var knee = new THREE.Group();
-      knee.position.set(0, -0.32, 0);
+      knee.position.set(0, -0.34, 0);
       hip.add(knee);
-      knee.add(bx(0.13, 0.3, 0.17, legCol, 0, -0.15, 0));
-      knee.add(bx(0.16, 0.09, 0.25, '#2b2b33', 0, -0.31, 0.035));
+      cyl(knee, 0.062, 0.055, 0.3, 8, legCol, 0, -0.15, 0);
+      /* جزمة */
+      var shoe = bx(knee, 0.135, 0.09, 0.22, '#2f2f38', 0, -0.325, 0.035);
+      shoe.geometry = new THREE.BoxGeometry(0.135, 0.09, 0.22);
+      sph(knee, 0.07, '#2f2f38', 0, -0.325, 0.14, 1, 0.62, 0.9);
       hip.userData.knee = knee;
       return hip;
     }
     var legL = legGroup(-1), legR = legGroup(1);
     g.add(legL); g.add(legR);
 
-    /* تنورة (للبنت) */
+    /* تنورة */
     if (useSkirt) {
-      var skc = def.skirtColor || def.pants;
-      g.add(bx(0.5, 0.16, 0.34, skc, 0, 0.62, 0));
-      g.add(bx(0.58, 0.16, 0.4, skc, 0, 0.5, 0));
+      cyl(g, 0.24, 0.3, 0.3, 10, def.skirtColor || def.pants, 0, 0.62, 0);
     }
 
-    /* جسم */
-    g.add(bx(torsoW, torsoH, 0.3, shirt, 0, 0.95, 0));
-    g.add(bx(torsoW * 0.94, 0.1, 0.31, shade(shirt, 0.9), 0, 0.66, 0)); // حزام الجسم
-
-    /* فيست */
-    if (def.vest) {
-      g.add(bx(torsoW * 0.86, torsoH * 0.86, 0.33, def.vest, 0, 0.95, 0.0));
-      g.add(bx(0.07, torsoH * 0.8, 0.02, '#f6f3ea', 0, 0.95, 0.17));
+    /* ---------- جسم ---------- */
+    cyl(g, torsoR, torsoR * 0.92, torsoH, 12, shirt, 0, 0.98, 0);
+    sph(g, torsoR, shirt, 0, 0.98 + torsoH / 2 - 0.02, 0, 1, 0.55, 0.92);
+    sph(g, torsoR * 0.94, shirt, 0, 0.98 - torsoH / 2 + 0.03, 0, 1, 0.5, 0.94);
+    /* ياقة */
+    cyl(g, 0.075, 0.085, 0.07, 8, shade(shirt, 0.93), 0, 1.26, 0);
+    if (def.collar) {
+      bx(g, 0.1, 0.07, 0.03, '#f2ecdd', -0.05, 1.24, 0.14).rotation.z = 0.5;
+      bx(g, 0.1, 0.07, 0.03, '#f2ecdd', 0.05, 1.24, 0.14).rotation.z = -0.5;
     }
-    /* ياقة + كرافة */
-    if (def.collar) g.add(bx(0.2, 0.1, 0.32, '#e9e4d6', 0, 1.24, 0));
     if (def.tie) {
-      g.add(bx(0.09, 0.3, 0.03, def.tie, 0, 1.05, 0.17));
-      g.add(bx(0.12, 0.08, 0.035, def.tie, 0, 1.2, 0.17));
+      bx(g, 0.055, 0.26, 0.03, def.tie, 0, 1.08, 0.175);
+      bx(g, 0.08, 0.06, 0.035, def.tie, 0, 1.21, 0.175);
     }
-    /* أزرار الشيف */
-    if (def.trim) {
-      g.add(bx(0.02, torsoH * 0.8, 0.02, def.trim, -0.1, 0.95, 0.16));
-      g.add(bx(0.02, torsoH * 0.8, 0.02, def.trim, 0.1, 0.95, 0.16));
+    if (def.vest) {
+      cyl(g, torsoR * 0.99, torsoR * 0.93, torsoH * 0.9, 12, def.vest, 0, 0.99, 0);
+      bx(g, 0.05, torsoH * 0.7, 0.02, '#f7f4ec', 0, 0.99, torsoR * 0.98);
     }
-
-    /* مرولة */
+    /* مرولة ملوّنة */
     if (def.apron === 'full') {
-      g.add(bx(torsoW * 0.82, 0.56, 0.04, def.apronColor, 0, 0.86, 0.16));
-      g.add(bx(0.05, 0.34, 0.03, def.apronColor, 0, 1.03, 0.15));
+      var ap = cyl(g, torsoR * 0.72, torsoR * 0.9, 0.46, 10, def.apronColor, 0, 0.88, 0.055);
+      ap.scale.z = 0.6;
+      bx(g, 0.045, 0.34, 0.02, def.apronColor, 0, 1.06, torsoR * 0.96);
       if (def.stripes) {
-        for (var s = -1; s <= 1; s++) g.add(bx(0.06, 0.54, 0.045, '#f6f3ea', s * 0.14, 0.86, 0.163));
+        for (var s = -1; s <= 1; s++) bx(g, 0.05, 0.42, 0.02, '#f7f4ec', s * 0.1, 0.88, torsoR * 0.88);
       }
     } else if (def.apron === 'half') {
-      g.add(bx(torsoW * 0.9, 0.3, 0.04, def.apronColor, 0, 0.66, 0.16));
+      var ap2 = cyl(g, torsoR * 0.85, torsoR * 0.95, 0.22, 10, def.apronColor, 0, 0.74, 0.04);
+      ap2.scale.z = 0.65;
     }
-
-    /* شنطة ظهر */
     if (def.backpack) {
-      g.add(bx(0.34, 0.4, 0.18, def.backpack, 0, 1.0, -0.24));
-      g.add(bx(0.06, 0.36, 0.03, def.backpack, -0.12, 1.05, 0.16));
-      g.add(bx(0.06, 0.36, 0.03, def.backpack, 0.12, 1.05, 0.16));
+      bx(g, 0.3, 0.36, 0.16, def.backpack, 0, 1.02, -torsoR - 0.06);
+      bx(g, 0.05, 0.32, 0.03, def.backpack, -0.12, 1.06, torsoR * 0.9);
+      bx(g, 0.05, 0.32, 0.03, def.backpack, 0.12, 1.06, torsoR * 0.9);
     }
 
-    /* دراعات بمفصل كتف عشان تتحرك */
-    var armX = torsoW / 2 + 0.08;
+    /* ---------- دراعات مدورة بمفصل كتف ---------- */
     var arms = [];
     [-1, 1].forEach(function (side) {
       var arm = new THREE.Group();
-      arm.position.set(side * armX, 1.18, 0);
+      arm.position.set(side * (torsoR + 0.055), 1.19, 0);
+      sph(arm, 0.075, shirt, 0, 0, 0, 1, 0.9, 1);
       if (def.sleeve === 'rolled') {
-        arm.add(bx(0.13, 0.26, 0.15, shirt, 0, -0.12, 0));
-        arm.add(bx(0.12, 0.24, 0.14, skin, 0, -0.37, 0));
-        arm.add(bx(0.15, 0.05, 0.17, shirt, 0, -0.25, 0));
+        cyl(arm, 0.062, 0.058, 0.2, 8, shirt, 0, -0.12, 0);
+        cyl(arm, 0.056, 0.05, 0.2, 8, skin, 0, -0.31, 0);
+        cyl(arm, 0.068, 0.068, 0.035, 8, shade(shirt, 0.94), 0, -0.22, 0);
       } else {
-        arm.add(bx(0.13, 0.5, 0.15, shirt, 0, -0.26, 0));
-        arm.add(bx(0.135, 0.05, 0.155, shade(shirt, 0.9), 0, -0.49, 0));
+        cyl(arm, 0.062, 0.052, 0.42, 8, shirt, 0, -0.23, 0);
+        cyl(arm, 0.058, 0.058, 0.03, 8, shade(shirt, 0.92), 0, -0.42, 0);
       }
-      arm.add(bx(0.12, 0.12, 0.13, skin, 0, -0.54, 0));
+      sph(arm, 0.062, skin, 0, -0.48, 0, 1, 0.95, 1);
       g.add(arm);
       arms.push(arm);
     });
 
-    /* ---------- رقبة + راس + وش ---------- */
-    var HY = 1.47;                                          // مركز الراس
-    var eyeCol = o.eyes || '#3a2416';
-    var HAIR = o.hair || '#2b2015';
-    var style = o.hairStyle || (girl ? 'long' : 'short');
-    var mood = o.mood || 'smile';
-
-    g.add(bx(0.14, 0.1, 0.14, skinDark, 0, 1.29, 0));        // رقبة
-    /* الراس: صندوق رئيسي + دقن أضيق + جبهة عشان تبان مدورة مش مكعب */
-    g.add(bx(0.36, 0.30, 0.34, skin, 0, HY, 0));
-    g.add(bx(0.30, 0.09, 0.30, skin, 0, HY - 0.19, 0.012));
-    g.add(bx(0.34, 0.06, 0.33, skin, 0, HY + 0.16, 0));
-    g.add(bx(0.16, 0.03, 0.2, shade(skin, 1.05), 0, HY + 0.186, 0.06));
-
+    /* ---------- رقبة + راس مدور ---------- */
+    cyl(g, 0.062, 0.07, 0.1, 8, skinDark, 0, 1.3, 0);
+    var headY = 1.5, hr = 0.22;
+    var head = sph(g, hr, skin, 0, headY, 0, 1, 1.04, 0.95);
+    /* دقن أرفع شوية */
+    sph(g, hr * 0.72, skin, 0, headY - 0.13, 0.02, 1, 0.85, 0.95);
     /* ودان */
     [-1, 1].forEach(function (s) {
-      g.add(bx(0.05, 0.11, 0.09, skin, s * 0.195, HY - 0.02, 0));
-      g.add(bx(0.02, 0.06, 0.05, skinDark, s * 0.216, HY - 0.02, 0.006));
+      sph(g, 0.055, skin, s * hr * 0.97, headY - 0.01, -0.01, 0.6, 1, 0.9);
+      sph(g, 0.03, skinDark, s * hr * 1.0, headY - 0.01, 0.0, 0.5, 1, 0.8);
     });
 
-    /* عيون: بياض + قزحية + بؤبؤ + لمعة + جفن */
-    [-0.082, 0.082].forEach(function (x) {
-      var sd = x < 0 ? -1 : 1;
-      g.add(bx(0.095, 0.075, 0.02, '#fdfaf3', x, HY + 0.025, 0.168));
-      g.add(bx(0.05, 0.055, 0.022, eyeCol, x + sd * 0.004, HY + 0.02, 0.176));
-      g.add(bx(0.026, 0.03, 0.02, '#1a120b', x + sd * 0.004, HY + 0.018, 0.181));
-      g.add(bx(0.015, 0.015, 0.02, '#ffffff', x + sd * 0.019, HY + 0.038, 0.183));
-      g.add(bx(0.1, 0.016, 0.022, shade(skin, 0.7), x, HY + 0.069, 0.169));
-    });
-    /* حواجب */
+    /* عيون كبيرة بؤبؤ ولمعة */
+    var eyeCol = o.eyes || '#3b2a1c';
     [-1, 1].forEach(function (s) {
-      var br = bx(0.1, 0.024, 0.022, HAIR, s * 0.082, HY + 0.1, 0.168);
-      br.rotation.z = s * -0.12;
-      g.add(br);
+      var ex = s * 0.075, ey = headY + 0.015, ez = 0.163;
+      sph(g, 0.052, '#fdfbf4', ex, ey, ez, 1, 1.15, 0.55);
+      sph(g, 0.032, eyeCol, ex + s * 0.004, ey, ez + 0.028, 1, 1.1, 0.6);
+      sph(g, 0.017, '#171008', ex + s * 0.004, ey, ez + 0.04, 1, 1.1, 0.5);
+      sph(g, 0.011, '#ffffff', ex + s * 0.017, ey + 0.018, ez + 0.046, 1, 1, 0.5);
+      /* حاجب */
+      var br = bx(g, 0.085, 0.022, 0.022, HAIR, ex, ey + 0.085, ez + 0.012);
+      br.rotation.z = s * -0.14;
     });
-
     /* منخار */
-    g.add(bx(0.07, 0.075, 0.06, shade(skin, 1.03), 0, HY - 0.045, 0.172));
-    g.add(bx(0.076, 0.022, 0.05, skinDark, 0, HY - 0.078, 0.176));
-
+    sph(g, 0.028, shade(skin, 1.04), 0, headY - 0.045, 0.185, 1, 0.9, 0.8);
     /* بوق */
-    var mcol = '#a8544a';
+    var mouthY = headY - 0.105, mood = o.mood || 'smile';
     if (mood === 'sad') {
-      g.add(bx(0.1, 0.02, 0.018, mcol, 0, HY - 0.142, 0.172));
-      g.add(bx(0.026, 0.02, 0.018, mcol, -0.055, HY - 0.13, 0.172));
-      g.add(bx(0.026, 0.02, 0.018, mcol, 0.055, HY - 0.13, 0.172));
+      bx(g, 0.075, 0.016, 0.02, '#a8544a', 0, mouthY - 0.006, 0.178);
+      bx(g, 0.02, 0.016, 0.02, '#a8544a', -0.042, mouthY + 0.006, 0.176);
+      bx(g, 0.02, 0.016, 0.02, '#a8544a', 0.042, mouthY + 0.006, 0.176);
     } else {
-      g.add(bx(0.105, 0.024, 0.018, mcol, 0, HY - 0.145, 0.172));
-      g.add(bx(0.026, 0.032, 0.018, mcol, -0.058, HY - 0.132, 0.172));
-      g.add(bx(0.026, 0.032, 0.018, mcol, 0.058, HY - 0.132, 0.172));
-      g.add(bx(0.07, 0.012, 0.016, shade('#a8544a', 1.3), 0, HY - 0.158, 0.171));
+      bx(g, 0.08, 0.018, 0.02, '#a8544a', 0, mouthY, 0.18);
+      bx(g, 0.02, 0.024, 0.02, '#a8544a', -0.044, mouthY + 0.012, 0.176);
+      bx(g, 0.02, 0.024, 0.02, '#a8544a', 0.044, mouthY + 0.012, 0.176);
     }
     /* خدود */
     [-1, 1].forEach(function (s) {
-      g.add(bx(0.055, 0.035, 0.012, '#e79b86', s * 0.128, HY - 0.075, 0.169));
+      sph(g, 0.045, '#e79b86', s * 0.115, headY - 0.06, 0.135, 1, 0.7, 0.35);
     });
-    /* شنب */
     if (o.mustache) {
-      g.add(bx(0.13, 0.028, 0.02, HAIR, 0, HY - 0.1, 0.173));
-      g.add(bx(0.03, 0.02, 0.02, HAIR, -0.068, HY - 0.108, 0.173));
-      g.add(bx(0.03, 0.02, 0.02, HAIR, 0.068, HY - 0.108, 0.173));
+      sph(g, 0.032, HAIR, -0.032, mouthY + 0.04, 0.175, 1.3, 0.6, 0.5);
+      sph(g, 0.032, HAIR, 0.032, mouthY + 0.04, 0.175, 1.3, 0.6, 0.5);
     }
-    /* نضارة */
     if (o.glasses) {
       [-1, 1].forEach(function (s) {
-        g.add(bx(0.115, 0.012, 0.02, '#3a3f46', s * 0.082, HY + 0.062, 0.172));
-        g.add(bx(0.115, 0.012, 0.02, '#3a3f46', s * 0.082, HY - 0.012, 0.172));
-        g.add(bx(0.012, 0.078, 0.02, '#3a3f46', s * 0.024, HY + 0.025, 0.172));
-        g.add(bx(0.012, 0.078, 0.02, '#3a3f46', s * 0.14, HY + 0.025, 0.172));
+        var rim = add(g, new THREE.TorusGeometry(0.055, 0.008, 4, 10), '#3a3f46', s * 0.075, headY + 0.015, 0.19);
+        rim.scale.z = 0.4;
       });
-      g.add(bx(0.05, 0.012, 0.02, '#3a3f46', 0, HY + 0.03, 0.172));
+      bx(g, 0.05, 0.012, 0.015, '#3a3f46', 0, headY + 0.02, 0.19);
     }
 
-    /* شعر — أشكال مختلفة */
+    /* ---------- شعر ---------- */
+    var style = o.hairStyle || (girl ? 'long' : 'short');
+    function hairCap(ry, col) {
+      var cap = add(g, new THREE.SphereGeometry(hr * 1.04, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.4), col || HAIR, 0, headY + 0.012, -0.018);
+      cap.scale.set(1.02, 1.05, 1.0);
+      if (ry) cap.rotation.x = ry;
+      return cap;
+    }
     if (style === 'bald') {
-      g.add(bx(0.05, 0.09, 0.09, HAIR, -0.185, HY - 0.05, 0));
-      g.add(bx(0.05, 0.09, 0.09, HAIR, 0.185, HY - 0.05, 0));
-    } else if (style === 'long' || (girl && style === 'short')) {
-      g.add(bx(0.42, 0.44, 0.15, HAIR, 0, 1.38, -0.17));      // شعر طويل ورا
-      g.add(bx(0.43, 0.11, 0.4, HAIR, 0, 1.7, -0.01));        // فوق
-      g.add(bx(0.36, 0.06, 0.05, HAIR, 0, 1.645, 0.16));      // غرة
-      g.add(bx(0.09, 0.52, 0.15, HAIR, -0.225, 1.36, 0));     // خصلة شمال
-      g.add(bx(0.09, 0.52, 0.15, HAIR, 0.225, 1.36, 0));      // خصلة يمين
-      g.add(bx(0.17, 0.42, 0.15, HAIR, 0, 1.26, -0.3));       // ديل
-      g.add(bx(0.1, 0.1, 0.1, o.tieColor || '#d1495b', 0.16, 1.6, -0.14));
+      sph(g, 0.05, HAIR, -hr * 0.95, headY - 0.04, -0.02, 0.6, 1, 1);
+      sph(g, 0.05, HAIR, hr * 0.95, headY - 0.04, -0.02, 0.6, 1, 1);
+    } else if (style === 'long') {
+      hairCap();
+      sph(g, 0.2, HAIR, 0, headY - 0.1, -0.11, 1.02, 1.3, 0.7);
+      bx(g, 0.3, 0.26, 0.1, HAIR, 0, headY - 0.32, -0.16);
+      sph(g, 0.06, HAIR, -0.2, headY - 0.03, -0.02, 0.7, 1.4, 0.9);
+      sph(g, 0.06, HAIR, 0.2, headY - 0.03, -0.02, 0.7, 1.4, 0.9);
+      bx(g, 0.08, 0.05, 0.04, o.tieColor || '#d1495b', 0.15, headY + 0.11, -0.06);
     } else if (style === 'bun') {
-      g.add(bx(0.4, 0.1, 0.38, HAIR, 0, 1.69, -0.01));
-      g.add(bx(0.34, 0.06, 0.06, HAIR, 0, 1.645, 0.155));
-      g.add(bx(0.16, 0.16, 0.16, HAIR, 0, 1.72, -0.26));
-      g.add(bx(0.06, 0.2, 0.12, HAIR, -0.2, 1.55, -0.06));
-      g.add(bx(0.06, 0.2, 0.12, HAIR, 0.2, 1.55, -0.06));
+      hairCap();
+      sph(g, 0.085, HAIR, 0, headY + 0.16, -0.17, 1, 1, 1);
+      sph(g, 0.06, HAIR, -0.19, headY + 0.0, -0.03, 0.7, 1.2, 1);
+      sph(g, 0.06, HAIR, 0.19, headY + 0.0, -0.03, 0.7, 1.2, 1);
     } else if (style === 'curly') {
-      g.add(bx(0.42, 0.1, 0.4, HAIR, 0, 1.69, -0.01));
-      [[-0.14, 1.75, 0.06], [0.14, 1.75, 0.06], [0, 1.77, -0.08], [-0.16, 1.72, -0.14], [0.16, 1.72, -0.14], [0, 1.74, 0.12]].forEach(function (p) {
-        g.add(bx(0.13, 0.13, 0.13, HAIR, p[0], p[1], p[2]));
+      hairCap();
+      [[-0.12, 0.13, 0.05], [0.12, 0.13, 0.05], [0, 0.16, -0.06], [-0.15, 0.06, -0.09], [0.15, 0.06, -0.09], [0, 0.1, 0.13]].forEach(function (p) {
+        sph(g, 0.075, HAIR, p[0], headY + p[1], p[2]);
       });
-      g.add(bx(0.06, 0.14, 0.12, HAIR, -0.2, 1.56, -0.03));
-      g.add(bx(0.06, 0.14, 0.12, HAIR, 0.2, 1.56, -0.03));
     } else if (style === 'side') {
-      g.add(bx(0.36, 0.1, 0.34, HAIR, 0, 1.685, -0.01));
-      g.add(bx(0.2, 0.05, 0.06, HAIR, -0.06, 1.645, 0.16));
-      g.add(bx(0.05, 0.09, 0.09, HAIR, -0.18, 1.56, 0.02));
-      g.add(bx(0.05, 0.09, 0.09, HAIR, 0.18, 1.56, 0.02));
-      g.add(bx(0.35, 0.13, 0.1, HAIR, 0, 1.58, -0.145));
+      hairCap();
+      bx(g, 0.14, 0.045, 0.09, HAIR, -0.05, headY + 0.15, 0.09);
+      sph(g, 0.06, HAIR, -0.19, headY - 0.01, -0.02, 0.7, 1.1, 1);
+      sph(g, 0.06, HAIR, 0.19, headY - 0.01, -0.02, 0.7, 1.1, 1);
     } else {
-      g.add(bx(0.37, 0.1, 0.35, HAIR, 0, 1.685, -0.01));
-      g.add(bx(0.35, 0.05, 0.05, HAIR, 0, 1.648, 0.155));
-      g.add(bx(0.05, 0.1, 0.09, HAIR, -0.185, 1.55, 0));
-      g.add(bx(0.05, 0.1, 0.09, HAIR, 0.185, 1.55, 0));
-      g.add(bx(0.35, 0.15, 0.1, HAIR, 0, 1.575, -0.145));
+      hairCap();
+      sph(g, 0.055, HAIR, -0.19, headY - 0.01, -0.02, 0.7, 1.1, 1);
+      sph(g, 0.055, HAIR, 0.19, headY - 0.01, -0.02, 0.7, 1.1, 1);
+      bx(g, 0.2, 0.04, 0.06, HAIR, 0, headY + 0.145, 0.13);
     }
 
-    /* غطاء راس */
+    /* ---------- طاقية ---------- */
     var t = def.hatType;
     if (t === 'toque') {
-      g.add(bx(0.36, 0.09, 0.35, hatCol, 0, 1.66, 0));
-      g.add(cyl(0.16, 0.15, 0.3, 10, hatCol, 0, 1.85, 0));
+      cyl(g, hr * 0.85, hr * 0.85, 0.1, 12, shade(hatCol, 0.97), 0, headY + 0.2, 0);
+      cyl(g, hr * 0.78, hr * 0.82, 0.22, 12, hatCol, 0, headY + 0.34, 0);
+      sph(g, 0.13, hatCol, -0.07, headY + 0.46, 0.0);
+      sph(g, 0.14, hatCol, 0.07, headY + 0.47, 0.01);
+      sph(g, 0.12, hatCol, 0, headY + 0.45, -0.08);
+      sph(g, 0.11, hatCol, 0, headY + 0.5, 0.08);
     } else if (t === 'bandana') {
-      g.add(bx(0.37, 0.1, 0.36, hatCol, 0, 1.64, 0));
-      g.add(bx(0.1, 0.14, 0.1, hatCol, 0, 1.56, -0.19));
+      cyl(g, hr * 1.0, hr * 1.0, 0.09, 12, hatCol, 0, headY + 0.14, 0);
+      sph(g, 0.05, hatCol, 0, headY + 0.1, -hr * 0.95);
     } else if (t === 'flatcap') {
-      g.add(bx(0.38, 0.09, 0.37, hatCol, 0, 1.65, -0.01));
-      g.add(bx(0.34, 0.05, 0.16, hatCol, 0, 1.63, 0.24));
+      sph(g, hr * 1.02, hatCol, 0, headY + 0.12, -0.01, 1, 0.62, 1);
+      bx(g, 0.24, 0.035, 0.14, shade(hatCol, 0.9), 0, headY + 0.1, 0.19);
     } else if (t === 'cap') {
-      g.add(bx(0.38, 0.12, 0.37, hatCol, 0, 1.66, 0));
-      g.add(bx(0.3, 0.04, 0.2, hatCol, 0, 1.62, 0.25));
+      sph(g, hr * 1.02, hatCol, 0, headY + 0.1, 0, 1, 0.72, 1);
+      bx(g, 0.2, 0.03, 0.13, shade(hatCol, 0.88), 0, headY + 0.07, 0.21);
     }
 
     g.userData.legs = [legL, legR];
     g.userData.arms = arms;
+    g.userData.headY = headY;
     return g;
   }
 
-  /* وضعية القعاد — الزبون يقعد على الكرسي */
+  /* وضعية القعاد */
   window.setPose = function (mesh, mode) {
-    var legs = mesh && mesh.userData && mesh.userData.legs;
-    if (!legs) return;
+    if (!mesh || !mesh.userData) return;
+    var legs = mesh.userData.legs;
     var sit = mode === 'sit';
-    for (var i = 0; i < legs.length; i++) {
-      legs[i].rotation.x = sit ? -1.45 : 0;
-      if (legs[i].userData.knee) legs[i].userData.knee.rotation.x = sit ? 1.32 : 0;
+    if (legs) {
+      for (var i = 0; i < legs.length; i++) {
+        legs[i].rotation.x = sit ? -1.45 : 0;
+        if (legs[i].userData.knee) legs[i].userData.knee.rotation.x = sit ? 1.35 : 0;
+      }
     }
     if (mesh.userData.arms) {
-      for (var a = 0; a < mesh.userData.arms.length; a++) mesh.userData.arms[a].rotation.x = sit ? -0.55 : 0;
+      for (var a = 0; a < mesh.userData.arms.length; a++) mesh.userData.arms[a].rotation.x = sit ? -0.5 : 0;
     }
     mesh.userData.sitOffset = sit ? -0.21 : 0;
   };
