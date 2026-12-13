@@ -899,7 +899,7 @@
   function patienceFor(day) { return Math.max(26, 54 - (day - 1) * 3.2); }
   function customersCap(day) {
     var q = QUALITY[save.quality] || QUALITY.med;
-    var n = q.maxCustomers + (day >= 3 ? 1 : 0) + ((rest.upgrades && rest.upgrades.tables) ? 1 : 0);
+    var n = q.maxCustomers + (day >= 3 ? 1 : 0) + (upgradeActive('tables') ? 1 : 0) + (upgradeActive('branch') ? 2 : 0);
     return Math.min(SEATS.length, n);
   }
   /* الأطباق تتفتح بالنجوم اللي جمعتها في الأيام اللي فاتت */
@@ -947,12 +947,35 @@
   var tickets = [];
   var RENT = 30;
   var UPGRADES = [
-    { id: 'stove', name: 'بوتاجاز أسرع', price: 60, note: 'الأكل يستوي أسرع' },
-    { id: 'microwave', name: 'ميكروويف أوسع', price: 120, note: 'تطبخ طلبين في نفس الوقت' },
-    { id: 'tables', name: 'ترابيزة زيادة', price: 80, note: 'ترابيزة وزبون زيادة' }
+    { id: 'tables', name: 'توسيع المطعم', price: 80, stars: 0, note: 'ترابيزة وزبون زيادة' },
+    { id: 'stove', name: 'بوتاجاز أسرع', price: 60, stars: 2, note: 'الأكل يستوي أسرع' },
+    { id: 'microwave', name: 'بوتاجاز تاني', price: 120, stars: 5, note: 'تطبخ طلبين في نفس الوقت' },
+    { id: 'branch', name: 'مكان تاني (فرع جديد)', price: 400, stars: 9, note: 'فرع جديد يجيب زباين أكتر' }
   ];
-  function cookSlots() { return (rest.upgrades && rest.upgrades.microwave) ? 2 : 1; }
-  function cookDuration() { return (rest.upgrades && rest.upgrades.stove) ? COOK_DUR * 0.62 : COOK_DUR; }
+  /* التطوير بيتشرى ويشتغل على طول لو اليوم لسه ما بدأش، وإلا يستنى بداية اليوم الجاي */
+  function upgradeActive(id) {
+    if (!rest.upgrades || !rest.upgrades[id]) return false;
+    var b = rest.upgradesDay && rest.upgradesDay[id];
+    if (!b) return true;
+    return game.day > b;
+  }
+  function applyUpgradeGeometry(id) {
+    if (id === 'microwave') { try { addMicrowave(); } catch (e) {} }
+    if (id === 'tables') { try { addTable(3); } catch (e) {} }
+  }
+  function flushPendingUpgrades() {
+    if (!rest.upgrades) return;
+    rest.upgradesDay = rest.upgradesDay || {};
+    Object.keys(rest.upgrades).forEach(function (id) {
+      if (rest.upgradesDay[id] && game.day > rest.upgradesDay[id]) {
+        applyUpgradeGeometry(id);
+        delete rest.upgradesDay[id];
+      }
+    });
+    persistRest();
+  }
+  function cookSlots() { return upgradeActive('microwave') ? 2 : 1; }
+  function cookDuration() { return upgradeActive('stove') ? COOK_DUR * 0.62 : COOK_DUR; }
   var game = { mode: 'menu', day: 1, time: DAY_SECONDS, money: 0,
     sales: 0, expenses: 0, arrivals: 0, served: 0, missed: 0, burns: 0,
     ratingSum: 0, ratingCount: 0, spawnTimer: 1.2 };
@@ -1843,7 +1866,7 @@
         if (gone) { removeCustomer(c, false); continue; }
       }
       /* حيوية: الزبون بيبص حواليه وهو قاعد */
-      if (!walking && c.mesh.userData.headY) {
+      if (!walking && c.mesh.userData.headY && c.mesh.userData.headY.rotation) {
         var tb = performance.now() * 0.001 + (c.id || 0);
         c.mesh.userData.headY.rotation.y = Math.sin(tb * 0.6) * 0.22;
       }
@@ -1977,7 +2000,7 @@
   }
 
   /* ---------- شاشات ---------- */
-  var SCREENS = ['menu', 'slotsScreen', 'customize', 'settings', 'end', 'comp', 'tutorial', 'radio'];
+  var SCREENS = ['menu', 'slotsScreen', 'customize', 'settings', 'end', 'comp', 'inv', 'tutorial', 'radio'];
   function showScreen(id) {
     SCREENS.forEach(function (s) { $(s).classList.toggle('hidden', s !== id); });
     /* وانت في شاشة (منيو/إعدادات/…) كل حاجة بتاعة اللعب تتخبى */
@@ -2026,9 +2049,30 @@
     try { if (window.MATAMNA_NET && window.MATAMNA_NET.autoHost) window.MATAMNA_NET.autoHost(); } catch (e) {}
   }
 
+  var prepMode = false;
+  /* بعد آخر اليوم: اللاعب يرجع المطعم يشتري ويظبط، وبعدها يبدأ يوم جديد بنفسه */
+  function enterPrep() {
+    prepMode = true;
+    hideAllScreens();
+    game.mode = 'play';
+    clearDay();
+    dayClosing = true;
+    if ($('helpBtn')) $('helpBtn').classList.remove('hidden');
+    if ($('setBtn')) $('setBtn').classList.remove('hidden');
+    hudEl.classList.remove('hidden');
+    if ($('startDayBtn')) $('startDayBtn').style.display = '';
+    if (window.AUDIO) window.AUDIO.music('play');
+    refreshSign();
+    updateHUD();
+    toast('اشتري وظبط المطعم، وبعدين دوس «ابدأ يوم جديد»', 3.2);
+  }
+
   function nextDay() {
+    prepMode = false;
+    if ($('startDayBtn')) $('startDayBtn').style.display = 'none';
     game.mode = 'play';
     game.day += 1;
+    flushPendingUpgrades();
     persistRest();
     clearDay();
   }
@@ -2113,7 +2157,6 @@
     if (game.served >= 10) line = 'يوم ' + game.day + ': المطعم بيولّع النهاردة!';
     $('endLine').textContent = line;
     if ($('eMoney2')) $('eMoney2').textContent = game.money + ' جنيه';
-    renderShop();
     if (net > rest.best) rest.best = net;
     persistRest();
     showScreen('end');
@@ -2299,6 +2342,7 @@
   /* ---------- تطوير المطعم والمكونات ---------- */
   function upgradeButton(u) {
     var owned = !!(rest.upgrades && rest.upgrades[u.id]);
+    var locked = (rest.stars || 0) < (u.stars || 0);
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn' + (owned ? ' ghost' : '');
@@ -2306,20 +2350,27 @@
     b.style.fontSize = '13px';
     b.style.padding = '7px';
     if (owned) b.textContent = u.name + ' — اشتريته';
+    else if (locked) b.textContent = u.name + ' — محتاج ★ ' + u.stars;
     else b.textContent = u.name + ' — ' + u.price + ' جنيه';
-    b.disabled = owned || game.money < u.price;
+    b.disabled = owned || locked || game.money < u.price;
     if (b.disabled && !owned) b.style.opacity = '.55';
     b.addEventListener('click', function () {
-      if (owned || game.money < u.price) return;
+      if (owned || locked || game.money < u.price) return;
       game.money -= u.price;
       game.expenses += u.price;
       rest.upgrades[u.id] = 1;
+      rest.upgradesDay = rest.upgradesDay || {};
+      if (prepMode || game.mode === 'menu' || game.mode === 'end') {
+        delete rest.upgradesDay[u.id];
+        applyUpgradeGeometry(u.id);
+      } else {
+        rest.upgradesDay[u.id] = game.day;
+        toast('اشتريت «' + u.name + '» — هيشتغل من أول يوم جديد', 3);
+      }
       persistRest();
-      if (u.id === 'microwave') addMicrowave();
-      if (u.id === 'tables') addTable(3);
       applyQuality();
-      renderShop(); paintComputer(); updateHUD();
-      beep(820, 0.1);
+      paintComputer(); updateHUD();
+      try { beep(820, 0.1); } catch (e) {}
     });
     return b;
   }
@@ -2331,43 +2382,171 @@
     UPGRADES.forEach(function (u) { box.appendChild(upgradeButton(u)); });
   }
 
-  /* ---------- كمبيوتر المطبخ ---------- */
+  /* ---------- كمبيوتر المطبخ: عربة + طلب واحد ---------- */
+  var cart = {};
+  var deliveries = [];   /* طلبات في الطريق */
+
+  function ingById(id) {
+    for (var i = 0; i < INGREDIENTS.length; i++) if (INGREDIENTS[i].id === id) return INGREDIENTS[i];
+    return null;
+  }
+  /* كل صنف بياخد وقت حسب سعره: الأرخص ~6 ثانية والأغلى 15 ثانية */
+  function arrivalDelay(ing) {
+    var mn = Infinity, mx = 0;
+    INGREDIENTS.forEach(function (g2) { mn = Math.min(mn, g2.price); mx = Math.max(mx, g2.price); });
+    var f = (ing.price - mn) / Math.max(1, mx - mn);
+    return 6 + 9 * f;
+  }
+  function cartTotal() {
+    var t = 0;
+    INGREDIENTS.forEach(function (g2) { t += (cart[g2.id] || 0) * g2.price; });
+    return t;
+  }
+  function cartCount() {
+    var n = 0;
+    INGREDIENTS.forEach(function (g2) { n += (cart[g2.id] || 0); });
+    return n;
+  }
+  function paintCartBar() {
+    var el = $('cartTotal');
+    if (el) el.textContent = cartTotal() + ' جنيه';
+    var b = $('cartOrder');
+    if (b) {
+      var can = cartCount() > 0 && cartTotal() <= game.money;
+      b.disabled = !can;
+      b.style.opacity = can ? '' : '.55';
+      b.textContent = cartCount() ? ('اطلب (' + cartCount() + ')') : 'اطلب';
+    }
+    var cc = $('cartClear');
+    if (cc) { cc.disabled = cartCount() === 0; cc.style.opacity = cartCount() ? '' : '.55'; }
+  }
+  /* الطلب بيتبعت مرة واحدة، والكميات بتوصل مع بعض بعد أطول وقت فيها */
+  function placeOrder(items) {
+    var total = 0, list = [];
+    (items || []).forEach(function (it) {
+      var g2 = ingById(it.id);
+      var q = Math.max(0, Math.floor(it.qty || 0));
+      if (!g2 || q <= 0) return;
+      total += g2.price * q;
+      list.push({ id: it.id, qty: q, name: g2.name, delay: arrivalDelay(g2) });
+    });
+    if (!list.length) return false;
+    if (total > game.money) { toast('معاكش فلوس كفاية', 1.8); return false; }
+    game.money -= total;
+    game.expenses += total;
+    var d = 0;
+    list.forEach(function (x) { if (x.delay > d) d = x.delay; });
+    deliveries.push({ items: list, t: d, total: total });
+    persistRest(); updateHUD(); paintCartBar();
+    try { beep(700, 0.07); } catch (e) {}
+    toast('طلبك في الطريق — يوصل بعد ' + Math.round(d) + ' ثانية', 2.4);
+    if (window.MATAMNA_NET && window.MATAMNA_NET.role() === 'client') {
+      try { window.MATAMNA_NET.sendAct('buy', { name: save.name || 'الشيف', text: 'طلب ' + list.length + ' صنف' }); } catch (e) {}
+    }
+    return true;
+  }
+  function updateDeliveries(dt) {
+    for (var i = deliveries.length - 1; i >= 0; i--) {
+      var d = deliveries[i];
+      d.t -= dt;
+      if (d.t > 0) continue;
+      var parts = [];
+      d.items.forEach(function (it) {
+        for (var k = 0; k < it.qty; k++) {
+          if (stockOf(it.id) < FRIDGE_MAX) rest.stock[it.id] = stockOf(it.id) + 1;
+          else if (storeOf(it.id) < STORE_MAX) { rest.store = rest.store || {}; rest.store[it.id] = storeOf(it.id) + 1; }
+        }
+        parts.push(it.name + ' ×' + it.qty);
+      });
+      deliveries.splice(i, 1);
+      persistRest(); updateHUD();
+      toast('وصل: ' + parts.join(' + '), 3);
+      try { beep(880, 0.09); setTimeout(function () { try { beep(1180, 0.1); } catch (e2) {} }, 110); } catch (e1) {}
+    }
+  }
+
   function paintComputer() {
     if (!$('compIng')) return;
     $('compMoney').textContent = 'معاك ' + game.money + ' جنيه';
     var ing = $('compIng');
     ing.innerHTML = '';
-    INGREDIENTS.forEach(function (g) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'btn';
-      b.disabled = game.money < g.price;
-      if (b.disabled) b.style.opacity = '.55';
-      var t = document.createElement('span');
-      t.textContent = g.name + ' — ' + g.price + ' جنيه';
-      var q = document.createElement('span');
-      q.className = 'qty';
-      q.textContent = 'عندك ' + stockOf(g.id);
-      b.appendChild(t); b.appendChild(q);
-      b.addEventListener('click', function () {
-        if (game.money < g.price) return;
-        game.money -= g.price;
-        game.expenses += g.price;
-        if (stockOf(g.id) < FRIDGE_MAX) rest.stock[g.id] = stockOf(g.id) + 1;
-        else if (storeOf(g.id) < STORE_MAX) { rest.store = rest.store || {}; rest.store[g.id] = storeOf(g.id) + 1; }
-        persistRest();
-        paintComputer(); updateHUD();
-        beep(760, 0.07);
-        /* الضيف يبلّغ المضيف إنه اشترى حاجة */
-        if (window.MATAMNA_NET && window.MATAMNA_NET.role() === 'client') {
-          window.MATAMNA_NET.sendAct('buy', { name: save.name || 'الشيف', text: g.name + ' ' + g.price });
-        }
+    INGREDIENTS.forEach(function (g2) {
+      var line = document.createElement('div');
+      line.className = 'cartLine';
+      var lab = document.createElement('span');
+      lab.className = 'cl-name';
+      lab.textContent = g2.name + ' — ' + g2.price + ' جنيه · عندك ' + stockOf(g2.id);
+      var minus = document.createElement('button');
+      minus.type = 'button';
+      minus.className = 'btn ghost';
+      minus.textContent = '−';
+      var num = document.createElement('b');
+      num.textContent = cart[g2.id] || 0;
+      var plus = document.createElement('button');
+      plus.type = 'button';
+      plus.className = 'btn primary';
+      plus.textContent = 'أضف للعربة';
+      minus.addEventListener('click', function () {
+        if (!cart[g2.id]) return;
+        cart[g2.id] -= 1;
+        if (cart[g2.id] <= 0) delete cart[g2.id];
+        num.textContent = cart[g2.id] || 0;
+        paintCartBar();
       });
-      ing.appendChild(b);
+      plus.addEventListener('click', function () {
+        cart[g2.id] = (cart[g2.id] || 0) + 1;
+        num.textContent = cart[g2.id];
+        paintCartBar();
+        try { beep(780, 0.05); } catch (e) {}
+      });
+      line.appendChild(lab); line.appendChild(minus); line.appendChild(num); line.appendChild(plus);
+      ing.appendChild(line);
     });
     var eq = $('compEq');
     eq.innerHTML = '';
     UPGRADES.forEach(function (u) { eq.appendChild(upgradeButton(u)); });
+    paintCartBar();
+  }
+
+  /* ---------- شاشة المخزن ---------- */
+  function paintInv() {
+    if (!$('invList')) return;
+    if ($('invMoney')) $('invMoney').textContent = 'معاك ' + game.money + ' جنيه';
+    var box = $('invList');
+    box.innerHTML = '';
+    INGREDIENTS.forEach(function (g2) {
+      var f = stockOf(g2.id), s = storeOf(g2.id);
+      var line = document.createElement('div');
+      line.className = 'cartLine';
+      var lab = document.createElement('span');
+      lab.className = 'cl-name';
+      lab.textContent = g2.name + ' — تلاجة ' + f + ' · مخزن ' + s + (f + s === 0 ? ' · ناقص' : '');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn primary';
+      b.textContent = 'اطلب واحدة';
+      b.disabled = game.money < g2.price;
+      if (b.disabled) b.style.opacity = '.55';
+      b.addEventListener('click', function () {
+        if (placeOrder([{ id: g2.id, qty: 1 }])) paintInv();
+      });
+      line.appendChild(lab); line.appendChild(b);
+      box.appendChild(line);
+    });
+    if ($('invMoney')) $('invMoney').textContent = 'معاك ' + game.money + ' جنيه';
+  }
+  function openInv() {
+    if (game.mode !== 'play') return;
+    game.mode = 'inv';
+    paintInv();
+    hudEl.classList.add('hidden');
+    showScreen('inv');
+    try { beep(700, 0.07); } catch (e) {}
+  }
+  function closeInv() {
+    hideAllScreens();
+    hudEl.classList.remove('hidden');
+    game.mode = 'play';
   }
 
   function openComputer() {
@@ -2677,6 +2856,16 @@
     });
   });
   $('nextDayBtn').addEventListener('click', nextDay);
+  if ($('endBackBtn')) $('endBackBtn').addEventListener('click', enterPrep);
+  if ($('startDayBtn')) $('startDayBtn').addEventListener('click', nextDay);
+  if ($('invBtn')) $('invBtn').addEventListener('click', openInv);
+  if ($('invClose')) $('invClose').addEventListener('click', closeInv);
+  if ($('cartOrder')) $('cartOrder').addEventListener('click', function () {
+    var items = [];
+    INGREDIENTS.forEach(function (g2) { if (cart[g2.id]) items.push({ id: g2.id, qty: cart[g2.id] }); });
+    if (placeOrder(items)) { cart = {}; paintComputer(); }
+  });
+  if ($('cartClear')) $('cartClear').addEventListener('click', function () { cart = {}; paintComputer(); });
   if ($('compClose')) $('compClose').addEventListener('click', closeComputer);
   window.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && game.mode === 'comp') closeComputer();
@@ -2810,6 +2999,9 @@
   }
 
   function loop(now) {
+    try { loopBody(now); } catch (e) { window.__LOOPERR = window.__LOOPERR || ((e && e.message) + ' @@ ' + ((e && e.stack) || '').split('\n').slice(0,4).join(' << ')); }
+  }
+  function loopBody(now) {
     var dt = (now - clock) / 1000;
     clock = now;
     autoSave();
@@ -2823,6 +3015,7 @@
     }
     if (dt > 0.06) dt = 0.06;
 
+    updateDeliveries(dt);
     if (game.mode === 'play') {
       updatePlayer(dt);
       updateCustomers(dt);
@@ -2871,6 +3064,7 @@
         if (lamp) lamp.intensity = 0.30 + 0.45 * ease;
         hemi.color.setRGB(1, 0.96 - 0.22 * ease, 0.88 - 0.34 * ease);
       }
+      if (prepMode) game.time = DAY_SECONDS;
       game.time -= dt;
       if (game.time <= 0) {
         game.time = 0; updateHUD();
@@ -3155,7 +3349,7 @@
     applyRemotePlayers(s.players);
   }
 
-  window.MATAMNA = { loadSlot: function (i) { loadSlot(i); }, activeSlot: function () { return activeSlot; }, dishIds: function () { return DISHES.map(function (d) { return d.id; }); }, renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, stains: function () { return stains; }, stainTest: function (x, z) { addStain(x, z); }, floorFires: function () { return floorFires; }, floorFireTest: function (x, z) { spawnFloorFire(x, z); }, fire: function () { return panFire.slice(); }, panTest: function (i, d) {
+  window.MATAMNA = { camera: camera, enterPrep: enterPrep, prepMode: function () { return prepMode; }, placeOrder: placeOrder, deliveries: function () { return deliveries; }, openInv: openInv, paintInv: paintInv, ingIds: function () { return INGREDIENTS.map(function (x) { return x.id + ':' + x.price; }); }, loadSlot: function (i) { loadSlot(i); }, activeSlot: function () { return activeSlot; }, dishIds: function () { return DISHES.map(function (d) { return d.id; }); }, renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, stains: function () { return stains; }, stainTest: function (x, z) { addStain(x, z); }, floorFires: function () { return floorFires; }, floorFireTest: function (x, z) { spawnFloorFire(x, z); }, fire: function () { return panFire.slice(); }, panTest: function (i, d) {
     var dish = DISHES[d || 0];
     cooks.push({ slot: i || 0, dish: dish, ticket: null, t: cookDuration(), flipped: true, ready: true, burn: 0 });
     panFood[i || 0].visible = true;
