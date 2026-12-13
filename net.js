@@ -206,7 +206,7 @@
       '  <div class="netsep">أو العب في مطعم صاحبك</div>',
       '  <button class="nbtn" id="netAutoBtn">١) دخول تلقائي — دوّر على أي مطعم مفتوح</button>',
       '  <div class="netsep">٢) اكتب الآي بي</div>',
-      '  <input id="netCodeInput" inputmode="text" placeholder="192.168.43.1:8080">',
+      '  <input id="netCodeInput" inputmode="text" placeholder="IP" dir="ltr">',
       '  <div id="netRow"><button class="nbtn" id="netJoinBtn">اتصل</button></div>',
       '  <div class="netsep">٣) السيرفرات المفتوحة دلوقتي</div>',
       '  <div id="netListBox"><div class="nempty">لسه مفيش — دوس «١» يدوّر</div></div>',
