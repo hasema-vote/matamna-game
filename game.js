@@ -7,6 +7,9 @@
   /* ٣ خانات حفظ — كل خانة مطعم/عالم لوحده */
   var SLOT_COUNT = 3;
   var ACTIVE_KEY = 'matamna_active_slot';
+  var TUT_KEY = 'matamna_tut_v1';
+  function tutDone() { try { return localStorage.getItem(TUT_KEY) === '1'; } catch (e) { return true; } }
+  function setTutDone() { try { localStorage.setItem(TUT_KEY, '1'); } catch (e) {} }
   var SETTINGS_KEY = 'matamna_settings_v1';
   function slotKey(i) { return 'matamna_slot' + (i + 1); }
 
@@ -1753,7 +1756,7 @@
   }
 
   /* ---------- شاشات ---------- */
-  var SCREENS = ['menu', 'customize', 'settings', 'end', 'comp'];
+  var SCREENS = ['menu', 'customize', 'settings', 'end', 'comp', 'tutorial'];
   function showScreen(id) {
     SCREENS.forEach(function (s) { $(s).classList.toggle('hidden', s !== id); });
   }
@@ -1799,6 +1802,7 @@
 
   function endGame() {
     game.mode = 'end';
+    if ($('helpBtn')) $('helpBtn').classList.add('hidden');
     if (toastEl) toastEl.style.display = 'none';
     hudEl.classList.add('hidden');
     var stillInside = 0;
@@ -2152,10 +2156,38 @@
 
   /* ---------- ربط الأزرار ---------- */
   $('nameInput').value = save.name || '';
-  $('startBtn').addEventListener('click', function () {
+  var tutFrom = 'menu';
+  function openTutorial(from) {
+    tutFrom = from || 'menu';
+    if ($('helpBtn')) $('helpBtn').classList.add('hidden');
+    showScreen('tutorial');
+  }
+  var tutBtn = $('tutStart');
+  if (tutBtn) tutBtn.addEventListener('click', function () {
+    setTutDone();
+    if (tutFrom === 'play') {
+      hideAllScreens();
+      hudEl.classList.remove('hidden');
+      if ($('helpBtn')) $('helpBtn').classList.remove('hidden');
+    } else {
+      startFromMenu();
+    }
+  });
+  if ($('helpBtn')) $('helpBtn').addEventListener('click', function () {
+    if (game.mode === 'play') openTutorial('play');
+  });
+
+  function startFromMenu() {
     save.name = ($('nameInput').value || '').trim() || 'الشيف';
     persist();
     startGame();
+    if ($('helpBtn')) $('helpBtn').classList.remove('hidden');
+  }
+  $('startBtn').addEventListener('click', function () {
+    save.name = ($('nameInput').value || '').trim() || 'الشيف';
+    persist();
+    if (!tutDone()) { openTutorial('menu'); return; }
+    startFromMenu();
   });
   $('customBtn').addEventListener('click', function () {
     save.name = ($('nameInput').value || '').trim() || save.name;
@@ -2167,6 +2199,7 @@
     save.name = $('custName').value.trim();
     pvTag.textContent = save.name || 'الشيف';
   });
+  var custFrom = 'menu';
   $('custSave').addEventListener('click', function () {
     save.name = ($('custName').value || '').trim() || 'الشيف';
     if ($('shopInput')) save.shopName = ($('shopInput').value || '').trim() || save.shopName;
@@ -2175,12 +2208,18 @@
     pvTag.textContent = save.name;
     persist();
     renderSlots();
-    showScreen('menu');
+    if (custFrom === 'settings') { paintSettings(); showScreen('settings'); }
+    else showScreen('menu');
+    custFrom = 'menu';
   });
   $('custBack').addEventListener('click', function () {
     $('nameInput').value = save.name || '';
-    showScreen('menu');
+    if (custFrom === 'settings') { paintSettings(); showScreen('settings'); }
+    else showScreen('menu');
+    custFrom = 'menu';
   });
+  var reCustom = $('reCustom');
+  if (reCustom) reCustom.addEventListener('click', function () { custFrom = 'settings'; openCustomize(); });
   $('setBack').addEventListener('click', function () { showScreen('menu'); });
   var resetBtn = $('resetBtn');
   if (resetBtn) resetBtn.addEventListener('click', function () {
@@ -2227,7 +2266,7 @@
       t = t.parentNode;
     }
   }, { passive: true });
-  $('menuBtn').addEventListener('click', function () { game.mode = 'menu'; renderSlots(); showScreen('menu'); });
+  $('menuBtn').addEventListener('click', function () { game.mode = 'menu'; if ($('helpBtn')) $('helpBtn').classList.add('hidden'); renderSlots(); showScreen('menu'); });
 
   /* ---------- الحلقة الرئيسية ---------- */
   var clock = performance.now();
