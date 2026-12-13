@@ -6,6 +6,28 @@
   /* ---------- الحفظ ---------- */
   /* ٣ خانات حفظ — كل خانة مطعم/عالم لوحده */
   var SLOT_COUNT = 3;
+
+  /* ---------- شاشة التحميل: مؤشر حقيقي على خطوات فعلية ---------- */
+  var LOAD = { el: document.getElementById('loader'), bar: document.getElementById('loadBar'),
+               txt: document.getElementById('loadTxt'), t0: (performance && performance.now) ? performance.now() : Date.now(),
+               p: 0, hidden: false };
+  function loadStep(p, label) {
+    LOAD.p = p;
+    if (LOAD.bar) LOAD.bar.style.width = Math.round(p * 100) + '%';
+    if (label && LOAD.txt) LOAD.txt.textContent = label;
+  }
+  function loadDone() {
+    if (LOAD.hidden) return;
+    LOAD.hidden = true;
+    loadStep(1, 'جاهز!');
+    var now = (performance && performance.now) ? performance.now() : Date.now();
+    var wait = Math.max(0, 900 - (now - LOAD.t0));
+    setTimeout(function () {
+      if (!LOAD.el) return;
+      LOAD.el.classList.add('gone');
+      setTimeout(function () { if (LOAD.el && LOAD.el.parentNode) LOAD.el.parentNode.removeChild(LOAD.el); }, 400);
+    }, wait);
+  }
   var ACTIVE_KEY = 'matamna_active_slot';
   var TUT_KEY = 'matamna_tut_v1';
   function tutDone() { try { return localStorage.getItem(TUT_KEY) === '1'; } catch (e) { return true; } }
@@ -461,7 +483,9 @@
       addCollider(p[0], p[1], 0.5, 0.5, true);
     });
   }
+  loadStep(0.15, 'بنجهّز المطبخ…');
   buildWorld();
+  loadStep(0.6, 'بنجهّز الأثاث والمعدات…');
 
   /* ---------- تفاصيل زيادة للمطعم (متوسط وعالي) ---------- */
   function buildHiDecor() {
@@ -1816,7 +1840,7 @@
   }
 
   /* ---------- شاشات ---------- */
-  var SCREENS = ['menu', 'customize', 'settings', 'end', 'comp', 'tutorial'];
+  var SCREENS = ['menu', 'slotsScreen', 'customize', 'settings', 'end', 'comp', 'tutorial'];
   function showScreen(id) {
     SCREENS.forEach(function (s) { $(s).classList.toggle('hidden', s !== id); });
   }
@@ -2191,6 +2215,66 @@
   }
 
   /* ---------- خانات الحفظ ---------- */
+  /* ---------- شاشة اختيار المطعم/الحفظ ---------- */
+  function renderSlotList() {
+    var box = $('slotList');
+    if (!box) return;
+    box.innerHTML = '';
+    for (var i = 0; i < SLOT_COUNT; i++) {
+      (function (i) {
+        var sl = slots[i];
+        var row = document.createElement('div');
+        row.className = 'slotRow' + (sl ? ' filled' : '');
+        var info = document.createElement('div');
+        info.className = 'info';
+        var b = document.createElement('b');
+        var sp = document.createElement('span');
+        if (sl) {
+          b.textContent = sl.shopName || ('مطعم ' + (i + 1));
+          sp.textContent = 'يوم ' + (sl.day || 1) + ' • ' + (sl.money || 0) + ' جنيه • ★ ' + (sl.stars || 0);
+        } else {
+          b.textContent = 'خانة ' + (i + 1);
+          sp.textContent = 'فاضية — ابدأ من الأول';
+        }
+        info.appendChild(b); info.appendChild(sp);
+        var acts = document.createElement('div');
+        acts.className = 'acts';
+        var go = document.createElement('button');
+        go.type = 'button';
+        go.className = 'go' + (sl ? '' : ' new');
+        go.textContent = sl ? 'كمّل' : 'ابدأ جديد';
+        go.addEventListener('click', function () {
+          loadSlot(i);
+          renderSlots();
+          renderSlotList();
+          $('nameInput').value = save.name || '';
+          if ($('shopInput')) $('shopInput').value = save.shopName || '';
+          paintCustomize();
+          if (!tutDone()) { openTutorial('menu'); return; }
+          startFromMenu();
+        });
+        acts.appendChild(go);
+        if (sl) {
+          var del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'del';
+          del.textContent = 'امسح';
+          del.addEventListener('click', function () {
+            if (!window.confirm('هتمسح «' + (sl.shopName || ('مطعم ' + (i + 1))) + '» — الفلوس والنجوم والتطويرات كلها. متأكد؟')) return;
+            try { localStorage.removeItem(slotKey(i)); } catch (e) {}
+            slots[i] = null;
+            if (activeSlot === i) loadSlot(i);
+            renderSlots();
+            renderSlotList();
+          });
+          acts.appendChild(del);
+        }
+        row.appendChild(info); row.appendChild(acts);
+        box.appendChild(row);
+      })(i);
+    }
+  }
+
   function renderSlots() {
     var box = $('slots');
     if (!box) return;
@@ -2256,9 +2340,11 @@
   $('startBtn').addEventListener('click', function () {
     save.name = ($('nameInput').value || '').trim() || 'الشيف';
     persist();
-    if (!tutDone()) { openTutorial('menu'); return; }
-    startFromMenu();
+    renderSlotList();
+    showScreen('slotsScreen');
   });
+  var slotsBack = $('slotsBack');
+  if (slotsBack) slotsBack.addEventListener('click', function () { showScreen('menu'); });
   $('customBtn').addEventListener('click', function () {
     save.name = ($('nameInput').value || '').trim() || save.name;
     persist();
@@ -2513,10 +2599,13 @@
 
   applyQuality();
   paintSettings();
+  loadStep(0.85, 'بنجهّز القائمة…');
   renderSlots();
+  renderSlotList();
   $('nameInput').value = save.name || '';
   refreshHandColors();
   requestAnimationFrame(loop);
+  requestAnimationFrame(function () { loadDone(); });
   if (window.MATAMNA_NET) {
     window.MATAMNA_NET.bind({
       getWorld: function () {
