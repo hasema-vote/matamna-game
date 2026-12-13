@@ -2540,10 +2540,37 @@
   document.addEventListener('visibilitychange', function () { if (document.hidden) autoSave(true); });
   document.addEventListener('freeze', function () { autoSave(true); });
 
+  /* ---------- التلاجة: بتوريك المكونات اللي جواها وعددها ---------- */
+  var fridgeEl = null, fridgeBuilt = false;
+  function paintFridge() {
+    var near = game.mode === 'play' && Math.hypot(player.x - 5.0, player.z + 4.6) < 2.4;
+    if (!fridgeEl) fridgeEl = document.getElementById('fridgeBox');
+    if (!fridgeEl) return;
+    if (!near) { if (!fridgeEl.classList.contains('hidden')) fridgeEl.classList.add('hidden'); return; }
+    if (!fridgeBuilt) {
+      var list = document.getElementById('fridgeList');
+      list.innerHTML = '';
+      INGREDIENTS.forEach(function (g) {
+        var row = document.createElement('div');
+        var n = document.createElement('span'); n.textContent = g.name;
+        var v = document.createElement('b'); v.id = 'fr_' + g.id;
+        row.appendChild(n); row.appendChild(v);
+        list.appendChild(row);
+      });
+      fridgeBuilt = true;
+    }
+    INGREDIENTS.forEach(function (g) {
+      var e = document.getElementById('fr_' + g.id);
+      if (e) { var txt = '× ' + stockOf(g.id); if (e.textContent !== txt) e.textContent = txt; }
+    });
+    fridgeEl.classList.remove('hidden');
+  }
+
   function loop(now) {
     var dt = (now - clock) / 1000;
     clock = now;
     autoSave();
+    paintFridge();
     /* الموسيقى بتتظبط من هنا كل فريم — مفيش حاجة تقدر تسيبها على التراك الغلط */
     if (window.AUDIO && window.AUDIO.isUnlocked()) {
       var wantTrack = (game.mode === 'play') ? 'play' : 'menu';
