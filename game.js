@@ -2508,9 +2508,23 @@
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1550);
   }
 
+  /* حفظ تلقائي: كل ٤ ثواني أثناء اللعب + لما الشاشة تتقفل أو تخرج من التطبيق */
+  var lastAutoSave = 0;
+  function autoSave(force) {
+    var t = Date.now();
+    if (!force && t - lastAutoSave < 4000) return;
+    lastAutoSave = t;
+    try { persist(); } catch (e) {}
+  }
+  window.addEventListener('pagehide', function () { autoSave(true); });
+  window.addEventListener('beforeunload', function () { autoSave(true); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) autoSave(true); });
+  document.addEventListener('freeze', function () { autoSave(true); });
+
   function loop(now) {
     var dt = (now - clock) / 1000;
     clock = now;
+    autoSave();
     /* الموسيقى بتتظبط من هنا كل فريم — مفيش حاجة تقدر تسيبها على التراك الغلط */
     if (window.AUDIO && window.AUDIO.isUnlocked()) {
       var wantTrack = (game.mode === 'play') ? 'play' : 'menu';
