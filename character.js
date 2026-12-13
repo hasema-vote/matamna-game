@@ -169,15 +169,18 @@
     sph(g, 0.028, shade(skin, 1.04), 0, headY - 0.045, 0.185, 1, 0.9, 0.8);
     /* بوق */
     var mouthY = headY - 0.105, mood = o.mood || 'smile';
-    if (mood === 'sad') {
-      bx(g, 0.075, 0.016, 0.02, '#a8544a', 0, mouthY - 0.006, 0.178);
-      bx(g, 0.02, 0.016, 0.02, '#a8544a', -0.042, mouthY + 0.006, 0.176);
-      bx(g, 0.02, 0.016, 0.02, '#a8544a', 0.042, mouthY + 0.006, 0.176);
-    } else {
-      bx(g, 0.08, 0.018, 0.02, '#a8544a', 0, mouthY, 0.18);
-      bx(g, 0.02, 0.024, 0.02, '#a8544a', -0.044, mouthY + 0.012, 0.176);
-      bx(g, 0.02, 0.024, 0.02, '#a8544a', 0.044, mouthY + 0.012, 0.176);
-    }
+    var mSmile = new THREE.Group(); g.add(mSmile);
+    bx(mSmile, 0.08, 0.018, 0.02, '#a8544a', 0, mouthY, 0.18);
+    bx(mSmile, 0.02, 0.024, 0.02, '#a8544a', -0.044, mouthY + 0.012, 0.176);
+    bx(mSmile, 0.02, 0.024, 0.02, '#a8544a', 0.044, mouthY + 0.012, 0.176);
+    var mSad = new THREE.Group(); g.add(mSad);
+    bx(mSad, 0.075, 0.016, 0.02, '#a8544a', 0, mouthY - 0.006, 0.178);
+    bx(mSad, 0.02, 0.016, 0.02, '#a8544a', -0.042, mouthY + 0.006, 0.176);
+    bx(mSad, 0.02, 0.016, 0.02, '#a8544a', 0.042, mouthY + 0.006, 0.176);
+    mSad.visible = (mood === 'sad');
+    mSmile.visible = !mSad.visible;
+    g.userData.mouthSmile = mSmile;
+    g.userData.mouthSad = mSad;
     /* خدود */
     [-1, 1].forEach(function (s) {
       sph(g, 0.045, '#e79b86', s * 0.115, headY - 0.06, 0.135, 1, 0.7, 0.35);
