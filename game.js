@@ -209,7 +209,7 @@
       var pl = window.FURN.plate(0.15);
       pl.position.set(p[0], 0.755, p[1]);
       furniture.add(pl);
-      [[-0.95, 0, 0], [0.95, 0, Math.PI], [0, -0.95, Math.PI / 2], [0, 0.95, -Math.PI / 2]].forEach(function (o) {
+      [[-0.95, 0, Math.PI / 2], [0.95, 0, -Math.PI / 2], [0, -0.95, 0], [0, 0.95, Math.PI]].forEach(function (o) {
         var ch = window.FURN.chair();
         ch.position.set(p[0] + o[0], 0, p[1] + o[1]);
         ch.rotation.y = o[2];
@@ -690,7 +690,44 @@
   elUse.addEventListener('pointercancel', useUp);
   elUse.addEventListener('pointerleave', useUp);
 
+  // الزبون يلف حوالين اللاعب بدل ما يخش فيه (والكاميرا متتسدش)
+  function steer(c, tx, tz, speed, dt) {
+    var dx = tx - c.x, dz = tz - c.z;
+    var d = Math.sqrt(dx * dx + dz * dz);
+    if (d < 0.06) { c.stuck = 0; c.dBest = undefined; c.through = 0; return true; }
+    if (c.dBest === undefined || d < c.dBest - 0.02) { c.dBest = d; c.stuck = 0; }
+    else c.stuck = (c.stuck || 0) + dt;
+    if (c.stuck > 0.4) c.through = 1.4;
+    if (c.through > 0) c.through -= dt;
+    var ux = dx / d, uz = dz / d;
+    var px = c.x - player.x, pz = c.z - player.z;
+    var pd = Math.sqrt(px * px + pz * pz);
+    if (pd < 1.4 && !(c.through > 0)) {
+      var nx = pd > 0.001 ? px / pd : 1, nz = pd > 0.001 ? pz / pd : 0;
+      if (!c.side) c.side = Math.random() < 0.5 ? 1 : -1;
+      var sx = -nz * c.side, sz = nx * c.side;
+      if (sx * ux + sz * uz < -0.35) { c.side = -c.side; sx = -sx; sz = -sz; }
+      var w = Math.min(1, (1.4 - pd) / 0.8);
+      ux = ux * (1 - w) + (nx * 0.55 + sx * 1.5) * w;
+      uz = uz * (1 - w) + (nz * 0.55 + sz * 1.5) * w;
+      var l = Math.sqrt(ux * ux + uz * uz) || 1;
+      ux /= l; uz /= l;
+    } else {
+      c.side = 0;
+    }
+    var step = Math.min(d, speed * dt);
+    c.x += ux * step;
+    c.z += uz * step;
+    return false;
+  }
   function blocked(x, z) {
+    for (var ci = 0; customers && ci < customers.length; ci++) {
+      var cc = customers[ci];
+      if (cc.state === 'wait_order' || cc.state === 'wait_food' || cc.state === 'eat') {
+        var ddx = x - cc.x, ddz = z - cc.z;
+        if (ddx * ddx + ddz * ddz < 0.40) return true;
+      }
+    }
     if (x < ROOM.minX + RADIUS || x > ROOM.maxX - RADIUS) return true;
     if (z < ROOM.minZ + RADIUS || z > ROOM.maxZ - RADIUS) return true;
     for (var i = 0; i < colliders.length; i++) {
@@ -772,11 +809,12 @@
   ];
   var DAY_SECONDS = 600;
   /* الكراسي اللي الزباين يقعدوا عليها — كل كرسي قصاد ترابيزة، والزبون يستقبل اللاعب */
+  // الزبون يقعد على الكرسي اللي على جنب الترابيزة (مش في وش الكاميرا)
   var SEATS = [
-    { x: -4.6, z: 3.35, path: [[0, 5.6], [-2.6, 4.0]] },
-    { x: 0,    z: 3.35, path: [[0, 5.6]] },
-    { x: 4.6,  z: 3.35, path: [[0, 5.6], [2.6, 4.0]] },
-    { x: -4.6, z: 5.55, path: [[0, 5.6], [-2.6, 5.55]] }
+    { x: -3.65, z: 2.4, rot: -Math.PI / 2, path: [[0, 5.6], [-2.9, 4.2], [-3.65, 3.5]] },
+    { x: 0.95,  z: 2.4, rot: -Math.PI / 2, path: [[0, 5.6], [0.95, 3.7]] },
+    { x: 5.55,  z: 2.4, rot: -Math.PI / 2, path: [[0, 5.6], [2.6, 4.0], [4.1, 3.5], [5.55, 3.3]] },
+    { x: -3.65, z: 4.6, rot: -Math.PI / 2, path: [[0, 5.6], [-2.6, 5.45], [-3.4, 5.1]] }
   ];
   var CUSTOMER_SHIRTS = [0x4a86c8, 0xd1495b, 0x5aa469, 0x8e6bbf, 0xe0863c, 0x3b4a5a];
   var CUSTOMER_HATS = [0x2f6f4f, 0xb0303f, 0x2b3a55, 0x6d4c9a, 0x3a3a3a];
@@ -881,7 +919,7 @@
     if (!window.buildDish) return;
     var t = TABLE_SPOTS[c.seat] || TABLE_SPOTS[0];
     var g = window.buildDish(c.dish, 'cooked');
-    g.position.set(t[0], 0.80, t[1] + 0.38);
+    g.position.set(t[0] + 0.34, 0.80, t[1]);
     scene.add(g);
     c.plate = g;
   }
@@ -1336,17 +1374,18 @@
       if (c.state === 'walk_in') {
         var tx = s.x, tz = s.z;
         if (c.wp < s.path.length) { tx = s.path[c.wp][0]; tz = s.path[c.wp][1]; }
-        var arrived = moveTo(c, tx, tz, 1.9, dt);
+        var arrived = steer(c, tx, tz, 1.9, dt);
         if (arrived && c.wp < s.path.length) { c.wp++; arrived = false; }
         c.mesh.position.set(c.x, 0, c.z);
         if (c.blob) c.blob.position.set(c.x, 0.02, c.z);
         c.mesh.rotation.y = Math.atan2(s.x - c.x, s.z - c.z);
+        c.mesh.visible = Math.hypot(c.x - player.x, c.z - player.z) > 0.85;
         if (arrived) {
           c.x = s.x; c.z = s.z;
           c.state = 'wait_order';
           setPose(c.mesh, 'sit');
           c.mesh.position.set(s.x, -0.21, s.z);
-          c.mesh.rotation.y = Math.PI;
+          c.mesh.rotation.y = s.rot;
         }
       } else if (c.state === 'wait_order' || c.state === 'wait_food') {
         c.patience -= dt;
@@ -1362,11 +1401,12 @@
       } else if (c.state === 'walk_out') {
         var ox = 0, oz = 7.6;
         if (c.wp < c.outPath.length) { ox = c.outPath[c.wp][0]; oz = c.outPath[c.wp][1]; }
-        var gone = moveTo(c, ox, oz, 2.2, dt);
+        var gone = steer(c, ox, oz, 2.2, dt);
         if (gone && c.wp < c.outPath.length) { c.wp++; gone = false; }
         c.mesh.position.set(c.x, 0, c.z);
         if (c.blob) c.blob.position.set(c.x, 0.02, c.z);
         c.mesh.rotation.y = Math.atan2(ox - c.x, oz - c.z);
+        c.mesh.visible = Math.hypot(c.x - player.x, c.z - player.z) > 0.85;
         if (gone) { removeCustomer(c, false); continue; }
       }
       if (c.state === 'eat' && c.mesh.userData.arms) {
