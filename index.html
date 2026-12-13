@@ -192,6 +192,7 @@
     #end h1{font-size:15px}
   }
 
+  /* شاشات قصيرة أوي (موبايل بشريط عنوان) */
   /* ---- تخصيص الشخصية: صفوف واضحة ---- */
   .cust{display:flex;gap:12px;align-items:stretch}
   #customize .card{max-width:540px}
@@ -204,6 +205,16 @@
   .row2>input{flex:1 1 auto;min-width:0;padding:6px 10px;border-radius:10px;border:2px solid #d9b98d;
     background:#fffdf8;font-family:inherit;font-size:14px;color:#2b2015;text-align:center}
   .row2>input:focus{outline:none;border-color:#e0863c}
+  /* شاشات قصيرة أوي: موبايل بشريط عنوان كروم (360 وأقل) */
+  @media (max-height:385px){
+    #pvCanvas{width:112px;height:178px}
+    .cust .side{flex:0 0 122px}
+    .cust .main{gap:2px}
+    #customize .card{padding:3px 10px}
+    #end .stat{font-size:10.5px}
+    #end .big{font-size:12px}
+    #end .card{padding:4px 10px}
+  }
 </style>
 </head>
 <body>
@@ -340,7 +351,7 @@
     document.write('<script src="https://unpkg.com/three@0.150.1/build/three.min.js"><\/script>');
   }
 </script>
-<script src="character.js?v=14"></script>
-<script src="game.js?v=14"></script>
+<script src="character.js?v=15"></script>
+<script src="game.js?v=15"></script>
 </body>
 </html>
