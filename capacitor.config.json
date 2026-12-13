@@ -1,0 +1,11 @@
+{
+  "appId": "com.hasema.matamna",
+  "appName": "مطعمنا",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
