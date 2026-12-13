@@ -14,7 +14,7 @@
   function slotKey(i) { return 'matamna_slot' + (i + 1); }
 
   var save = { name: '', gender: 'boy', outfit: 'chef', shirt: '#f6f3ea', skin: '#d8a87a',
-    hat: '#f6f3ea', shopName: '', quality: 'med', sound: 'on' };
+    hat: '#f6f3ea', shopName: '', quality: 'med', sound: 'on', musicVol: 0.45, sfxVol: 0.85 };
   var rest = { money: 0, day: 1, upgrades: {}, best: 0, stock: null, stars: 0, starsDays: {} };
   function freshStock() { return { meat: 2, pizza: 2, veg: 2, potato: 2 }; }
   var slots = [null, null, null];
@@ -59,7 +59,7 @@
     } catch (e) {}
   }
   function persistSettings() {
-    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ quality: save.quality, sound: save.sound })); } catch (e) {}
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ quality: save.quality, sound: save.sound, musicVol: save.musicVol, sfxVol: save.sfxVol })); } catch (e) {}
   }
   function persistRest() { rest.money = game.money; rest.day = game.day; persist(); }
   function resetAll() {
@@ -79,7 +79,7 @@
     var a = loadJSON(ACTIVE_KEY);
     if (typeof a === 'number' && a >= 0 && a < SLOT_COUNT) activeSlot = a;
     var st = loadJSON(SETTINGS_KEY);
-    if (st) { if (st.quality) save.quality = st.quality; if (st.sound) save.sound = st.sound; }
+    if (st) { if (st.quality) save.quality = st.quality; if (st.sound) save.sound = st.sound; if (typeof st.musicVol === 'number') save.musicVol = st.musicVol; if (typeof st.sfxVol === 'number') save.sfxVol = st.sfxVol; }
     loadSlot(activeSlot);
   })();
 
@@ -902,6 +902,7 @@
   var noiseBuf = null, lastCrackle = 0, lastSizzle = 0;
   function noiseBurst(dur, freq, gain, q) {
     if (save.sound !== 'on') return;
+    if (window.AUDIO) { window.AUDIO.noiseRaw(dur, freq, gain, q); return; }
     try {
       if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
       if (!noiseBuf) {
@@ -934,6 +935,7 @@
   }
   function beep(freq, dur, type) {
     if (save.sound !== 'on') return;
+    if (window.AUDIO) { window.AUDIO.toneRaw(freq, dur, type); return; }
     try {
       bus();
       var t0 = actx.currentTime;
@@ -1021,7 +1023,7 @@
     };
     customers.push(c);
     game.arrivals++;
-    bell();
+    if (window.AUDIO) window.AUDIO.sfx('bell'); else bell();
   }
 
   function addServedPlate(c) {
@@ -1046,7 +1048,7 @@
     if (hand && hand.ticket && hand.ticket.c === c) { hand = null; refreshCarry(); }
     if (board && board.ticket && board.ticket.c === c) { board = null; showBoardItem(null); }
     for (var q = cooks.length - 1; q >= 0; q--) if (cooks[q].ticket && cooks[q].ticket.c === c) cooks.splice(q, 1);
-    if (angry) { game.missed++; beep(150, 0.25, 'square'); floatEmoji(c.x, 2.05, c.z, '😡'); }
+    if (angry) { game.missed++; if (window.AUDIO) window.AUDIO.sfx('angry'); else beep(150, 0.25, 'square'); floatEmoji(c.x, 2.05, c.z, '😡'); }
   }
 
   /* ---------- تذاكر الطلبات ---------- */
@@ -1843,6 +1845,7 @@
   }
 
   function startGame() {
+    if (window.AUDIO) window.AUDIO.music('play');
     game.mode = 'play';
     game.day = rest.day || 1;
     game.money = rest.money || 0;
@@ -1858,6 +1861,7 @@
   }
 
   function endGame() {
+    if (window.AUDIO) { window.AUDIO.music('menu'); window.AUDIO.sfx('dayEnd'); }
     game.mode = 'end';
     if ($('helpBtn')) $('helpBtn').classList.add('hidden');
     if (toastEl) toastEl.style.display = 'none';
@@ -2316,6 +2320,11 @@
       save.sound = b.dataset.s;
       persistSettings();
       paintSettings();
+      if (window.AUDIO) {
+        window.AUDIO.setEnabled(save.sound === 'on');
+        if (save.sound !== 'on') window.AUDIO.music(null);
+        else window.AUDIO.music(game.mode === 'play' ? 'play' : 'menu');
+      }
       if (save.sound === 'on') beep(660, 0.08);
     });
   });
@@ -2454,7 +2463,38 @@
     }
 
     renderer.render(scene, camera);
-    requestAnimationFrame(loop);
+    /* ---------- الصوت: فتح المحرك بأول لمسة + الموسيقى + السلايدرات ---------- */
+  if (window.AUDIO) {
+    window.AUDIO.setMusicVol(save.musicVol);
+    window.AUDIO.setSfxVol(save.sfxVol);
+    window.AUDIO.setEnabled(save.sound === 'on');
+    window.AUDIO.music('menu');
+    var unlockOnce = function () {
+      window.AUDIO.unlock();
+      window.AUDIO.music(save.musicVol > 0 ? (game.mode === 'play' ? 'play' : 'menu') : null);
+      document.removeEventListener('pointerdown', unlockOnce);
+    };
+    document.addEventListener('pointerdown', unlockOnce);
+    var mv = $('musicVol'), sv = $('sfxVol');
+    if (mv) {
+      mv.value = Math.round(save.musicVol * 100);
+      mv.addEventListener('input', function () {
+        save.musicVol = mv.value / 100;
+        window.AUDIO.setMusicVol(save.musicVol);
+        if (save.musicVol > 0 && !window.AUDIO.current()) window.AUDIO.music(game.mode === 'play' ? 'play' : 'menu');
+        persistSettings();
+      });
+    }
+    if (sv) {
+      sv.value = Math.round(save.sfxVol * 100);
+      sv.addEventListener('input', function () {
+        save.sfxVol = sv.value / 100;
+        window.AUDIO.setSfxVol(save.sfxVol);
+        persistSettings();
+      });
+    }
+  }
+  requestAnimationFrame(loop);
   }
 
   applyQuality();
