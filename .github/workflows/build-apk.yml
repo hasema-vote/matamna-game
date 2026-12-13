@@ -1,8 +1,8 @@
 name: build-apk
 on:
-  # البناء بيشتغل بإيدك من صفحة Actions بس — عشان أي تعديل في اللعبة ميعملش
-  # build جديد يكتب فوق نفس الـrelease (كل بناء لازم يبقى tag جديد)
   workflow_dispatch:
+  push:
+    branches: [main]
 permissions:
   contents: write
 jobs:
