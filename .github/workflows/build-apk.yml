@@ -78,6 +78,19 @@ jobs:
           ls -l android/app/src/main/res/mipmap-xxxhdpi
           cat android/app/src/main/res/values/ic_launcher_background.xml
 
+      - name: Bump version code
+        run: |
+          python3 - <<'EOF'
+          import re, os
+          p = 'android/app/build.gradle'
+          s = open(p, encoding='utf-8').read()
+          vc = os.environ.get('GITHUB_RUN_NUMBER', '1')
+          s = re.sub(r'versionCode\s+\d+', 'versionCode ' + vc, s, count=1)
+          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "1.' + vc + '"', s, count=1)
+          open(p, 'w', encoding='utf-8').write(s)
+          print([l.strip() for l in s.splitlines() if 'version' in l][:4])
+          EOF
+
       - name: Build debug APK
         run: |
           cd android
@@ -91,13 +104,21 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-      - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk matamna.apk
+      - name: Sign APK with fixed key
+        run: |
+          base64 -d release.keystore.b64 > release.keystore
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "build-tools: $BT"
+          "$BT/zipalign" -f 4 android/app/build/outputs/apk/debug/app-debug.apk aligned.apk
+          "$BT/apksigner" sign --ks release.keystore --ks-key-alias matamna \
+            --ks-pass pass:Matamna2026! --key-pass pass:Matamna2026! \
+            --out matamna.apk aligned.apk
+          "$BT/apksigner" verify --print-certs matamna.apk | head -5
 
       - name: Publish APK to Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v10
+          tag_name: v11
           name: مطعمنا v8
           body: نسخة تجريبية من لعبة مطعمنا
           files: matamna.apk
