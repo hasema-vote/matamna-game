@@ -400,6 +400,22 @@
       jar.position.set(x, 1.15, -5.3); scene.add(jar);
     });
 
+    /* الراديو على الكونتر في نص المطعم */
+    var radioMesh = new THREE.Group();
+    radioMesh.add(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.26, 0.2), mat(0x7a5232)));
+    var rSpk = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 12), mat(0x2f2a26));
+    rSpk.rotation.x = Math.PI / 2; rSpk.position.set(-0.09, 0, 0.1);
+    radioMesh.add(rSpk);
+    var rDial = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.02), mat(0xe0b47c));
+    rDial.position.set(0.12, 0, 0.1);
+    radioMesh.add(rDial);
+    var rAnt = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 6), mat(0xb9c0c6));
+    rAnt.position.set(0.18, 0.24, 0);
+    radioMesh.add(rAnt);
+    radioMesh.position.set(-3.2, 1.15, -2.0);
+    scene.add(radioMesh);
+    if (window.RADIO) { try { window.RADIO.attach(scene, camera, radioMesh); } catch (e) {} }
+
     /* الطفاية على الحيطة جنب البوتاجاز */
     var ext = new THREE.Group();
     ext.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.44, 10), mat(0xc0392b)));
@@ -1469,6 +1485,7 @@
     consider({ type: 'sink' }, -4.6, -4.9, 1.9);
     consider({ type: 'ext' }, 2.55, -5.0, 1.9);
     consider({ type: 'store' }, -6.0, -1.6, 2.0);
+    consider({ type: 'radio' }, -3.2, -2.4, 1.7);
     for (var i = 0; i < customers.length; i++) {
       var c = customers[i];
       if (c.state !== 'wait_order' && c.state !== 'wait_food') continue;
@@ -1502,6 +1519,7 @@
       if (extCharges <= 0) return 'الطفاية فاضية — املأها من المخزن';
       return 'دوس استخدم تاخد الطفاية (' + extCharges + ' شحنات)';
     }
+    if (t.type === 'radio') return 'دوس استخدم تفتح راديو المطعم';
     if (t.type === 'store') {
       var st = storeTotal();
       if (st <= 0) return 'المخزن فاضي — اشتري من الكمبيوتر والزيادة هتتخزن هنا';
@@ -1569,6 +1587,7 @@
     }
     if (t.type === 'stain') { clearStain(t.s); beep(340, 0.08); buzz(20); return; }
     if (t.type === 'computer') { openComputer(); return; }
+    if (t.type === 'radio') { openRadio(); return; }
     if (t.type === 'ext') {
       if (extCarrying) { toast('الطفاية في إيدك بالفعل (' + extCharges + ' شحنة)'); return; }
       if (extCharges <= 0) { toast('الطفاية فاضية — املأها من المخزن'); beep(200, 0.18, 'square'); return; }
@@ -1928,7 +1947,7 @@
   }
 
   /* ---------- شاشات ---------- */
-  var SCREENS = ['menu', 'slotsScreen', 'customize', 'settings', 'end', 'comp', 'tutorial'];
+  var SCREENS = ['menu', 'slotsScreen', 'customize', 'settings', 'end', 'comp', 'tutorial', 'radio'];
   function showScreen(id) {
     SCREENS.forEach(function (s) { $(s).classList.toggle('hidden', s !== id); });
     /* وانت في شاشة (منيو/إعدادات/…) كل حاجة بتاعة اللعب تتخبى */
@@ -2511,6 +2530,31 @@
   });
   $('settingsBtn').addEventListener('click', function () { paintSettings(); showScreen('settings'); });
   /* إعدادات جوه اللعب نفسه: بيفتح نفس الشاشة وبيوقف اليوم لحد ما ترجع */
+  var radioFromPlay = false;
+  function openRadio() {
+    if (game.mode !== 'play') return;
+    var N = window.MATAMNA_NET;
+    var solo = !N || ((!N.mode || N.mode === 'local') && (!N.role || N.role() === 'local'));
+    radioFromPlay = solo;
+    if (solo) game.mode = 'radio';
+    if ($('helpBtn')) $('helpBtn').classList.add('hidden');
+    if ($('setBtn')) $('setBtn').classList.add('hidden');
+    if (window.RADIO) window.RADIO.openUI();
+    showScreen('radio');
+  }
+  if ($('radioBack')) $('radioBack').addEventListener('click', function () {
+    if (radioFromPlay) {
+      radioFromPlay = false;
+      hideAllScreens();
+      hudEl.classList.remove('hidden');
+      if ($('helpBtn')) $('helpBtn').classList.remove('hidden');
+      if ($('setBtn')) $('setBtn').classList.remove('hidden');
+      game.mode = 'play';
+      return;
+    }
+    showScreen('menu');
+  });
+
   var setFromPlay = false;
   if ($('setBtn')) $('setBtn').addEventListener('click', function () {
     if (game.mode !== 'play') return;
