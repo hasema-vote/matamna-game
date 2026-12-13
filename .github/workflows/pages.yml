@@ -29,8 +29,10 @@ jobs:
       - name: Collect site files
         run: |
           mkdir -p site
-          cp index.html game.js net.js netsrv.js settings-ui.js state.js audio.js \
-             character.js dishes.js furniture.js three.min.js site/
+          for f in index.html game.js net.js netsrv.js settings-ui.js state.js audio.js \
+                   character.js dishes.js furniture.js three.min.js; do
+            if [ -f "$f" ]; then cp "$f" site/; else echo "skip (missing): $f"; fi
+          done
           ls -la site
 
       - name: Configure Pages
