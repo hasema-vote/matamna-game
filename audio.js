@@ -219,5 +219,14 @@
     }
   };
 
+  /* ---------- المتابعة التلقائية: الموسيقى تتبع حالة اللعبة ---------- */
+  setInterval(function () {
+    if (!unlocked) return;
+    var M = window.MATAMNA;
+    if (!M || !M.state) return;
+    var want = (M.state.mode === 'play') ? 'play' : 'menu';
+    if (trackName !== want) A.music(want);
+  }, 700);
+
   window.AUDIO = A;
 })();
