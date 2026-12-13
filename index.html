@@ -116,6 +116,29 @@
     box-shadow:0 2px 0 #d9bd95;transition:transform .06s}
   .mbtn:active{transform:translateY(2px);box-shadow:none}
   .mbtn .mic{width:24px;height:24px;flex:0 0 auto}
+  /* شاشة التحميل */
+  #loader{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:14px;background:#15130f;color:#ffe9c9;
+    transition:opacity .35s}
+  #loader.gone{opacity:0;pointer-events:none}
+  #loader .lg{font-size:30px;font-weight:800;letter-spacing:1px;color:#f0b070}
+  #loader .lbar{width:min(320px,62vw);height:12px;border-radius:8px;background:rgba(255,255,255,.14);overflow:hidden}
+  #loader .lbar i{display:block;height:100%;width:0%;border-radius:8px;
+    background:linear-gradient(90deg,#e0863c,#f6c07a);transition:width .25s ease}
+  #loader .lt{font-size:13px;color:#c9b08c}
+  /* شاشة اختيار الحفظ */
+  .slotRow{display:flex;align-items:center;gap:8px;background:#fffaf0;border:2px solid #e2c9a2;
+    border-radius:14px;padding:8px 10px;margin-top:8px}
+  .slotRow.filled{border-color:#e0863c;background:#fdf1e2}
+  .slotRow .info{flex:1;min-width:0;text-align:right}
+  .slotRow .info b{display:block;font-size:14px;color:#6b4a2a}
+  .slotRow .info span{font-size:11.5px;color:#8a7455}
+  .slotRow .acts{display:flex;gap:6px;flex:0 0 auto}
+  .slotRow .acts button{border:none;border-radius:11px;padding:9px 12px;font-family:inherit;
+    font-size:13px;font-weight:800;cursor:pointer}
+  .slotRow .go{background:#e0863c;color:#fff9ef;box-shadow:0 2px 0 #a85a1f}
+  .slotRow .go.new{background:#5aa469;box-shadow:0 2px 0 #3d7a4c}
+  .slotRow .del{background:#f7e4e4;color:#a8323f;box-shadow:0 2px 0 #d9b3b3;font-size:12px;padding:9px 9px}
   .grid{display:flex;flex-wrap:wrap;gap:6px}
   .grid .btn{flex:1 1 46%;margin-top:0;font-size:13px;padding:8px;flex-direction:column;gap:1px;line-height:1.35}
   .grid .btn .qty{font-size:11px;font-weight:600;opacity:.75}
@@ -263,6 +286,11 @@
 </style>
 </head>
 <body>
+<div id="loader">
+  <div class="lg">مطعمنا</div>
+  <div class="lbar"><i id="loadBar"></i></div>
+  <div class="lt" id="loadTxt">بنجهّز المطبخ…</div>
+</div>
 <canvas id="c"></canvas>
 <div id="bubbles"></div>
 <div id="tags"></div>
@@ -391,6 +419,15 @@
   </div>
 </div>
 
+<div id="slotsScreen" class="screen hidden">
+  <div class="card">
+    <h1 style="font-size:22px">اختار مطعمك</h1>
+    <p class="sub">كل خانة ليها فلوسها ويومها ونجومها</p>
+    <div id="slotList"></div>
+    <button class="btn ghost" id="slotsBack" style="margin-top:10px">رجوع</button>
+  </div>
+</div>
+
 <div id="end" class="screen hidden">
   <div class="card">
     <h1 style="font-size:22px">آخر اليوم</h1>
@@ -439,10 +476,10 @@
 <script src="furniture.js?v=29"></script>
 <script src="dishes.js?v=29"></script>
 <script src="character.js?v=29"></script>
-<script src="state.js?v=38"></script>
-<script src="net.js?v=38"></script>
-<script src="audio.js?v=38"></script>
-<script src="game.js?v=38"></script>
+<script src="state.js?v=39"></script>
+<script src="net.js?v=39"></script>
+<script src="audio.js?v=39"></script>
+<script src="game.js?v=39"></script>
 <div id="hurtFlash"></div>
 </body>
 </html>
