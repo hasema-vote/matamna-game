@@ -238,6 +238,19 @@
 
     scene.add(box(10, 0.8, 0.7, 0xb5793f, 0, 0.4, -2.0));
     scene.add(box(10.2, 0.1, 0.86, 0xe0b47c, 0, 0.85, -2.0));
+    /* حاجات على الكاونتر */
+    var bellM = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.07, 10), mat(0xd9b23c));
+    bellM.position.set(1.9, 0.94, -2.05); scene.add(bellM);
+    var bellTop = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), mat(0xe8c85a));
+    bellTop.position.set(1.9, 0.99, -2.05); scene.add(bellTop);
+    scene.add(box(0.3, 0.16, 0.02, 0xf6f1e6, 2.6, 0.99, -2.1));
+    scene.add(box(0.28, 0.03, 0.14, 0x8a5a34, 2.6, 0.9, -2.1));
+    [[-1.2, 0.03], [-1.5, 0.05]].forEach(function (o) {
+      var pl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.02, 12), mat(0xf6f1e6));
+      pl.position.set(o[0], 0.91 + o[1], -2.02); scene.add(pl);
+    });
+    var jar2 = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.18, 8), mat(0x5aa469));
+    jar2.position.set(3.4, 0.99, -2.05); scene.add(jar2);
     addCollider(0, -2.0, 10.2, 0.86);
     [-3.2, 0, 3.2].forEach(function (x) {
       scene.add(box(0.5, 0.1, 0.5, 0x8a5a34, x, 0.52, -1.15));
@@ -616,7 +629,7 @@
 
   function spawnCustomer() {
     var free = [];
-    for (var i = 0; i < SEATS.length; i++) {
+    for (var i = 0; i < Math.min(SEATS.length, tablesBuilt); i++) {
       var used = false;
       for (var j = 0; j < customers.length; j++) if (customers[j].seat === i) used = true;
       if (!used) free.push(i);
@@ -725,9 +738,10 @@
     if (!dish) return;
     var g = new THREE.Group();
     if (chopped) {
-      for (var i = 0; i < 3; i++) {
+      var n = typeof chopped === 'number' ? chopped : 3;
+      for (var i = 0; i < n; i++) {
         var b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.12), mat(dish.color));
-        b.position.set(-0.14 + i * 0.14, 0, (i % 2 ? 0.07 : -0.06));
+        b.position.set(-0.14 + (i % 3) * 0.14, 0, (i > 2 ? 0.09 : (i % 2 ? 0.06 : -0.05)));
         g.add(b);
       }
     } else {
@@ -738,9 +752,16 @@
     boardItem = g;
   }
 
+  var chopStage = 0;
   function updateChop(dt) {
     if (!chopping || !board || board.done) return;
     board.chop += dt / CHOP_TIME;
+    var st2 = board.chop > 0.66 ? 2 : (board.chop > 0.33 ? 1 : 0);
+    if (st2 !== chopStage) {
+      chopStage = st2;
+      showBoardItem(board.dish, st2 + 1);
+      beep(760, 0.04);
+    }
     if (board.chop >= 1) {
       board.chop = 1; board.done = true; chopping = false;
       showBoardItem(board.dish, true);
@@ -755,12 +776,19 @@
   var PAN_X = [0.7, -0.7];
   var cooks = [];
   var panFood = [];
+  var panFlame = [];
   for (var pi = 0; pi < 2; pi++) {
     var pf = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), mat(0x8a5a2b));
     pf.position.set(PAN_X[pi], 1.22, -5.0);
     pf.visible = false;
     scene.add(pf);
     panFood.push(pf);
+    var fl = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.24, 6),
+      new THREE.MeshBasicMaterial({ color: 0xff8a2a }));
+    fl.position.set(PAN_X[pi], 1.34, -5.0);
+    fl.visible = false;
+    scene.add(fl);
+    panFlame.push(fl);
   }
 
   function cookAt(slot) {
@@ -797,6 +825,7 @@
 
   function burnCook(c) {
     panFood[c.slot].visible = false;
+    if (panFlame[c.slot]) panFlame[c.slot].visible = false;
     game.burns++;
     buzz(80);
     beep(180, 0.3, 'sawtooth');
@@ -819,6 +848,15 @@
         if (c.burn >= READY_WINDOW) { burnCook(c); cooks.splice(i, 1); continue; }
       }
     }
+    for (var f = 0; f < panFlame.length; f++) {
+      var cc = cookAt(f);
+      var on = !!(cc && cc.ready && cc.burn > 1.2);
+      panFlame[f].visible = on;
+      if (on) {
+        var k2 = 1 + Math.sin(performance.now() * 0.02) * 0.18;
+        panFlame[f].scale.set(k2, 1 + Math.sin(performance.now() * 0.03) * 0.3, k2);
+      }
+    }
     stoveGlow.visible = cooks.length > 0 && Math.sin(performance.now() * 0.02) > -0.3;
     updateSmoke(dt);
   }
@@ -831,6 +869,7 @@
     hand = { dish: c.dish, ticket: t, stage: 'cooked' };
     cooks.splice(cooks.indexOf(c), 1);
     panFood[slot].visible = false;
+    if (panFlame[slot]) panFlame[slot].visible = false;
     refreshCarry(); refreshTickets();
     beep(700, 0.1);
   }
@@ -988,6 +1027,7 @@
       }
       if (hand && hand.stage === 'raw') {
         board = { dish: hand.dish, ticket: hand.ticket, chop: 0, done: false };
+        chopStage = 0;
         if (hand.ticket) hand.ticket.state = 'board';
         hand = null;
         showBoardItem(board.dish, false);
@@ -1195,6 +1235,7 @@
     showBoardItem(null);
     cooks.length = 0;
     for (var ci = 0; ci < panFood.length; ci++) panFood[ci].visible = false;
+    for (var fi = 0; fi < panFlame.length; fi++) panFlame[fi].visible = false;
     if (stoveGlow) stoveGlow.visible = false;
     game.time = DAY_SECONDS;
     game.sales = 0; game.expenses = 0; game.arrivals = 0; game.served = 0; game.missed = 0;
@@ -1447,6 +1488,7 @@
     b.addEventListener('click', function () {
       if (owned || game.money < u.price) return;
       game.money -= u.price;
+      game.expenses += u.price;
       rest.upgrades[u.id] = 1;
       persistRest();
       if (u.id === 'microwave') addMicrowave();
@@ -1674,7 +1716,7 @@
       }
     } else if (game.mode === 'menu' || game.mode === 'end') {
       menuT += dt;
-      camera.position.set(0, 1.68, 3.0);
+      camera.position.set(0.4, 1.72, 4.7);
       camera.rotation.y = Math.sin(menuT * 0.22) * 0.18;
       camera.rotation.x = -0.04;
       camera.rotation.z = 0;
