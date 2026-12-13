@@ -944,6 +944,7 @@
     return { el: d, tx: tx, fill: fill };
   }
 
+  var custSeq = 0;
   function spawnCustomer() {
     var free = [];
     for (var i = 0; i < Math.min(SEATS.length, tablesBuilt); i++) {
@@ -967,7 +968,7 @@
     tagEl.textContent = CUSTOMER_NAMES[Math.floor(Math.random() * CUSTOMER_NAMES.length)];
     tagsEl.appendChild(tagEl);
     var c = {
-      mesh: mesh, blob: bl, seat: seat, dish: dish, state: 'walk_in',
+      id: 'c' + (++custSeq), mesh: mesh, blob: bl, seat: seat, dish: dish, state: 'walk_in',
       x: 0, z: 7.2, patience: patienceFor(game.day), maxPatience: patienceFor(game.day),
       el: b.el, tx: b.tx, fill: b.fill, tagEl: tagEl, y: 0, wp: 0, path: SEATS[seat].path
     };
@@ -1592,7 +1593,7 @@
         c.mesh.position.set(c.x, 0, c.z);
         if (c.blob) c.blob.position.set(c.x, 0.02, c.z);
         c.mesh.rotation.y = Math.atan2(s.x - c.x, s.z - c.z);
-        c.mesh.visible = Math.hypot(c.x - player.x, c.z - player.z) > 0.85;
+        c.mesh.visible = Math.hypot(c.x - player.x, c.z - player.z) > 1.0;
         if (arrived) {
           c.x = s.x; c.z = s.z;
           c.state = 'wait_order';
@@ -1601,7 +1602,16 @@
           c.mesh.rotation.y = s.rot;
         }
       } else if (c.state === 'wait_order' || c.state === 'wait_food') {
-        setMood(c.mesh, (c.patience / c.maxPatience) < 0.35);
+        var pr2 = c.patience / c.maxPatience;
+        setMood(c.mesh, pr2 < 0.35);
+        if (pr2 < 0.55) {
+          var nn = performance.now() * 0.001;
+          c.mesh.rotation.y = s.rot + Math.sin(nn * 3.4) * 0.13 * (1 - pr2);
+          c.mesh.position.y = -0.21 + Math.abs(Math.sin(nn * 4.2)) * 0.012 * (1 - pr2);
+        } else {
+          c.mesh.rotation.y = s.rot;
+          c.mesh.position.y = -0.21;
+        }
         c.patience -= dt;
         if (c.patience <= 0) { removeCustomer(c, true); continue; }
       } else if (c.state === 'eat') {
@@ -1620,7 +1630,7 @@
         c.mesh.position.set(c.x, 0, c.z);
         if (c.blob) c.blob.position.set(c.x, 0.02, c.z);
         c.mesh.rotation.y = Math.atan2(ox - c.x, oz - c.z);
-        c.mesh.visible = Math.hypot(c.x - player.x, c.z - player.z) > 0.85;
+        c.mesh.visible = Math.hypot(c.x - player.x, c.z - player.z) > 1.0;
         if (gone) { removeCustomer(c, false); continue; }
       }
       if (c.state === 'eat' && c.mesh.userData.arms) {
@@ -2275,6 +2285,7 @@
       updateKnife(dt);
       updatePans(dt);
       updateFloorFires(dt);
+      if (window.MATAMNA_NET_TICK) window.MATAMNA_NET_TICK();
       var nowMs = performance.now();
       if (panFire[0] > 0 || panFire[1] > 0 || floorFires.length) {
         if (nowMs - lastCrackle > 170) { lastCrackle = nowMs; noiseBurst(0.13, 800 + Math.random() * 900, 0.05, 0.7); }
@@ -2335,6 +2346,36 @@
   $('nameInput').value = save.name || '';
   refreshHandColors();
   requestAnimationFrame(loop);
+  if (window.MATAMNA_NET) {
+    window.MATAMNA_NET.bind({
+      getWorld: function () {
+        return {
+          day: game.day, time: game.time, money: game.money, sales: game.sales,
+          served: game.served, missed: game.missed, burns: game.burns,
+          customers: customers, tickets: tickets,
+          pans: cooks.map(function (c) {
+            return { slot: c.slot, dish: c.dish, t: c.t, flipped: c.flipped, ready: c.ready, burn: c.burn, fire: panFire[c.slot] || 0 };
+          }),
+          floorFires: floorFires, stains: stains
+        };
+      },
+      applyWorld: function () { /* اللعبة محلية دلوقتي — هنا هيتبني استقبال لقطة المضيف */ }
+    });
+    window.MATAMNA_NET.setLocalPlayer('local', {
+      x: player.x, z: player.z, yaw: player.yaw,
+      name: save.name || 'الشيف', color: save.shirt, carrying: null
+    });
+  }
+  window.MATAMNA_NET_TICK = function () {
+    if (!window.MATAMNA_NET) return;
+    var lp = window.MATAMNA_NET.players.local;
+    if (!lp) return;
+    lp.x = Math.round(player.x * 100) / 100;
+    lp.z = Math.round(player.z * 100) / 100;
+    lp.yaw = Math.round(player.yaw * 100) / 100;
+    lp.carrying = hand ? (hand.dish.id + '|' + hand.stage) : null;
+  };
+
   window.MATAMNA = { renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, stains: function () { return stains; }, stainTest: function (x, z) { addStain(x, z); }, floorFires: function () { return floorFires; }, floorFireTest: function (x, z) { spawnFloorFire(x, z); }, fire: function () { return panFire.slice(); }, panTest: function (i, d) {
     var dish = DISHES[d || 0];
     cooks.push({ slot: i || 0, dish: dish, ticket: null, t: cookDuration(), flipped: true, ready: true, burn: 0 });
