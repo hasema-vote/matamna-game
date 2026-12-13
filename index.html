@@ -110,10 +110,10 @@
   #fridgeBox{position:fixed;left:0;top:0;transform:translate(-50%,-100%);z-index:40;pointer-events:none;
     background:rgba(32,24,16,.92);border:2px solid #c99a5f;border-radius:14px;padding:8px 10px;
     min-width:132px;font-family:inherit;text-align:right;box-shadow:0 8px 20px rgba(0,0,0,.35)}
-  #fridgeBox .frt{font-size:13px;font-weight:800;color:#f0b070;margin-bottom:4px}
-  #fridgeBox .frl div{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:#f5ead8;padding:1px 0}
+  #fridgeBox .frt{font-size:12px;font-weight:800;color:#f0b070;margin-bottom:4px}
+  #fridgeBox .frl div{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:#f5ead8;padding:1px 0}
   #fridgeBox .frl b{color:#ffd9a6;font-weight:800}
-  #fridgeBox .frn{font-size:10.5px;color:#c9b08c;margin-top:4px}
+  #fridgeBox .frn{font-size:9.5px;color:#c9b08c;margin-top:4px}
   .slotRow .acts{display:flex;align-items:center;gap:6px}
   .slotRow .slotname{flex:0 0 112px;min-width:0;padding:6px 6px;border-radius:10px;border:2px solid #d9b98d;
     font-family:inherit;font-size:12px;font-weight:700;color:#3a2a17;background:#fffdf8;text-align:center}
@@ -451,10 +451,6 @@
     <input type="range" id="sfxVol" class="vol" min="0" max="100" value="85">
     <div class="srow"><span class="sec-title">حساسية الحركة والكاميرا</span><b class="sval" id="sensVal">100%</b></div>
     <input type="range" id="sensVol" class="vol" min="40" max="200" value="100">
-    <div class="srow" style="margin-top:8px">
-      <button class="btn ghost" id="resetBtn" style="border-color:#d1495b;color:#a8323f;padding:6px;font-size:12px;margin:0">امسح الخانة الحالية</button>
-      <button class="btn ghost" id="resetAllBtn" style="border-color:#d1495b;color:#a8323f;padding:6px;font-size:12px;margin:0">امسح كل الخانات</button>
-    </div>
     <div class="srow" style="margin-top:6px">
       <button class="btn" id="reCustom" style="padding:6px;font-size:12px;margin:0">غيّر شكل الشيف</button>
       <button class="btn ghost" id="setBack" style="padding:6px;font-size:12px;margin:0">رجوع</button>
@@ -523,7 +519,7 @@
 <script src="net.js?v=58"></script>
 <script src="netsrv.js?v=55"></script>
 <script src="audio.js?v=54"></script>
-<script src="game.js?v=61"></script>
+<script src="game.js?v=62"></script>
 <script src="settings-ui.js?v=1"></script>
 <div id="hurtFlash"></div>
 </body>
