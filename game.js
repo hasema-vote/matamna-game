@@ -2696,6 +2696,10 @@
       else if (n.kind === 'leave') { toast('خرج صاحبك (' + who + ')', 4); }
       else if (n.kind === 'buy') { toast(who + ' اشترى ' + (n.text || 'حاجة'), 4); }
     };
+    window.MATAMNA_NET.onJoinHost = function (hostName) {
+      toast('دخلت مطعم صاحبك (' + (hostName || 'صاحبك') + ')', 4);
+      beep(880, 0.09, 'sine');
+    };
     window.MATAMNA_NET.onLost = function () {
       toast('صاحب اللعبة خرج', 4);
       try { window.MATAMNA_NET.stop(); } catch (e) {}
@@ -2718,6 +2722,10 @@
     lp.z = Math.round(player.z * 100) / 100;
     lp.yaw = Math.round(player.yaw * 100) / 100;
     lp.carrying = hand ? (hand.dish.id + '|' + hand.stage) : null;
+    if (window.MATAMNA_NET.role() === 'host' && window.MATAMNA_NET.guestPlayers) {
+      /* المضيف بيرسم كل الضيوف اللي في الغرفة (لحد ٤) */
+      applyRemotePlayers(window.MATAMNA_NET.guestPlayers());
+    }
     if (window.MATAMNA_NET.role() === 'host') {
       var r2 = window.MATAMNA_NET.remotes();
       applyRemotePlayers({ guest: r2.p2 || null });
