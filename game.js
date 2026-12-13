@@ -2790,24 +2790,56 @@
 
   /* ---------- اللعب الجماعي: رسم اللاعب التاني + تطبيق لقطة المضيف ---------- */
   var remoteChefs = {};   // id -> mesh
+  var playerTagV = new THREE.Vector3();
   function makeRemoteChef(id, info) {
     var mesh = buildCharacter({ gender: 'boy', outfit: (window.OUTFITS && window.OUTFITS[0]) ? window.OUTFITS[0].id : 'chef' });
     mesh.position.set(info.x || 0, 0, info.z || 0);
     scene.add(mesh);
+    var nm = document.createElement('div');
+    nm.className = 'tag ptag';
+    nm.textContent = (info && info.name) || 'الشيف';
+    tagsEl.appendChild(nm);
+    mesh.userData.tagEl = nm;
     remoteChefs[id] = mesh;
     return mesh;
+  }
+  /* اسم اللاعب فوق راسه — بيظهر لما تقرب منه وبيختفي لما تبعد */
+  function updatePlayerTag(m, name) {
+    var el = m.userData && m.userData.tagEl;
+    if (!el) return;
+    if (name && el.textContent !== name) el.textContent = name;
+    var dx = m.position.x - player.x, dz = m.position.z - player.z;
+    var dist = Math.sqrt(dx * dx + dz * dz);
+    if (dist > 4.6 || game.mode !== 'play') { el.style.display = 'none'; return; }
+    playerTagV.set(m.position.x, m.position.y + 2.55, m.position.z).project(camera);
+    if (playerTagV.z > 1) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    var tx = (playerTagV.x * 0.5 + 0.5) * window.innerWidth;
+    var ty = (-playerTagV.y * 0.5 + 0.5) * window.innerHeight;
+    tx = Math.max(40, Math.min(window.innerWidth - 40, tx));
+    ty = Math.max(70, Math.min(window.innerHeight - 36, ty));
+    el.style.left = tx + 'px';
+    el.style.top = ty + 'px';
+    var a = Math.max(0.15, Math.min(1, (4.6 - dist) / 1.4));
+    el.style.opacity = a.toFixed(2);
+    el.style.fontSize = (11 + a * 3).toFixed(0) + 'px';
   }
   function applyRemotePlayers(map) {
     if (!map) return;
     for (var id in map) {
       var p = map[id];
       if (!p || p.x === undefined) {
-        if (remoteChefs[id]) { scene.remove(remoteChefs[id]); delete remoteChefs[id]; }
+        if (remoteChefs[id]) {
+          if (remoteChefs[id].userData && remoteChefs[id].userData.tagEl && remoteChefs[id].userData.tagEl.parentNode)
+            remoteChefs[id].userData.tagEl.parentNode.removeChild(remoteChefs[id].userData.tagEl);
+          scene.remove(remoteChefs[id]); delete remoteChefs[id];
+        }
         continue;
       }
       var m = remoteChefs[id] || makeRemoteChef(id, p);
       m.position.x = p.x; m.position.z = p.z;
       if (p.yaw !== undefined) m.rotation.y = p.yaw + Math.PI;
+      updatePlayerTag(m, p.name);
     }
   }
   function adoptCustomer(cs) {
