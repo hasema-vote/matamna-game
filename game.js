@@ -2544,7 +2544,7 @@
   document.addEventListener('freeze', function () { autoSave(true); });
 
   /* ---------- التلاجة: بتوريك المكونات اللي جواها وعددها ---------- */
-  var fridgeEl = null, fridgeBuilt = false;
+  var fridgeEl = null, fridgeBuilt = false, _fv = new THREE.Vector3();
   function paintFridge() {
     var near = game.mode === 'play' && Math.hypot(player.x - 5.0, player.z + 4.6) < 2.4;
     if (!fridgeEl) fridgeEl = document.getElementById('fridgeBox');
@@ -2566,6 +2566,18 @@
       var e = document.getElementById('fr_' + g.id);
       if (e) { var txt = '× ' + stockOf(g.id); if (e.textContent !== txt) e.textContent = txt; }
     });
+    /* البانل متعلّق فوق التلاجة نفسها في المشهد — بيتحرك مع الكاميرا */
+    _fv.set(5.0, 1.85, -4.6).project(camera);
+    if (_fv.z > 1) { fridgeEl.classList.add('hidden'); return; }
+    var w = window.innerWidth, h = window.innerHeight;
+    var sx = (_fv.x * 0.5 + 0.5) * w;
+    var sy = (-_fv.y * 0.5 + 0.5) * h;
+    var bw = fridgeEl.offsetWidth || 140, bh = fridgeEl.offsetHeight || 120;
+    /* البانل يفضل جوّه الشاشة مهما كان الارتفاع */
+    sx = Math.max(bw / 2 + 6, Math.min(w - bw / 2 - 6, sx));
+    sy = Math.max(bh + 6, Math.min(h - 6, sy));
+    fridgeEl.style.left = Math.round(sx) + 'px';
+    fridgeEl.style.top = Math.round(sy) + 'px';
     fridgeEl.classList.remove('hidden');
   }
 
