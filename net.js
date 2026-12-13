@@ -189,7 +189,8 @@
       '#netListBox button{display:flex;justify-content:space-between;align-items:center;gap:8px;',
       '  width:100%;padding:6px 10px;border-radius:10px;border:2px solid #e2c9a2;background:#fffaf0;',
       '  font-family:inherit;font-size:12.5px;font-weight:800;color:#6b4a2a;cursor:pointer}',
-      '#netListBox button span{font-weight:600;font-size:11px;color:#8a7455;direction:ltr}'
+      '#netListBox button span{font-weight:600;font-size:11px;color:#8a7455;direction:ltr}',
+      '#netHint{font-size:10.5px;color:#9a8364;margin:-2px 0 2px;text-align:right}'
     ].join('');
     document.head.appendChild(st);
 
@@ -199,14 +200,11 @@
       '<div id="netCard">',
       '  <h3>العب مع صاحبك</h3>',
       '  <div id="netStatus">العب مع صاحبك على نفس الشبكة — من غير نت</div>',
-      '  <div class="netsep">اختار الخانة اللي هتفتحها</div>',
-      '  <div id="netSlots"><button type="button" class="slotbtn" data-slot="0">خانة ١</button><button type="button" class="slotbtn" data-slot="1">خانة ٢</button><button type="button" class="slotbtn" data-slot="2">خانة ٣</button></div>',
-      '  <button class="nbtn pri" id="netHostBtn">افتح مطعمي للصحاب (المضيف)</button>',
-      '  <div id="netCodeBox" class="hidden"><div id="netCode" style="letter-spacing:0;font-size:16px">----</div></div>',
-      '  <div class="netsep">أو العب في مطعم صاحبك</div>',
+      '  <div id="netCodeBox" class="hidden"><div id="netCode" style="letter-spacing:0;font-size:15px">----</div></div>',
       '  <button class="nbtn" id="netAutoBtn">١) دخول تلقائي — دوّر على أي مطعم مفتوح</button>',
       '  <div class="netsep">٢) اكتب الآي بي</div>',
       '  <input id="netCodeInput" inputmode="text" placeholder="IP" dir="ltr">',
+      '  <div id="netHint">البحث التلقائي مش متاح في المتصفح — استخدم التطبيق</div>',
       '  <div id="netRow"><button class="nbtn" id="netJoinBtn">اتصل</button></div>',
       '  <div class="netsep">٣) السيرفرات المفتوحة دلوقتي</div>',
       '  <div id="netListBox"><div class="nempty">لسه مفيش — دوس «١» يدوّر</div></div>',
@@ -217,39 +215,27 @@
 
     var $ = function (id) { return document.getElementById(id); };
     $('netClose').addEventListener('click', function () { d.classList.add('hidden'); });
-    /* اختيار الخانة اللي هتتفتح للصحاب */
-    var slotBtns = $('netSlots') ? $('netSlots').querySelectorAll('button') : [];
-    var actSlot = 0;
-    try { actSlot = parseInt(localStorage.getItem('matamna_active_slot') || '0', 10) || 0; } catch (e) {}
-    function markSlot(i) {
-      Array.prototype.forEach.call(slotBtns, function (x) {
-        x.classList.toggle('on', parseInt(x.getAttribute('data-slot'), 10) === i);
-      });
-    }
-    markSlot(actSlot);
-    Array.prototype.forEach.call(slotBtns, function (b) {
-      b.addEventListener('click', function () {
-        var i = parseInt(b.getAttribute('data-slot'), 10) || 0;
-        if (window.MATAMNA && window.MATAMNA.loadSlot) { try { window.MATAMNA.loadSlot(i); } catch (e) {} }
-        markSlot(i);
-        $('netStatus').textContent = 'هتفتح خانة ' + (i + 1) + ' — دوس الزرار البرتقالي';
-      });
-    });
-    $('netHostBtn').addEventListener('click', function () {
+    /* الغرفة بتفتح لوحدها أول ما اللعب يبدأ — مفيش زرار للمضيف */
+    Net.autoHost = function () {
+      if (Net.mode === 'client') return;
+      if (Net.mode === 'host' || (Net.role && Net.role() === 'host')) return;
+      var st = function (t) { var e = document.getElementById('netStatus'); if (e) e.textContent = t; };
+      var showAddr = function (u) {
+        var box = document.getElementById('netCodeBox'), c = document.getElementById('netCode');
+        if (box && c && u) { box.classList.remove('hidden'); c.textContent = u.replace(/^https?:\/\//, ''); }
+        return u.replace(/^https?:\/\//, '');
+      };
       if (Net.startServer) {
-        $('netStatus').textContent = 'بشغّل السيرفر…';
         Net.startServer(function (err, urls) {
-          if (err) { $('netStatus').textContent = err; return; }
+          if (err) { st('الغرفة بتفتح لوحدها في التطبيق — في المتصفح اكتب آي بي صاحبك'); return; }
           var u = (urls && urls[0]) || '';
-          var box = $('netCodeBox');
-          if (box) box.classList.remove('hidden');
-          $('netCode').textContent = u.replace(/^https?:\/\//, '');
-          $('netStatus').textContent = 'السيرفر شغال — صاحبك يفتح العنوان ده في المتصفح على نفس الشبكة، أو يكتبه هنا ويضغط انضم';
+          st(u ? 'مطعمك مفتوح للصحاب على ' + showAddr(u) : 'مطعمك مفتوح للصحاب');
         });
         return;
       }
-      Net.hostStart(function (msg) { $('netStatus').textContent = msg; });
-    });
+      if (Net.hostStart) Net.hostStart(function (msg) { st(msg); });
+    };
+
     function showList(list, blocked) {
       var box = $('netListBox');
       if (!box) return;
@@ -261,7 +247,7 @@
         p.style.color = '#8a7455';
         p.textContent = blocked
           ? 'المتصفح منع البحث التلقائي على الشبكة. اكتب الآي بي تحت (جوه التطبيق البحث بيشتغل).'
-          : 'مفيش مطعم مفتوح دلوقتي على الشبكة. اتأكد إن صاحبك داس «افتح مطعمي».';
+          : 'مفيش مطعم مفتوح دلوقتي على الشبكة. اتأكد إن صاحبك فاتح اللعبة وبدأ يلعب.';
         box.appendChild(p);
         return;
       }
