@@ -412,7 +412,14 @@
     var rAnt = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 6), mat(0xb9c0c6));
     rAnt.position.set(0.18, 0.24, 0);
     radioMesh.add(rAnt);
-    radioMesh.position.set(-3.2, 1.15, -2.0);
+    /* رف خشبي صغير على حيطة نص المطعم والراديو عليه */
+    var rShelf = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.07, 0.3), mat(0x8a5a34));
+    rShelf.position.set(1.85, 1.44, -5.7); scene.add(rShelf);
+    var rBraceL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.24), mat(0x7a4b2a));
+    rBraceL.position.set(1.47, 1.32, -5.72); scene.add(rBraceL);
+    var rBraceR = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.24), mat(0x7a4b2a));
+    rBraceR.position.set(2.23, 1.32, -5.72); scene.add(rBraceR);
+    radioMesh.position.set(1.85, 1.62, -5.66);
     scene.add(radioMesh);
     if (window.RADIO) { try { window.RADIO.attach(scene, camera, radioMesh); } catch (e) {} }
 
@@ -1522,7 +1529,7 @@
     consider({ type: 'sink' }, -4.6, -4.9, 1.9);
     consider({ type: 'ext' }, 2.55, -5.0, 1.9);
     consider({ type: 'store' }, -6.0, -1.6, 2.0);
-    consider({ type: 'radio' }, -3.2, -2.4, 1.7);
+    consider({ type: 'radio' }, 1.85, -5.0, 1.9);
     for (var i = 0; i < customers.length; i++) {
       var c = customers[i];
       if (c.state !== 'wait_order' && c.state !== 'wait_food') continue;
