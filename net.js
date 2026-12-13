@@ -164,21 +164,28 @@
       '#netUI{position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;',
       'background:rgba(18,14,10,.55);padding:10px}',
       '#netUI.hidden{display:none}',
-      '#netCard{background:#fff7ea;border:2px solid #c99a5f;border-radius:16px;padding:12px 14px;',
-      'max-width:420px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.4);text-align:center}',
-      '#netCard h3{margin:0 0 6px;font-size:18px;color:#8a4b1e}',
-      '#netStatus{font-size:13px;color:#6c5a45;margin:4px 0 8px;min-height:18px;font-weight:700}',
-      '#netCard .nbtn{display:block;width:100%;margin-top:7px;padding:10px;border:none;border-radius:12px;',
-      'font-family:inherit;font-size:15px;font-weight:800;background:#f0dcbd;color:#3a2a17;',
+      '#netCard{background:#fff7ea;border:2px solid #c99a5f;border-radius:14px;padding:7px 10px;',
+      'max-width:420px;width:100%;max-height:96vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.4);text-align:center}',
+      '#netCard .nempty{font-size:11px;line-height:1.2;color:#8a7455;padding:0 2px}',
+      '#netCard h3{margin:0 0 2px;font-size:15px;line-height:1.15;color:#8a4b1e}',
+      '#netStatus{font-size:11px;line-height:1.2;color:#6c5a45;margin:1px 0 3px;font-weight:700}',
+      '#netCard .nbtn{display:block;width:100%;margin-top:4px;padding:5px;border:none;border-radius:10px;',
+      'font-family:inherit;font-size:13px;line-height:1.15;font-weight:800;background:#f0dcbd;color:#3a2a17;',
       'border-bottom:3px solid #c9a474;cursor:pointer}',
       '#netCard .nbtn.pri{background:#e0863c;color:#fff9ef;border-bottom-color:#a85a1f}',
-      '#netCard .nbtn.gho{background:transparent;border:2px solid #c9a474;font-size:13px;padding:7px}',
+      '#netCard .nbtn.gho{background:transparent;border:2px solid #c9a474;font-size:12.5px;padding:5px}',
       '#netCode{font-size:26px;font-weight:900;letter-spacing:6px;color:#8a4b1e;margin:6px 0}',
-      '#netCodeInput{width:100%;padding:10px;border-radius:12px;border:2px solid #d9b98d;',
-      'font-family:inherit;font-size:20px;font-weight:800;text-align:center;letter-spacing:8px;',
-      'background:#fffdf8;color:#2b2015;margin-top:6px}',
+      '#netCodeInput{width:100%;padding:6px;border-radius:10px;border:2px solid #d9b98d;',
+      'font-family:inherit;font-size:15px;line-height:1.2;font-weight:800;text-align:center;letter-spacing:3px;',
+      'background:#fffdf8;color:#2b2015;margin-top:4px}',
       '#netRow{display:flex;gap:6px}',
-      '#netRow .nbtn{margin-top:6px}'
+      '#netRow .nbtn{margin-top:6px}',
+      '#netCard .netsep{font-size:10.5px;line-height:1.1;font-weight:800;color:#8a7455;margin:4px 0 1px}',
+      '#netListBox{display:flex;flex-direction:column;gap:4px;margin-top:4px}',
+      '#netListBox button{display:flex;justify-content:space-between;align-items:center;gap:8px;',
+      '  width:100%;padding:6px 10px;border-radius:10px;border:2px solid #e2c9a2;background:#fffaf0;',
+      '  font-family:inherit;font-size:12.5px;font-weight:800;color:#6b4a2a;cursor:pointer}',
+      '#netListBox button span{font-weight:600;font-size:11px;color:#8a7455;direction:ltr}'
     ].join('');
     document.head.appendChild(st);
 
@@ -187,11 +194,16 @@
     d.innerHTML = [
       '<div id="netCard">',
       '  <h3>العب مع صاحبك</h3>',
-      '  <div id="netStatus">اعمل غرفة وادّي الكود لصاحبك، أو اكتب الكود اللي هو أداهولك</div>',
-      '  <button class="nbtn pri" id="netHostBtn">اعمل غرفة</button>',
-      '  <div id="netCodeBox" class="hidden"><div id="netCode">----</div></div>',
-      '  <input id="netCodeInput" inputmode="text" placeholder="IP المضيف (مثال 192.168.43.1:8080)">',
-      '  <div id="netRow"><button class="nbtn" id="netJoinBtn">انضم</button></div>',
+      '  <div id="netStatus">العب مع صاحبك على نفس الشبكة — من غير نت</div>',
+      '  <button class="nbtn pri" id="netHostBtn">افتح مطعمي للصحاب (المضيف)</button>',
+      '  <div id="netCodeBox" class="hidden"><div id="netCode" style="letter-spacing:0;font-size:16px">----</div></div>',
+      '  <div class="netsep">أو العب في مطعم صاحبك</div>',
+      '  <button class="nbtn" id="netAutoBtn">١) دخول تلقائي — دوّر على أي مطعم مفتوح</button>',
+      '  <div class="netsep">٢) اكتب الآي بي</div>',
+      '  <input id="netCodeInput" inputmode="text" placeholder="192.168.43.1:8080">',
+      '  <div id="netRow"><button class="nbtn" id="netJoinBtn">اتصل</button></div>',
+      '  <div class="netsep">٣) السيرفرات المفتوحة دلوقتي</div>',
+      '  <div id="netListBox"><div class="nempty">لسه مفيش — دوس «١» يدوّر</div></div>',
       '  <button class="nbtn gho" id="netClose">رجوع</button>',
       '</div>'
     ].join('');
@@ -214,6 +226,53 @@
       }
       Net.hostStart(function (msg) { $('netStatus').textContent = msg; });
     });
+    function showList(list, blocked) {
+      var box = $('netListBox');
+      if (!box) return;
+      box.classList.remove('hidden');
+      box.innerHTML = '';
+      if (!list.length) {
+        var p = document.createElement('div');
+        p.style.fontSize = '12px';
+        p.style.color = '#8a7455';
+        p.textContent = blocked
+          ? 'المتصفح منع البحث التلقائي على الشبكة. اكتب الآي بي تحت (جوه التطبيق البحث بيشتغل).'
+          : 'مفيش مطعم مفتوح دلوقتي على الشبكة. اتأكد إن صاحبك داس «افتح مطعمي».';
+        box.appendChild(p);
+        return;
+      }
+      list.forEach(function (s2) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        var t = document.createElement('b');
+        t.textContent = s2.name;
+        var sp = document.createElement('span');
+        sp.textContent = s2.host;
+        b.appendChild(t); b.appendChild(sp);
+        b.addEventListener('click', function () {
+          Net.joinHost(s2.host);
+          $('netStatus').textContent = 'دخلت مطعم «' + s2.name + '» — يلا نطبخ';
+          if (window.MATAMNA_NET_HIDE) window.MATAMNA_NET_HIDE();
+        });
+        box.appendChild(b);
+      });
+    }
+    $('netAutoBtn').addEventListener('click', function () {
+      if (!Net.scan) { $('netStatus').textContent = 'البحث مش متاح'; return; }
+      $('netStatus').textContent = 'بدوّر على مطاعم مفتوحة على الشبكة…';
+      Net.scan(null).then(function (res) {
+        showList(res.list, res.blocked);
+        if (res.list.length === 1) {
+          Net.joinHost(res.list[0].host);
+          $('netStatus').textContent = 'لقيت مطعم «' + res.list[0].name + '» — دخلت';
+          if (window.MATAMNA_NET_HIDE) window.MATAMNA_NET_HIDE();
+        } else if (res.list.length > 1) {
+          $('netStatus').textContent = 'لقيت ' + res.list.length + ' مطاعم — اختار واحد';
+        } else {
+          $('netStatus').textContent = res.blocked ? 'المتصفح منع البحث — اكتب الآي بي تحت' : 'مفيش مطعم مفتوح';
+        }
+      });
+    });
     $('netJoinBtn').addEventListener('click', function () {
       var v = ($('netCodeInput').value || '').trim();
       if (!v) { $('netStatus').textContent = 'اكتب IP المضيف'; return; }
@@ -221,7 +280,14 @@
       if (Net.clientPoll) {
         Net.clientPoll(v, 'الشيف');
         $('netStatus').textContent = 'بحاول أدخل على ' + v + '…';
-        setTimeout(function () { if (Net.mode === 'client') $('netStatus').textContent = 'دخلت! يلا نطبخ'; }, 2500);
+        setTimeout(function () {
+          if (Net.mode === 'client') {
+            $('netStatus').textContent = 'دخلت! يلا نطبخ';
+            if (window.MATAMNA_NET_HIDE) window.MATAMNA_NET_HIDE();
+          } else {
+            $('netStatus').textContent = 'مش قادر أوصل لـ' + v + ' — اتأكد من الآي بي وإنكم على نفس الشبكة';
+          }
+        }, 3000);
         return;
       }
       $('netStatus').textContent = 'الطريقة دي محتاجة نسخة التطبيق';
