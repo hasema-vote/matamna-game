@@ -12,6 +12,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Apply icon assets patch
+        run: |
+          git apply android-res.patch
+          ls -la android-res | head
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -53,6 +58,14 @@ jobs:
       - name: Sync
         run: npx cap sync android
 
+      - name: Apply app icons
+        run: |
+          test -d android/app/src/main/res/mipmap-anydpi-v26
+          cp -R android-res/. android/app/src/main/res/
+          echo "--- launcher icons in place ---"
+          ls -l android/app/src/main/res/mipmap-xxxhdpi
+          cat android/app/src/main/res/values/ic_launcher_background.xml
+
       - name: Build debug APK
         run: |
           cd android
@@ -72,8 +85,8 @@ jobs:
       - name: Publish APK to Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1
-          name: مطعمنا v1
+          tag_name: v2
+          name: مطعمنا v2
           body: نسخة تجريبية من لعبة مطعمنا
           files: matamna.apk
           fail_on_unmatched_files: true
