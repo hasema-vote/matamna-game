@@ -372,12 +372,11 @@
       '  </div>',
       '  <div id="netGuestSec">',
       '    <div id="netRow">',
-      '      <input id="netCodeInput" inputmode="numeric" placeholder="اكتب الكود" dir="ltr" style="flex:2">',
+      '      <input id="netCodeInput" inputmode="text" placeholder="الكود أو العنوان" dir="ltr" style="flex:2">',
       '      <button class="nbtn" id="netJoinBtn" style="flex:1;margin-top:0">ادخل</button>',
       '    </div>',
       '    <div id="netRow" style="margin-top:4px">',
-      '      <input id="netIpInput" inputmode="text" placeholder="IP" dir="ltr" style="flex:2">',
-      '      <button class="nbtn gho" id="netScanBtn" style="flex:1;margin-top:0">بحث</button>',
+      '      <button class="nbtn gho" id="netScanBtn" style="flex:1">بحث</button>',
       '    </div>',
       '  </div>',
       '  <div id="netRow" style="margin-top:4px">',
@@ -541,7 +540,8 @@
 
     $('netScanBtn').addEventListener('click', function () {
       var box = $('netFound');
-      var typed = ($('netIpInput') && $('netIpInput').value || '').trim();
+      var typed = ($('netCodeInput') && $('netCodeInput').value || '').trim();
+      if (/^\d{4}$/.test(typed)) { Net.clientJoin(typed, function (msg) { $('netStatus').textContent = msg; }); return; }
       if (box) box.innerHTML = '';
       $('netStatus').textContent = 'بدور…';
       function tryAddr(addr) {
@@ -571,7 +571,7 @@
       }
       if (typed) { tryAddr(/:\d+$/.test(typed) ? typed : (typed + ':8080')); return; }
       Net.findLanRoom(function (addr2, why) {
-        if (addr2) { if ($('netIpInput')) $('netIpInput').value = addr2; tryAddr(addr2); return; }
+        if (addr2) { if ($('netCodeInput') && !$('netCodeInput').value) $('netCodeInput').value = addr2; tryAddr(addr2); return; }
         $('netStatus').textContent = (why === 'bridge') ? 'مش قادر أقرا عنوان الشبكة — اكتبه بنفسك' : 'مفيش غرفة مفتوحة دلوقتي';
       });
     });
@@ -607,7 +607,7 @@
       }
       try { readLanIp(); refreshDiag(); } catch (e) {}
       try {
-        var ipIn = document.getElementById('netIpInput');
+        var ipIn = document.getElementById('netCodeInput');
         var LI = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LanInfo;
         if (ipIn && !ipIn.value && LI && LI.getNet) {
           LI.getNet().then(function (r) {
