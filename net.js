@@ -200,7 +200,8 @@
       '<div id="netCard">',
       '  <h3>العب مع صاحبك</h3>',
       '  <div id="netStatus">العب مع صاحبك على نفس الشبكة — من غير نت</div>',
-      '  <div id="netCodeBox" class="hidden"><div id="netCode" style="letter-spacing:0;font-size:15px">----</div></div>',
+      '  <div id="netCodeBox" class="hidden"><div id="netCode" style="letter-spacing:0;font-size:15px">----</div>',
+      '    <button class="nbtn" id="netCopy" style="margin-top:4px">انسخ العنوان</button></div>',
       '  <button class="nbtn" id="netAutoBtn">١) دخول تلقائي — دوّر على أي مطعم مفتوح</button>',
       '  <div class="netsep">٢) اكتب الآي بي</div>',
       '  <input id="netCodeInput" inputmode="text" placeholder="IP" dir="ltr">',
@@ -223,9 +224,32 @@
       var st = function (t) { var e = document.getElementById('netStatus'); if (e) e.textContent = t; };
       var showAddr = function (u) {
         var box = document.getElementById('netCodeBox'), c = document.getElementById('netCode');
-        if (box && c && u) { box.classList.remove('hidden'); c.textContent = u.replace(/^https?:\/\//, ''); }
-        return u.replace(/^https?:\/\//, '');
+        var clean = String(u || '').replace(/^https?:\/\//, '');
+        if (box && c && clean) {
+          box.classList.remove('hidden');
+          c.textContent = 'عنوان مطعمك: ' + clean;
+          c.setAttribute('data-addr', clean);
+          c.style.letterSpacing = '0';
+          c.style.fontSize = '14px';
+          c.style.direction = 'ltr';
+        }
+        return clean;
       };
+      var copyBtn = document.getElementById('netCopy');
+      if (copyBtn && !copyBtn.__wired) {
+        copyBtn.__wired = true;
+        copyBtn.addEventListener('click', function () {
+          var c = document.getElementById('netCode');
+          var v = (c && (c.getAttribute('data-addr') || c.textContent)) || '';
+          v = v.replace('عنوان مطعمك: ', '').trim();
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v);
+            else { var ta = document.createElement('textarea'); ta.value = v; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
+            var st2 = document.getElementById('netStatus');
+            if (st2) st2.textContent = 'اتنسخ — ابعته لصاحبك';
+          } catch (e) {}
+        });
+      }
       if (Net.startServer) {
         Net.startServer(function (err, urls) {
           if (err) {
