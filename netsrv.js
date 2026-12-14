@@ -210,6 +210,8 @@
   };
 
   Net.serverUrls = function () { return urls; };
+  Net.serverPort = function () { return port; };
+  Net.serverRunning = function () { return running; };
 
   /* قفل السيرفر والإشعار بتاعه */
   Net.stopServer = function () {
