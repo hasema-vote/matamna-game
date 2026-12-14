@@ -2080,6 +2080,7 @@
     dayClosing = true;
     if ($('helpBtn')) $('helpBtn').classList.remove('hidden');
     if ($('setBtn')) $('setBtn').classList.remove('hidden');
+    if ($('invBtn')) $('invBtn').classList.remove('hidden');
     hudEl.classList.remove('hidden');
     if ($('startDayBtn')) $('startDayBtn').style.display = '';
     if (window.AUDIO) window.AUDIO.music('play');
@@ -2111,6 +2112,7 @@
     game.mode = 'end';
     if ($('helpBtn')) $('helpBtn').classList.add('hidden');
     if ($('setBtn')) $('setBtn').classList.add('hidden');
+    if ($('invBtn')) $('invBtn').classList.add('hidden');
     if (toastEl) toastEl.style.display = 'none';
     hudEl.classList.add('hidden');
     /* زرار اليوم الجديد للمضيف/صاحب المطعم بس — الضيف ميشوفهوش */
@@ -2807,8 +2809,29 @@
   $('settingsBtn').addEventListener('click', function () { paintSettings(); showScreen('settings'); });
   /* إعدادات جوه اللعب نفسه: بيفتح نفس الشاشة وبيوقف اليوم لحد ما ترجع */
   var radioFromPlay = false;
+  /* الراديو حصري: لاعب واحد بس يستخدمه، ورسالة واضحة لو حد تاني شغاله */
+  var radioLock = null;
+  function radioBusy() {
+    if (!radioLock) return null;
+    var me = save.name || 'الشيف';
+    if (radioLock.name === me) return null;
+    if (Date.now() - (radioLock.t || 0) > 180000) { radioLock = null; return null; }
+    return radioLock.name;
+  }
+  function setRadioLock(on) {
+    var me = save.name || 'الشيف';
+    radioLock = on ? { name: me, t: Date.now() } : null;
+    try {
+      if (window.MATAMNA_NET && window.MATAMNA_NET.sendAct && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client') {
+        window.MATAMNA_NET.sendAct(on ? 'radio_lock' : 'radio_unlock', { name: me });
+      }
+    } catch (e) {}
+  }
   function openRadio() {
     if (game.mode !== 'play') return;
+    var busy = radioBusy();
+    if (busy) { toast('الراديو مستخدم دلوقتي (' + busy + ')', 2.6); try { beep(240, 0.16, 'square'); } catch (e) {} return; }
+    setRadioLock(true);
     var N = window.MATAMNA_NET;
     var solo = !N || ((!N.mode || N.mode === 'local') && (!N.role || N.role() === 'local'));
     radioFromPlay = solo;
@@ -2819,6 +2842,7 @@
     showScreen('radio');
   }
   if ($('radioBack')) $('radioBack').addEventListener('click', function () {
+    setRadioLock(false);
     if (radioFromPlay) {
       radioFromPlay = false;
       hideAllScreens();
@@ -2924,12 +2948,12 @@
   if ($('endBackBtn')) $('endBackBtn').addEventListener('click', enterPrep);
   if ($('startDayBtn')) $('startDayBtn').addEventListener('click', nextDay);
   if ($('invBtn')) $('invBtn').addEventListener('click', openInv);
-  if ($('radioBtn')) $('radioBtn').addEventListener('click', function () { try { openRadio(); } catch (e) {} });
   if ($('exitBtn')) $('exitBtn').addEventListener('click', function () {
     game.mode = 'menu';
     hideAllScreens();
     if ($('helpBtn')) $('helpBtn').classList.add('hidden');
     if ($('setBtn')) $('setBtn').classList.add('hidden');
+    if ($('invBtn')) $('invBtn').classList.add('hidden');
     hudEl.classList.add('hidden');
     if ($('startDayBtn')) $('startDayBtn').style.display = 'none';
     prepMode = false;
@@ -3267,13 +3291,15 @@
           pans: cooks.map(function (c) {
             return { slot: c.slot, dish: c.dish, t: c.t, flipped: c.flipped, ready: c.ready, burn: c.burn, fire: panFire[c.slot] || 0 };
           }),
-          floorFires: floorFires, stains: stains
+          floorFires: floorFires, stains: stains, radioLock: radioLock
         };
       },
       applyWorld: applyNetWorld
     });
     /* أفعال اللاعب التاني: المضيف ينفّذها من مكانه هو */
     window.MATAMNA_NET.onRemoteAction = function (id, type, data) {
+      if (type === 'radio_lock') { radioLock = { name: (data && data.name) || 'الشيف', t: Date.now() }; return; }
+      if (type === 'radio_unlock') { radioLock = null; return; }
       var rp = window.MATAMNA_NET.remotes()[id];
       if (!rp) return;
       var sx = player.x, sz = player.z, sy = player.yaw;
@@ -3399,6 +3425,7 @@
     return c;
   }
   function applyNetWorld(s) {
+    if (s && s.radioLock !== undefined) radioLock = s.radioLock;
     if (!s) return;
     game.day = s.day; game.time = s.time; game.money = s.money;
     game.sales = s.sales; game.served = s.served; game.missed = s.missed;
@@ -3439,7 +3466,7 @@
     applyRemotePlayers(s.players);
   }
 
-  window.MATAMNA = { camera: camera, enterPrep: enterPrep, prepMode: function () { return prepMode; }, placeOrder: placeOrder, deliveries: function () { return deliveries; }, openInv: openInv, paintInv: paintInv, ingIds: function () { return INGREDIENTS.map(function (x) { return x.id + ':' + x.price; }); }, loadSlot: function (i) { loadSlot(i); }, activeSlot: function () { return activeSlot; }, dishIds: function () { return DISHES.map(function (d) { return d.id; }); }, renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, stains: function () { return stains; }, stainTest: function (x, z) { addStain(x, z); }, floorFires: function () { return floorFires; }, floorFireTest: function (x, z) { spawnFloorFire(x, z); }, fire: function () { return panFire.slice(); }, panTest: function (i, d) {
+  window.MATAMNA = { camera: camera, radioLock: function () { return radioLock; }, radioBusy: radioBusy, enterPrep: enterPrep, prepMode: function () { return prepMode; }, placeOrder: placeOrder, deliveries: function () { return deliveries; }, openInv: openInv, paintInv: paintInv, ingIds: function () { return INGREDIENTS.map(function (x) { return x.id + ':' + x.price; }); }, loadSlot: function (i) { loadSlot(i); }, activeSlot: function () { return activeSlot; }, dishIds: function () { return DISHES.map(function (d) { return d.id; }); }, renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, stains: function () { return stains; }, stainTest: function (x, z) { addStain(x, z); }, floorFires: function () { return floorFires; }, floorFireTest: function (x, z) { spawnFloorFire(x, z); }, fire: function () { return panFire.slice(); }, panTest: function (i, d) {
     var dish = DISHES[d || 0];
     cooks.push({ slot: i || 0, dish: dish, ticket: null, t: cookDuration(), flipped: true, ready: true, burn: 0 });
     panFood[i || 0].visible = true;
