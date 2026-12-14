@@ -127,7 +127,7 @@ jobs:
           vc = os.environ.get('GITHUB_RUN_NUMBER', '1')
           s = re.sub(r'versionCode\s+\d+', 'versionCode ' + vc, s, count=1)
           # رقم العرض بيتغير يدوي في الوركفلو (1.0, 1.1, ...) — مش مربوط برقم التشغيل
-          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "2.4"', s, count=1)
+          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "2.5"', s, count=1)
           open(p, 'w', encoding='utf-8').write(s)
           print([l.strip() for l in s.splitlines() if 'version' in l][:4])
           EOF
@@ -159,8 +159,8 @@ jobs:
       - name: Publish APK to Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v27
-          name: مطعمنا v27
+          tag_name: v28
+          name: مطعمنا v28
           body: نسخة تجريبية من لعبة مطعمنا
           files: matamna.apk
           fail_on_unmatched_files: true
