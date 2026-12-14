@@ -49,18 +49,38 @@
   }
 
   function addFiles(list, cb) {
-    if (!db || !list || !list.length) { cb && cb(); return; }
-    var tx = db.transaction(STORE, 'readwrite'), st = tx.objectStore(STORE), n = 0;
+    if (!db) { lastErr = 'db-closed'; cb && cb(0); return; }
+    if (!list || !list.length) { cb && cb(0); return; }
+    var arr = [];
     Array.prototype.forEach.call(list, function (f) {
-      if (!f || !f.type || f.type.indexOf('audio') !== 0) {
-        if (f && /\.(mp3|m4a|wav|ogg|aac)$/i.test(f.name || '')) { /* نقبله بالاسم */ } else return;
-      }
-      st.add({ name: f.name || 'أغنية', type: f.type || '', blob: f });
-      n++;
+      if (!f) return;
+      var nm = f.name || 'أغنية';
+      var okType = f.type && f.type.indexOf('audio') === 0;
+      var okName = /\.(mp3|m4a|wav|ogg|aac|opus|flac|3gp|amr)$/i.test(nm);
+      if (okType || okName) arr.push(f);
     });
-    tx.oncomplete = function () { loadAll(function () { paint(); cb && cb(n); }); };
-    tx.onerror = function (e) { lastErr = 'tx:' + ((e && e.target && e.target.error && e.target.error.name) || '?'); cb && cb(0); };
-    tx.onabort = function (e) { lastErr = 'abort:' + ((e && e.target && e.target.error && e.target.error.name) || '?'); cb && cb(0); };
+    if (!arr.length) { lastErr = 'type'; cb && cb(0); return; }
+    var blobs = [], pending = arr.length, failed = 0;
+    function done() {
+      if (--pending > 0) return;
+      if (!blobs.length) { lastErr = 'read'; cb && cb(0); return; }
+      var tx = db.transaction(STORE, 'readwrite'), st = tx.objectStore(STORE), n = 0;
+      blobs.forEach(function (b) { try { st.add(b); n++; } catch (e) { failed++; } });
+      tx.oncomplete = function () { loadAll(function () { paint(); cb && cb(n); }); };
+      tx.onerror = function (e) { lastErr = 'tx:' + ((e && e.target && e.target.error && e.target.error.name) || '?'); cb && cb(0); };
+      tx.onabort = function (e) { lastErr = 'abort:' + ((e && e.target && e.target.error && e.target.error.name) || '?'); cb && cb(0); };
+    }
+    arr.forEach(function (f) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        try {
+          blobs.push({ name: f.name || 'أغنية', type: f.type || 'audio/mpeg', blob: new Blob([fr.result], { type: f.type || 'audio/mpeg' }) });
+        } catch (e) { failed++; }
+        done();
+      };
+      fr.onerror = function () { failed++; lastErr = 'read'; done(); };
+      try { fr.readAsArrayBuffer(f); } catch (e) { failed++; lastErr = 'read'; done(); }
+    });
   }
 
   function removeAt(i) {
@@ -178,7 +198,15 @@
     if (inp && !inp.__bound) {
       inp.__bound = true;
       inp.addEventListener('change', function () {
-        addFiles(inp.files, function () { inp.value = ''; });
+        addFiles(inp.files, function (n) {
+          inp.value = '';
+          var now = $('radioNow');
+          if (!n && now) {
+            now.textContent = (lastErr === 'type')
+              ? 'الملف ده مش صوت — اختار أغنية (mp3/m4a/wav)'
+              : 'مش قادر أضيف الملف — جرّب أغنية تانية أو مساحة أكبر';
+          }
+        });
       });
     }
     var b;
