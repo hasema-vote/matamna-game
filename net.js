@@ -257,7 +257,7 @@
       '    <div id="netAddr">—</div>',
       '    <button class="nbtn" id="netHostBtn" style="margin-top:4px">افتح غرفة وطلع كود</button>',
       '    <button class="nbtn gho" id="netCopy" style="margin-top:4px">انسخ الكود</button></div>',
-      '  <div id="netSteps">١) انت: افتح اللعبة واختار «مع أصحابك» واسيب الشاشة مفتوحة<br>٢) صاحبك: يفتح اللعبة ويختار «مع أصحابك» ويكتب الكود اللي فوق<br>٣) صاحبك يدوس «اتصل» — وهو بيدخل يلعب معاك على طول</div>',
+      '  <div id="netSteps">١) انت: افتح غرفة واسيب اللعبة مفتوحة<br>٢) صاحبك: يتصل بنفس شبكة الواي فاي (أو الهوت سبوت بتاعك) ويفتح اللعبة<br>٣) يكتب الكود أو العنوان اللي فوق ويدوس «اتصل» — وبيدخل يلعب معاك على طول</div>',
       '  <div class="netsep">صاحبك بيكتب الكود هنا</div>',
       '  <input id="netCodeInput" inputmode="numeric" placeholder="----" dir="ltr">',
       '  <div id="netRow"><button class="nbtn" id="netJoinBtn">اتصل وادخل اللعب</button></div>',
