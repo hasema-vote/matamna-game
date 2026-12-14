@@ -1997,7 +1997,11 @@
     elMoney.textContent = game.money;
     elServed.textContent = game.served;
     var st = $('hStock');
-    if (st) st.textContent = totalStock();
+    if (st) {
+      var pend = 0;
+      try { deliveries.forEach(function (d) { d.items.forEach(function (it) { pend += it.qty; }); }); } catch (e) {}
+      st.textContent = totalStock() + (pend ? ' (+' + pend + ' في الطريق)' : '');
+    }
     var dayEl = $('hDay');
     if (dayEl) dayEl.textContent = game.day;
     var t = Math.max(0, Math.ceil(game.time));
@@ -2371,6 +2375,7 @@
     else if (locked) b.textContent = u.name + ' — محتاج ★ ' + u.stars;
     else if (u.repeat) b.textContent = u.name + ' — ' + u.price + ' جنيه' + (cnt ? ' (عندك ' + cnt + ')' : '');
     else b.textContent = u.name + ' — ' + u.price + ' جنيه';
+    if (!owned && !locked && game.money < u.price) b.textContent += ' (فاضل ' + (u.price - game.money) + ')';
     b.disabled = owned || locked || game.money < u.price;
     if (b.disabled && !owned) b.style.opacity = '.55';
     b.addEventListener('click', function () {
@@ -3073,9 +3078,20 @@
   function loop(now) {
     try { loopBody(now); } catch (e) { window.__LOOPERR = window.__LOOPERR || ((e && e.message) + ' @@ ' + ((e && e.stack) || '').split('\n').slice(0,4).join(' << ')); }
   }
+  var paused = false;
+  try {
+    document.addEventListener('visibilitychange', function () {
+      paused = !!document.hidden;
+      if (paused) { try { autoSave(); } catch (e) {} }
+      else { clock = performance.now(); }
+    });
+    window.addEventListener('blur', function () { if (document.hidden) paused = true; });
+  } catch (e) {}
+
   function loopBody(now) {
     var dt = (now - clock) / 1000;
     clock = now;
+    if (paused) dt = 0;
     autoSave();
     paintFridge();
     drainHostNotices();
