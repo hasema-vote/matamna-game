@@ -51,15 +51,10 @@
   function addFiles(list, cb) {
     if (!db) { lastErr = 'db-closed'; cb && cb(0); return; }
     if (!list || !list.length) { cb && cb(0); return; }
+    /* بنقبل أي ملف اللاعب يختاره — مفيش فلترة على النوع ولا الامتداد */
     var arr = [];
-    Array.prototype.forEach.call(list, function (f) {
-      if (!f) return;
-      var nm = f.name || 'أغنية';
-      var okType = f.type && f.type.indexOf('audio') === 0;
-      var okName = /\.(mp3|m4a|wav|ogg|aac|opus|flac|3gp|amr)$/i.test(nm);
-      if (okType || okName) arr.push(f);
-    });
-    if (!arr.length) { lastErr = 'type'; cb && cb(0); return; }
+    Array.prototype.forEach.call(list, function (f) { if (f) arr.push(f); });
+    if (!arr.length) { lastErr = 'empty'; cb && cb(0); return; }
     var blobs = [], pending = arr.length, failed = 0;
     function done() {
       if (--pending > 0) return;
@@ -74,7 +69,8 @@
       var fr = new FileReader();
       fr.onload = function () {
         try {
-          blobs.push({ name: f.name || 'أغنية', type: f.type || 'audio/mpeg', blob: new Blob([fr.result], { type: f.type || 'audio/mpeg' }) });
+          var tp = (f.type && f.type.indexOf('audio') === 0) ? f.type : 'audio/mpeg';
+          blobs.push({ name: f.name || 'أغنية', type: tp, blob: new Blob([fr.result], { type: tp }), raw: fr.result });
         } catch (e) { failed++; }
         done();
       };
@@ -130,6 +126,8 @@
     if (vs && Math.abs(parseFloat(vs.value) / 100 - vol) > 0.001) vs.value = Math.round(vol * 100);
   }
 
+  var triedFallback = {};
+  function setNowText(t) { var e = $('radioNow'); if (e) e.textContent = t; }
   function playAt(i) {
     if (!files.length) return;
     cur = (i + files.length) % files.length;
@@ -143,6 +141,20 @@
     } catch (e) {}
     applyVol();
     paint();
+  }
+  /* لو الملف مش بيتفك على الجهاز: نجرب نعيد بناءه كـmp3 او mp4 مرة واحدة */
+  function retryAsMime(f, mime) {
+    try {
+      var blob = new Blob([f.raw || f.blob], { type: mime });
+      if (f.url) { try { URL.revokeObjectURL(f.url); } catch (e) {} }
+      f.url = URL.createObjectURL(blob);
+      f.type = mime;
+      audioEl.src = f.url;
+      audioEl.currentTime = 0;
+      var pr = audioEl.play();
+      if (pr && pr.catch) pr.catch(function () {});
+      return true;
+    } catch (e) { return false; }
   }
 
   function toggle() {
@@ -175,6 +187,20 @@
       audioEl = document.createElement('audio');
       audioEl.preload = 'auto';
       audioEl.crossOrigin = 'anonymous';
+      audioEl.addEventListener('error', function () {
+        var f = files[cur];
+        if (!f) return;
+        var key = f.id || f.name;
+        if (!triedFallback[key + '1']) {
+          triedFallback[key + '1'] = true;
+          if (retryAsMime(f, 'audio/mpeg')) { setNowText('بحاول أشغّل: ' + f.name); return; }
+        }
+        if (!triedFallback[key + '2']) {
+          triedFallback[key + '2'] = true;
+          if (retryAsMime(f, 'audio/mp4')) { setNowText('بحاول أشغّل: ' + f.name); return; }
+        }
+        setNowText('الملف «' + f.name + '» مش بيتشغل على الجهاز ده — جرّب ملف تاني');
+      });
       audioEl.addEventListener('ended', function () {
         if (repeat) { try { audioEl.currentTime = 0; audioEl.play(); } catch (e) {} }
         else next();
@@ -202,9 +228,9 @@
           inp.value = '';
           var now = $('radioNow');
           if (!n && now) {
-            now.textContent = (lastErr === 'type')
-              ? 'الملف ده مش صوت — اختار أغنية (mp3/m4a/wav)'
-              : 'مش قادر أضيف الملف — جرّب أغنية تانية أو مساحة أكبر';
+            now.textContent = (lastErr === 'empty')
+              ? 'اختار ملف الأول'
+              : 'مش قادر أضيف الملف — جرّب ملف تاني أو فضّي مساحة على الموبايل';
           }
         });
       });
