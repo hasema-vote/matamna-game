@@ -11,7 +11,7 @@
   var Net = window.MATAMNA_NET;
   if (!Net) return;
 
-  var peer = null, conn = null, role = 'local', code = null, roomTimer = null;
+  var peer = null, conn = null, role = 'local', code = null, roomTimer = null, lobbyPeer = null, lobbySlot = 0;
   var remotes = {};          // peerId -> { x, z, yaw, name, carrying, seen }
   var statusCb = null, tickTimer = null, started = false;
   var PEER_URL = 'https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js';
@@ -117,6 +117,7 @@
         peer.on('open', function () {
           setStatus('كود الغرفة: ' + code + '  —  مستني صاحبك يدخل…');
           if (Net.onCode) Net.onCode(code);
+          try { registerLobby(); } catch (e) {}
         });
         peer.on('connection', wire);
         peer.on('error', function (e) {
@@ -152,48 +153,69 @@
     });
   };
 
-  /* ---------- دخول تلقائي: بيدور على الغرف المفتوحة (1001..1008) ---------- */
+  /* لوبي: معرّف معروف بيقول كود الغرفة لأي حد بيدور عليها */
+  function registerLobby() {
+    function trySlot(n) {
+      if (n > 8) return;
+      if (lobbyPeer) { try { lobbyPeer.destroy(); } catch (e) {} }
+      lobbyPeer = new window.Peer('matamna-lobby-' + n, { debug: 0 });
+      lobbySlot = n;
+      lobbyPeer.on('open', function () {
+        lobbyPeer.on('connection', function (c) {
+          c.on('open', function () {
+            try { c.send({ k: 'lobby', code: code, name: (Net.players.local && Net.players.local.name) || 'الشيف' }); } catch (e) {}
+            setTimeout(function () { try { c.close(); } catch (e) {} }, 500);
+          });
+        });
+      });
+      lobbyPeer.on('error', function (e) {
+        if (e && e.type === 'unavailable-id') { setTimeout(function () { trySlot(n + 1); }, 250); }
+      });
+    }
+    trySlot(1);
+  }
+  function dropLobby() {
+    if (lobbyPeer) { try { lobbyPeer.destroy(); } catch (e) {} }
+    lobbyPeer = null; lobbySlot = 0;
+  }
+
+  /* ---------- دخول تلقائي: بيدور على غرف مفتوحة عن طريق اللوبي ---------- */
   Net.autoJoin = function (cb) {
     if (role === 'host' || Net.mode === 'host') { try { Net.stop(); } catch (e) {} }
     statusCb = cb;
-    if (Net.mode === 'host') { setStatus('انت عامل غرفة بالفعل — ابعت الكود لصاحبك'); return; }
     role = 'client'; Net.mode = 'client'; remotes = {};
-    var SLOTS = [1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008];
     loadPeer(function (err) {
       if (err) { role = 'local'; Net.mode = 'local'; setStatus(err.message); return; }
       if (peer) { try { peer.destroy(); } catch (e) {} }
       peer = new window.Peer({ debug: 0 });
-      var i = 0, found = false;
+      var n = 1, found = false;
       setStatus('بدور على غرفة مفتوحة…');
-      function next() {
+      peer.on('open', function () { probe(); });
+      peer.on('error', function () {});
+      function probe() {
         if (found) return;
-        if (i >= SLOTS.length) { setStatus('مفيش غرفة مفتوحة دلوقتي — اسأل صاحبك عن الكود واكتبه تحت'); role = 'local'; Net.mode = 'local'; return; }
-        var c2 = SLOTS[i++];
+        if (n > 8) {
+          setStatus('مفيش غرفة مفتوحة دلوقتي — اسأل صاحبك عن الكود واكتبه');
+          role = 'local'; Net.mode = 'local';
+          return;
+        }
+        var slot = n++;
         var done = false;
-        var timer = setTimeout(function () { if (!done) { done = true; try { conn2.close(); } catch (e) {} next(); } }, 2200);
-        var conn2 = peer.connect('matamna-' + c2, { reliable: true });
-        conn2.on('open', function () {
-          if (found) return;
-          found = true; done = true; clearTimeout(timer);
-          code = String(c2);
-          wire(conn2);
+        var c = peer.connect('matamna-lobby-' + slot, { reliable: true });
+        var timer = setTimeout(function () { if (!done) { done = true; try { c.close(); } catch (e) {} probe(); } }, 1800);
+        c.on('open', function () {
+          c.on('data', function (d) {
+            if (done) return;
+            if (d && d.k === 'lobby' && d.code) {
+              done = true; clearTimeout(timer); found = true;
+              try { c.close(); } catch (e) {}
+              Net.clientJoin(String(d.code), cb);
+            }
+          });
         });
-        conn2.on('error', function () { if (!done) { done = true; clearTimeout(timer); next(); } });
+        c.on('error', function () { if (!done) { done = true; clearTimeout(timer); probe(); } });
       }
-      peer.on('open', function () { next(); });
-      peer.on('error', function (e) { if (e && e.type !== 'peer-unavailable') setStatus('مشكلة في الشبكة: ' + (e && e.type ? e.type : '')); });
     });
-  };
-
-  /* الغرفة بتفضل مفتوحة شوية بعد ما المضيف يخرج، عشان صاحبه يقدر يدخل */
-  Net.releaseRoom = function (ms) {
-    if (role !== 'host' || !peer) return;
-    if (roomTimer) clearTimeout(roomTimer);
-    roomTimer = setTimeout(function () {
-      roomTimer = null;
-      try { if (peer) peer.destroy(); } catch (e) {}
-      peer = null; conn = null; role = 'local'; Net.mode = 'local'; code = null;
-    }, ms || 45000);
   };
 
   Net.stop = function () {
@@ -201,6 +223,7 @@
     try { if (conn) conn.send({ k: 'bye' }); } catch (e) {}
     try { if (conn) conn.close(); } catch (e) {}
     try { if (peer) peer.destroy(); } catch (e) {}
+    dropLobby();
     peer = null; conn = null; role = 'local'; Net.mode = 'local'; remotes = {};
   };
 
@@ -490,7 +513,7 @@
     window.MATAMNA_NET_HIDE = function () { d.classList.add('hidden'); };
     window.MATAMNA_NET_STATUS = function (t) { $('netStatus').textContent = t; };
     window.MATAMNA_NET_CODE = function (c) {
-      var b = $('netCodeBox'); if (b) { b.classList.remove('hidden'); $('netCode').textContent = c; }
+      var a = $('netAddr'); if (a && c) { a.textContent = 'كود الغرفة: ' + c; a.setAttribute('data-addr', c); }
     };
   }
 
