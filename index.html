@@ -175,10 +175,13 @@
 .cartLine b{min-width:18px;text-align:center;font-size:13px}
 .cartLine .btn{width:auto;flex:0 0 auto;margin:0;padding:5px 10px;font-size:12px;border-radius:10px;border-bottom-width:2px}
 .helpBtn{left:calc(10px + env(safe-area-inset-left,0px))}
-.hudPill{left:calc(10px + env(safe-area-inset-left,0px))}
-.hudPill{position:fixed;z-index:40;border:0;border-radius:12px;padding:7px 11px;font-family:inherit;
-  font-size:11.5px;font-weight:800;color:#6b4a2a;background:rgba(255,247,235,.92);
-  box-shadow:0 2px 6px rgba(0,0,0,.18);cursor:pointer}
+.hudPill{position:fixed;left:calc(10px + env(safe-area-inset-left,0px));top:80px;z-index:41;
+  pointer-events:auto;display:block;min-width:86px;padding:9px 12px;border:2px solid #c99a5f;
+  border-bottom-width:4px;border-radius:14px;font-family:inherit;font-size:13px;font-weight:800;
+  color:#3a2a17;background:#f0dcbd;box-shadow:0 3px 8px rgba(0,0,0,.22);cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.hudPill:active{transform:translateY(2px);border-bottom-width:2px}
+.hudPill.hidden{display:none}
 html,body{width:100%;max-width:100vw;overflow-x:hidden;margin:0;padding:0}
 #app,#gameWrap,canvas{max-width:100vw}
   body.screen-open #hud, body.screen-open #useBtn, body.screen-open #joy,
@@ -383,6 +386,7 @@ html,body{width:100%;max-width:100vw;overflow-x:hidden;margin:0;padding:0}
 
 <button class="helpBtn" id="helpBtn" type="button" aria-label="مساعدة">؟</button>
 <button class="helpBtn" id="setBtn" type="button" aria-label="إعدادات" style="top:44px">⚙</button>
+<button class="hudPill" id="invBtn" type="button">المخزن</button>
 <button id="startDayBtn" type="button" style="display:none;position:fixed;right:10px;top:8px;z-index:41;border:0;border-radius:14px;padding:8px 14px;font-family:inherit;font-size:12px;font-weight:700;color:#fff;background:#c2703a;box-shadow:0 2px 6px rgba(0,0,0,.25)">ابدأ يوم جديد</button>
 <div id="hud" class="hidden">
   <div class="hud-top">
@@ -399,8 +403,6 @@ html,body{width:100%;max-width:100vw;overflow-x:hidden;margin:0;padding:0}
   <div id="cookWrap" class="hidden"><i id="cookFill"></i><span id="cookMark"></span><span id="cookMark2"></span></div>
   <div id="lookZone"></div>
   <div id="joy"><div id="joyKnob"></div></div>
-  <button class="hudPill" id="invBtn" type="button" style="left:10px;top:80px">المخزن</button>
-  <button class="hudPill" id="radioBtn" type="button" style="left:10px;top:114px">راديو</button>
   <button id="useBtn">استخدم</button>
 </div>
 
@@ -616,8 +618,8 @@ html,body{width:100%;max-width:100vw;overflow-x:hidden;margin:0;padding:0}
 <script src="net.js?v=58"></script>
 <script src="netsrv.js?v=55"></script>
 <script src="audio.js?v=54"></script>
-<script src="radio.js?v=2"></script>
-<script src="game.js?v=85"></script>
+<script src="radio.js?v=3"></script>
+<script src="game.js?v=86"></script>
 <script src="settings-ui.js?v=2"></script>
 <div id="hurtFlash"></div>
 </body>
