@@ -38,8 +38,9 @@ jobs:
         run: |
           mkdir -p www
           cp index.html www/
-          for f in *.js; do
-            if [ -f "$f" ]; then cp "$f" www/; fi
+          # بننسخ الملفات اللي اللعبة بتستخدمها بس — مش أي حاجة في الريبو
+          for f in game.js net.js netsrv.js radio.js audio.js state.js character.js dishes.js furniture.js settings-ui.js; do
+            if [ -f "$f" ]; then cp "$f" www/; else echo "::error::missing $f"; exit 1; fi
           done
           # three.js لازم يبقى جوه التطبيق — من غيره اللعبة محتاجة نت
           curl -sL -o www/three.min.js https://unpkg.com/three@0.150.1/build/three.min.js
