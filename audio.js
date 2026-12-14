@@ -156,7 +156,7 @@
       try { if (ctx && ctx.state === 'running') ctx.suspend(); } catch (e) {}
     },
     resumeFromBackground: function () {
-      try { if (ctx && ctx.state === 'suspended' && unlocked) ctx.resume(); } catch (e) {}
+      try { if (ctx && ctx.state === 'suspended') { var pr = ctx.resume(); if (pr && pr.catch) pr.catch(function () {}); } } catch (e) {}
       if (pausedByBg && trackName && !timer) {
         pausedByBg = false;
         nextT = (ctx ? ctx.currentTime : 0) + 0.08;
