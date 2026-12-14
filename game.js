@@ -94,7 +94,7 @@
   }
   function resetSlot() { try { localStorage.removeItem(slotKey(activeSlot)); } catch (e) {} location.reload(); }
 
-  var BUILD = '2.2';
+  var BUILD = '2.3';
   var firstRun = false;
   (function boot() {
     for (var i = 0; i < SLOT_COUNT; i++) {
@@ -2071,8 +2071,7 @@
     game.money = rest.money || 0;
     refreshSign();
     clearDay();
-    /* الغرفة بتفتح لوحدها أول ما اللعب يبدأ */
-    try { if (window.MATAMNA_NET && window.MATAMNA_NET.autoHost) window.MATAMNA_NET.autoHost(); } catch (e) {}
+    /* مفيش استضافة تلقائية: الغرفة بتفتح بس لما اللاعب يدوس «افتح غرفة» */
   }
 
   var prepMode = false;
@@ -3459,18 +3458,47 @@
       finally { player.x = sx; player.z = sz; player.yaw = sy; }
     };
     /* إشعارات الشبكة: دخول/خروج/شراء + المضيف خرج */
+    var lastNetBeep = 0, lastNoticeId = 0;
     window.MATAMNA_NET.onNotice = function (n) {
       if (!n) return;
+      if (n.id && n.id <= lastNoticeId) return;
+      if (n.id) lastNoticeId = n.id;
       var who = n.name || 'الشيف';
-      if (n.kind === 'join') { toast('دخل معاك صاحبك ' + who, 4, true); beep(880, 0.09, 'sine'); }
+      if (n.kind === 'join') {
+        toast('دخل معاك صاحبك ' + who, 4, true);
+        if (Date.now() - lastNetBeep > 1500) { lastNetBeep = Date.now(); try { beep(880, 0.09, 'sine'); } catch (e) {} }
+      }
       else if (n.kind === 'leave') { toast('خرج صاحبك ' + who, 4, true); }
       else if (n.kind === 'buy') { toast(who + ' اشترى ' + (n.text || 'حاجة'), 4, true); }
     };
     window.MATAMNA_NET.onJoinHost = function (hostName) {
-      toast('دخلت مطعم ' + (hostName || 'صاحبك'), 4, true);
-      beep(880, 0.09, 'sine');
+      if (window.MATAMNA_NET_ENTER_GAME) window.MATAMNA_NET_ENTER_GAME(hostName);
+    };
+    /* الضيف: أول ما يتصل لازم يدخل اللعب فعلاً — مش يقف على القائمة */
+    window.MATAMNA_NET_HIDE = function () {
+      try { var u = document.getElementById('netUI'); if (u) u.classList.add('hidden'); } catch (e) {}
+    };
+    window.MATAMNA_NET_STATUS = function (t) {
+      try { var s2 = document.getElementById('netStatus'); if (s2) s2.textContent = t; } catch (e) {}
+    };
+    window.MATAMNA_NET_CODE = function (c) {
+      try { var a = document.getElementById('netAddr'); if (a && c) { a.textContent = 'كود الغرفة: ' + c; a.setAttribute('data-addr', c); } } catch (e) {}
+    };
+    window.MATAMNA_NET_ENTER_GAME = function (hostName) {
+      if (window.MATAMNA_NET_ENTERED) return;
+      window.MATAMNA_NET_ENTERED = true;
+      try { window.MATAMNA_NET_HIDE(); } catch (e) {}
+      try { if (window.AUDIO && window.AUDIO.unlock) window.AUDIO.unlock(); } catch (e) {}
+      try { startGame(); } catch (e) {}
+      try {
+        if ($('helpBtn')) $('helpBtn').classList.remove('hidden');
+        if ($('setBtn')) $('setBtn').classList.remove('hidden');
+      } catch (e) {}
+      toast('دخلت مطعم ' + (hostName || 'صاحبك') + ' — يلا نطبخ', 4, true);
+      if (window.AUDIO) { try { beep(880, 0.09, 'sine'); } catch (e) {} }
     };
     window.MATAMNA_NET.onLost = function () {
+      window.MATAMNA_NET_ENTERED = false;
       toast('صاحب اللعبة خرج', 4, true);
       try { window.MATAMNA_NET.stop(); } catch (e) {}
       game.mode = 'menu';
