@@ -94,7 +94,7 @@
   }
   function resetSlot() { try { localStorage.removeItem(slotKey(activeSlot)); } catch (e) {} location.reload(); }
 
-  var BUILD = '3.4';
+  var BUILD = '3.5';
   var firstRun = false;
   (function boot() {
     for (var i = 0; i < SLOT_COUNT; i++) {
@@ -2024,7 +2024,7 @@
   }
 
   /* ---------- شاشات ---------- */
-  var SCREENS = ['menu', 'slotsScreen', 'customize', 'settings', 'end', 'comp', 'inv', 'tutorial', 'radio'];
+  var SCREENS = ['menu', 'slotsScreen', 'customize', 'settings', 'end', 'comp', 'inv', 'tutorial', 'radio', 'friendsScreen'];
   function showScreen(id) {
     SCREENS.forEach(function (s) { $(s).classList.toggle('hidden', s !== id); });
     /* وانت في شاشة (منيو/إعدادات/…) كل حاجة بتاعة اللعب تتخبى */
@@ -2929,6 +2929,31 @@
       }
     } catch (e) { try { showScreen('menu'); } catch (e2) {} }
   };
+
+  window.MATAMNA_SHOW_MENU = function () {
+    try {
+      if (game.mode === 'play' || game.mode === 'paused') {
+        hideAllScreens(); hudEl.classList.remove('hidden'); return;
+      }
+      showScreen('menu');
+    } catch (e) { try { showScreen('menu'); } catch (e2) {} }
+  };
+  setInterval(function () {
+    try {
+      var nb2 = document.getElementById('netOpenBtn');
+      if (!nb2) return;
+      var hosting = !!(window.MATAMNA_NET && MATAMNA_NET.role && MATAMNA_NET.role() === 'host');
+      nb2.style.display = hosting ? '' : 'none';
+    } catch (e) {}
+  }, 1500);
+
+  (function () {
+    var fb2 = document.getElementById('friendsBtn');
+    if (fb2) fb2.addEventListener('click', function () {
+      try { if (window.MATAMNA_FRIENDS_WIRE) window.MATAMNA_FRIENDS_WIRE(); } catch (e) {}
+      showScreen('friendsScreen');
+    });
+  })();
 
   (function () {
     var nb = document.getElementById('netOpenBtn');
