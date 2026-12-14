@@ -962,7 +962,7 @@
     { id: 'upgrade', label: 'ترقية' },
   ];
   var UPGRADES = [
-    { id: 'tables', cat: 'tables', name: 'ترابيزة زيادة', price: 80, stars: 0, repeat: true, note: 'ترابيزة وزبون زيادة' },
+    { id: 'tables', cat: 'tables', name: 'ترابيزة زيادة', price: 80, stars: 0, repeat: true, max: 4, note: 'ترابيزة وزبون زيادة' },
     { id: 'expand', cat: 'expand', name: 'توسيع المطعم', price: 220, stars: 3, note: 'ترابيزتين وزبونين زيادة' },
     { id: 'stove', cat: 'upgrade', name: 'بوتاجاز أسرع', price: 60, stars: 2, note: 'الأكل يستوي أسرع' },
     { id: 'microwave', cat: 'upgrade', name: 'بوتاجاز تاني', price: 120, stars: 5, note: 'تطبق طلبين في نفس الوقت' },
@@ -2364,6 +2364,7 @@
   function upgradeButton(u) {
     var owned = u.repeat ? false : !!(rest.upgrades && rest.upgrades[u.id]);
     var cnt = upCount(u.id);
+    var full = !!(u.repeat && u.max && cnt >= u.max);
     var locked = (rest.stars || 0) < (u.stars || 0);
     var b = document.createElement('button');
     b.type = 'button';
@@ -2372,14 +2373,15 @@
     b.style.fontSize = '13px';
     b.style.padding = '7px';
     if (owned) b.textContent = u.name + ' — اشتريته';
+    else if (full) b.textContent = u.name + ' — وصلت للحد الأقصى (' + u.max + ')';
     else if (locked) b.textContent = u.name + ' — محتاج ★ ' + u.stars;
     else if (u.repeat) b.textContent = u.name + ' — ' + u.price + ' جنيه' + (cnt ? ' (عندك ' + cnt + ')' : '');
     else b.textContent = u.name + ' — ' + u.price + ' جنيه';
     if (!owned && !locked && game.money < u.price) b.textContent += ' (فاضل ' + (u.price - game.money) + ')';
-    b.disabled = owned || locked || game.money < u.price;
+    b.disabled = owned || full || locked || game.money < u.price;
     if (b.disabled && !owned) b.style.opacity = '.55';
     b.addEventListener('click', function () {
-      if (owned || locked || game.money < u.price) return;
+      if (owned || full || locked || game.money < u.price) return;
       game.money -= u.price;
       game.expenses += u.price;
       rest.upgrades[u.id] = u.repeat ? (upCount(u.id) + 1) : 1;
