@@ -3427,7 +3427,7 @@
   if (!save.fps) save.fps = defaultFps();
   try {
     var bt = document.getElementById('buildTag'), bi = document.getElementById('buildInfo');
-    if (bt) bt.textContent = 'v' + BUILD;
+    if (bt) bt.textContent = 'الإصدار ' + BUILD;
     if (bi) bi.textContent = 'نسخة ' + BUILD;
   } catch (e) {}
   try { paintFps(); } catch (e) {}
