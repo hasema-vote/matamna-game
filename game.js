@@ -2056,12 +2056,14 @@
     player.x = 0; player.z = -3.6; player.yaw = Math.PI; player.pitch = -0.02;
     hideAllScreens();
     hudEl.classList.remove('hidden');
+    try { syncInvBtn(); } catch (e) {}
     refreshTickets(); refreshCarry(); updateHUD();
   }
 
   function startGame() {
     if (window.AUDIO) window.AUDIO.music('play');
     game.mode = 'play';
+    try { syncInvBtn(); } catch (e) {}
     game.day = rest.day || 1;
     game.money = rest.money || 0;
     refreshSign();
@@ -2833,7 +2835,8 @@
     if (busy) { toast('الراديو مستخدم دلوقتي (' + busy + ')', 2.6); try { beep(240, 0.16, 'square'); } catch (e) {} return; }
     setRadioLock(true);
     var N = window.MATAMNA_NET;
-    var solo = !N || ((!N.mode || N.mode === 'local') && (!N.role || N.role() === 'local'));
+    /* الضيف بس هو اللي مش بيفتح الشاشة لوحده — المضيف بيفتحها عادي */
+    var solo = !(N && N.role && N.role() === 'client');
     radioFromPlay = solo;
     if (solo) game.mode = 'radio';
     if ($('helpBtn')) $('helpBtn').classList.add('hidden');
@@ -2860,7 +2863,7 @@
     if (game.mode !== 'play') return;
     /* لو في الغرفة مع ضيف اليوم بيكمل شغال — بيسيب الإعدادات بس */
     var N = window.MATAMNA_NET;
-    var solo = !N || ((!N.mode || N.mode === 'local') && (!N.role || N.role() === 'local'));
+    var solo = !(N && N.role && N.role() === 'client');
     setFromPlay = solo;
     if (solo) game.mode = 'settings';
     if ($('helpBtn')) $('helpBtn').classList.add('hidden');
