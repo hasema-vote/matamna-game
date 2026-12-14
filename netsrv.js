@@ -178,7 +178,7 @@
       P.start({
         android: {
           notificationTitle: 'مطعمنا',
-          notificationText: 'السيرفر شغال — أصحابك بيلعبوا معاك'
+          notificationText: 'غرفة مفتوحة لأصحابك — سيب اللعبة مفتوحة'
         }
       }).then(function (res) {
         running = true;
@@ -195,6 +195,17 @@
   };
 
   Net.serverUrls = function () { return urls; };
+
+  /* قفل السيرفر والإشعار بتاعه */
+  Net.stopServer = function () {
+    var P = plugin();
+    if (!P || !running) return;
+    try {
+      if (P.stop) P.stop();
+      else if (P.stopServer) P.stopServer();
+    } catch (e) {}
+    running = false; urls = []; port = 0;
+  };
 
   /* ---------- العميل: بيدخل على IP المضيف ---------- */
   Net.clientPoll = function (host, name) {
