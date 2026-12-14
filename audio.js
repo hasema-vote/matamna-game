@@ -7,7 +7,7 @@
    ========================================================================== */
 (function () {
   'use strict';
-  var ctx = null, master = null, musGain = null, sfxGain = null;
+  var ctx = null, master = null, musGain = null, sfxGain = null, pausedByBg = false;
   var mVol = 0.45, sVol = 0.85;
   var enabled = true, unlocked = false;
   var timer = null, step = 0, nextT = 0, track = null, trackName = null;
@@ -149,6 +149,22 @@
       if (sfxGain) sfxGain.gain.value = enabled ? sVol : 0;
     },
     sfxGain: function () { return sfxGain; },
+    /* وقف كل الصوت لما اللاعب يطلع من اللعبة، وارجع شغّله لو كان شغال */
+    pauseForBackground: function () {
+      pausedByBg = !!(trackName && timer);
+      if (timer) { clearInterval(timer); timer = null; }
+      try { if (ctx && ctx.state === 'running') ctx.suspend(); } catch (e) {}
+    },
+    resumeFromBackground: function () {
+      try { if (ctx && ctx.state === 'suspended' && unlocked) ctx.resume(); } catch (e) {}
+      if (pausedByBg && trackName && !timer) {
+        pausedByBg = false;
+        nextT = (ctx ? ctx.currentTime : 0) + 0.08;
+        step = 0;
+        timer = setInterval(tick, 60);
+      }
+      pausedByBg = false;
+    },
     /* نفس النغمات القديمة بس على ماستر الصوت الجديد (عشان سلايدر المؤثرات يتحكم فيها) */
     toneRaw: function (freq, dur, type) {
       if (!ensure() || ctx.state === 'suspended') return;
