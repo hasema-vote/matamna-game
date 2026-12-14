@@ -46,6 +46,21 @@ public class LanInfoPlugin extends Plugin {
       ret.put("ok", best != null);
       ret.put("ip", best == null ? "" : best);
       ret.put("iface", bestName);
+      /* جيت واي الشبكة: على الهوت سبوت هو عنوان المضيف نفسه */
+      String gw = "";
+      try {
+        android.net.wifi.WifiManager wm =
+            (android.net.wifi.WifiManager) getContext().getApplicationContext()
+                .getSystemService(android.content.Context.WIFI_SERVICE);
+        if (wm != null) {
+          android.net.DhcpInfo di = wm.getDhcpInfo();
+          if (di != null && di.gateway != 0) {
+            int g = di.gateway;
+            gw = (g & 0xFF) + "." + ((g >> 8) & 0xFF) + "." + ((g >> 16) & 0xFF) + "." + ((g >> 24) & 0xFF);
+          }
+        }
+      } catch (Throwable t) { }
+      ret.put("gateway", gw);
     } catch (Exception e) {
       ret.put("ok", false);
       ret.put("error", String.valueOf(e.getMessage()));
