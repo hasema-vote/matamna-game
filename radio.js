@@ -251,7 +251,20 @@
     }
   }
 
+  var pausedByBg = false;
+  function pauseForBackground() {
+    pausedByBg = !!(audioEl && !audioEl.paused);
+    if (audioEl && !audioEl.paused) { try { audioEl.pause(); } catch (e) {} }
+  }
+  function resumeFromBackground() {
+    if (pausedByBg && audioEl) {
+      try { var pr = audioEl.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+    }
+    pausedByBg = false;
+  }
   window.RADIO = { attach: attach, openUI: openUI, play: toggle, next: next, prev: prev,
+    pauseForBackground: pauseForBackground, resumeFromBackground: resumeFromBackground,
+    isPlaying: function () { return !!(audioEl && !audioEl.paused); },
     volume: function (v) { if (v !== undefined) { vol = v; applyVol(); } return vol; },
     count: function () { return files.length; },
     debug: function () { return { db: !!db, files: files.length, err: lastErr, ready: ready }; } };
