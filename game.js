@@ -94,6 +94,7 @@
   }
   function resetSlot() { try { localStorage.removeItem(slotKey(activeSlot)); } catch (e) {} location.reload(); }
 
+  var BUILD = '2.2';
   var firstRun = false;
   (function boot() {
     for (var i = 0; i < SLOT_COUNT; i++) {
@@ -905,7 +906,7 @@
     { id: 'veg',    name: 'خضار',          price: 6 },
     { id: 'potato', name: 'بطاطس',         price: 5 }
   ];
-  var DAY_SECONDS = 600;
+  var DAY_SECONDS = 360;   /* ٦ دقايق لليوم */
   /* كل يوم بيصعب شوية: زباين أسرع، صبر أقل */
   function dayGap(day) { return Math.max(2.3, 8.5 - (day - 1) * 1.0); }
   function patienceFor(day) { return Math.max(26, 54 - (day - 1) * 3.2) + (upCount('furn') ? 4 : 0); }
@@ -3424,6 +3425,11 @@
   requestAnimationFrame(loop);
   fpsReady = true;
   if (!save.fps) save.fps = defaultFps();
+  try {
+    var bt = document.getElementById('buildTag'), bi = document.getElementById('buildInfo');
+    if (bt) bt.textContent = 'v' + BUILD;
+    if (bi) bi.textContent = 'نسخة ' + BUILD;
+  } catch (e) {}
   try { paintFps(); } catch (e) {}
   requestAnimationFrame(function () { loadDone(); });
   if (window.MATAMNA_NET) {
