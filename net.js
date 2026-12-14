@@ -20,10 +20,24 @@
 
   function loadPeer(cb) {
     if (window.Peer) return cb(null);
+    /* المكتبة بقت جوه اللعبة — مش محتاجة نت. لو مش موجودة نجرب النت كخطة بديلة */
     var s = document.createElement('script');
-    s.src = PEER_URL;
-    s.onload = function () { cb(window.Peer ? null : new Error('مكتبة الاتصال مش موجودة')); };
-    s.onerror = function () { cb(new Error('مش قادر أحمّل مكتبة الاتصال — اتأكد من النت')); };
+    s.src = 'peerjs.min.js';
+    s.onload = function () {
+      if (window.Peer) return cb(null);
+      var s2 = document.createElement('script');
+      s2.src = PEER_URL;
+      s2.onload = function () { cb(window.Peer ? null : new Error('مكتبة الاتصال مش موجودة')); };
+      s2.onerror = function () { cb(new Error('مش قادر أحمّل مكتبة الاتصال — اتأكد من النت')); };
+      document.head.appendChild(s2);
+    };
+    s.onerror = function () {
+      var s2 = document.createElement('script');
+      s2.src = PEER_URL;
+      s2.onload = function () { cb(window.Peer ? null : new Error('مكتبة الاتصال مش موجودة')); };
+      s2.onerror = function () { cb(new Error('مش قادر أحمّل مكتبة الاتصال — اتأكد من النت')); };
+      document.head.appendChild(s2);
+    };
     document.head.appendChild(s);
   }
 
@@ -190,7 +204,11 @@
       '  width:100%;padding:6px 10px;border-radius:10px;border:2px solid #e2c9a2;background:#fffaf0;',
       '  font-family:inherit;font-size:12.5px;font-weight:800;color:#6b4a2a;cursor:pointer}',
       '#netListBox button span{font-weight:600;font-size:11px;color:#8a7455;direction:ltr}',
-      '#netHint{font-size:10.5px;color:#9a8364;margin:-2px 0 2px;text-align:right}'
+      '#netHint{font-size:10.5px;color:#9a8364;margin:-2px 0 2px;text-align:right}',
+      '#netAddrBox{background:#fff6e6;border:2px solid #e2c9a2;border-radius:12px;padding:6px 8px;margin:4px 0 6px;text-align:center}',
+      '#netAddrLabel{font-size:10.5px;color:#8a7455;font-weight:800}',
+      '#netAddr{font-size:17px;font-weight:900;color:#6b4a2a;direction:ltr;letter-spacing:.5px;margin:2px 0}',
+      '#netSteps{font-size:10.5px;color:#7a5a34;line-height:1.5;text-align:right;background:#fdf3e2;border-radius:10px;padding:5px 8px;margin:0 0 4px}'
     ].join('');
     document.head.appendChild(st);
 
@@ -200,8 +218,11 @@
       '<div id="netCard">',
       '  <h3>العب مع صاحبك</h3>',
       '  <div id="netStatus">العب مع صاحبك على نفس الشبكة — من غير نت</div>',
-      '  <div id="netCodeBox" class="hidden"><div id="netCode" style="letter-spacing:0;font-size:15px">----</div>',
+      '  <div id="netAddrBox"><div id="netAddrLabel">عنوانك على الشبكة — ابعته لصاحبك</div>',
+      '    <div id="netAddr">بجهّز الغرفة…</div>',
       '    <button class="nbtn" id="netCopy" style="margin-top:4px">انسخ العنوان</button></div>',
+      '  <div id="netSteps">١) صاحبك يفتح اللعبة ويختار «مع أصحابك»<br>٢) يكتب العنوان اللي فوق في خانة الآي بي<br>٣) يدوس «اتصل»</div>',
+      '  <div id="netCodeBox" class="hidden"><div id="netCode" style="letter-spacing:0;font-size:15px">----</div></div>',
       '  <button class="nbtn" id="netAutoBtn">١) دخول تلقائي — دوّر على أي مطعم مفتوح</button>',
       '  <div class="netsep">٢) اكتب الآي بي</div>',
       '  <input id="netCodeInput" inputmode="text" placeholder="IP" dir="ltr">',
@@ -226,6 +247,8 @@
       var showAddr = function (u) {
         var box = document.getElementById('netCodeBox'), c = document.getElementById('netCode');
         var clean = String(u || '').replace(/^https?:\/\//, '');
+        var big = document.getElementById('netAddr');
+        if (big && clean) { big.textContent = clean; big.setAttribute('data-addr', clean); }
         if (box && c && clean) {
           box.classList.remove('hidden');
           c.textContent = 'عنوان مطعمك: ' + clean;
@@ -260,9 +283,11 @@
               Net.hostStart(function (msg) { st(msg); });
               var t = setInterval(function () {
                 var box = document.getElementById('netCodeBox'), c = document.getElementById('netCode');
+                var big = document.getElementById('netAddr');
                 if (code && box && c) {
                   box.classList.remove('hidden');
                   c.textContent = 'كود الغرفة: ' + code;
+                  if (big) { big.textContent = 'كود الغرفة: ' + code; big.setAttribute('data-addr', code); }
                   st('قول لصاحبك يكتب الكود ده في خانة الآي بي');
                   clearInterval(t);
                 }
@@ -353,6 +378,8 @@
         var has = !!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.HttpServer);
         dg.textContent = has ? 'سيرفر الجهاز: جاهز' : 'سيرفر الجهاز: مش متاح في النسخة دي';
       }
+      /* الغرفة بتفتح أول ما الشاشة تفتح — العنوان يظهر من غير ما يبدأ لعب */
+      try { if (Net.autoHost) Net.autoHost(); } catch (e) {}
     };
     window.MATAMNA_NET_HIDE = function () { d.classList.add('hidden'); };
     window.MATAMNA_NET_STATUS = function (t) { $('netStatus').textContent = t; };
