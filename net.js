@@ -101,9 +101,10 @@
     loadPeer(function (err) {
       if (err) { role = 'local'; Net.mode = 'local'; setStatus(err.message); return; }
       var tries = 0;
+      var SLOTS = [1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008];
       (function makeRoom() {
         tries++;
-        code = String(Math.floor(1000 + Math.random() * 9000));
+        code = tries <= SLOTS.length ? String(SLOTS[tries - 1]) : String(Math.floor(1000 + Math.random() * 9000));
         if (peer) { try { peer.destroy(); } catch (e) {} }
         peer = new window.Peer('matamna-' + code, { debug: 0 });
         peer.on('open', function () {
@@ -112,7 +113,7 @@
         });
         peer.on('connection', wire);
         peer.on('error', function (e) {
-          if (e && (e.type === 'unavailable-id') && tries < 4) { setTimeout(makeRoom, 200); return; }
+          if (e && (e.type === 'unavailable-id') && tries < 12) { setTimeout(makeRoom, 150); return; }
           if (e && e.type === 'peer-unavailable') return;
           setStatus('مشكلة في الشبكة: ' + (e && e.type ? e.type : ''));
         });
@@ -122,6 +123,7 @@
 
   /* ---------- العميل ---------- */
   Net.clientJoin = function (c, cb) {
+    if (role === 'host' || Net.mode === 'host') { try { Net.stop(); } catch (e) {} }
     statusCb = cb;
     code = String(c || '').replace(/[^0-9]/g, '');
     if (code.length < 4) { setStatus('الكود ٤ أرقام'); return; }
@@ -140,6 +142,39 @@
         if (e && e.type === 'peer-unavailable') setStatus('مفيش غرفة بالكود ده');
         else setStatus('مشكلة في الشبكة: ' + (e && e.type ? e.type : ''));
       });
+    });
+  };
+
+  /* ---------- دخول تلقائي: بيدور على الغرف المفتوحة (1001..1008) ---------- */
+  Net.autoJoin = function (cb) {
+    if (role === 'host' || Net.mode === 'host') { try { Net.stop(); } catch (e) {} }
+    statusCb = cb;
+    if (Net.mode === 'host') { setStatus('انت عامل غرفة بالفعل — ابعت الكود لصاحبك'); return; }
+    role = 'client'; Net.mode = 'client'; remotes = {};
+    var SLOTS = [1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008];
+    loadPeer(function (err) {
+      if (err) { role = 'local'; Net.mode = 'local'; setStatus(err.message); return; }
+      if (peer) { try { peer.destroy(); } catch (e) {} }
+      peer = new window.Peer({ debug: 0 });
+      var i = 0, found = false;
+      setStatus('بدور على غرفة مفتوحة…');
+      function next() {
+        if (found) return;
+        if (i >= SLOTS.length) { setStatus('مفيش غرفة مفتوحة دلوقتي — اسأل صاحبك عن الكود واكتبه تحت'); role = 'local'; Net.mode = 'local'; return; }
+        var c2 = SLOTS[i++];
+        var done = false;
+        var timer = setTimeout(function () { if (!done) { done = true; try { conn2.close(); } catch (e) {} next(); } }, 2200);
+        var conn2 = peer.connect('matamna-' + c2, { reliable: true });
+        conn2.on('open', function () {
+          if (found) return;
+          found = true; done = true; clearTimeout(timer);
+          code = String(c2);
+          wire(conn2);
+        });
+        conn2.on('error', function () { if (!done) { done = true; clearTimeout(timer); next(); } });
+      }
+      peer.on('open', function () { next(); });
+      peer.on('error', function (e) { if (e && e.type !== 'peer-unavailable') setStatus('مشكلة في الشبكة: ' + (e && e.type ? e.type : '')); });
     });
   };
 
@@ -217,28 +252,32 @@
     d.innerHTML = [
       '<div id="netCard">',
       '  <h3>العب مع صاحبك</h3>',
-      '  <div id="netStatus">العب مع صاحبك على نفس الشبكة — من غير نت</div>',
-      '  <div id="netAddrBox"><div id="netAddrLabel">عنوانك على الشبكة — ابعته لصاحبك</div>',
-      '    <div id="netAddr">بجهّز الغرفة…</div>',
-      '    <button class="nbtn" id="netCopy" style="margin-top:4px">انسخ العنوان</button></div>',
-      '  <div id="netSteps">١) صاحبك يفتح اللعبة ويختار «مع أصحابك»<br>٢) يكتب العنوان اللي فوق في خانة الآي بي<br>٣) يدوس «اتصل»</div>',
+      '  <div id="netStatus">بنجهّز الغرفة…</div>',
+      '  <div id="netAddrBox"><div id="netAddrLabel">كود الغرفة — ابعته لصاحبك</div>',
+      '    <div id="netAddr">—</div>',
+      '    <button class="nbtn" id="netHostBtn" style="margin-top:4px">افتح غرفة وطلع كود</button>',
+      '    <button class="nbtn gho" id="netCopy" style="margin-top:4px">انسخ الكود</button></div>',
+      '  <div id="netSteps">١) انت: افتح اللعبة واختار «مع أصحابك» واسيب الشاشة مفتوحة<br>٢) صاحبك: يفتح اللعبة ويختار «مع أصحابك» ويكتب الكود اللي فوق<br>٣) صاحبك يدوس «اتصل» — وهو بيدخل يلعب معاك على طول</div>',
+      '  <div class="netsep">صاحبك بيكتب الكود هنا</div>',
+      '  <input id="netCodeInput" inputmode="numeric" placeholder="----" dir="ltr">',
+      '  <div id="netRow"><button class="nbtn" id="netJoinBtn">اتصل وادخل اللعب</button></div>',
       '  <div id="netCodeBox" class="hidden"><div id="netCode" style="letter-spacing:0;font-size:15px">----</div></div>',
-      '  <button class="nbtn" id="netAutoBtn">١) دخول تلقائي — دوّر على أي مطعم مفتوح</button>',
-      '  <div class="netsep">٢) اكتب الآي بي</div>',
-      '  <input id="netCodeInput" inputmode="text" placeholder="IP" dir="ltr">',
-      '  <div id="netHint">البحث التلقائي مش متاح في المتصفح — استخدم التطبيق</div>',
+      '  <div id="netHint">لو انتوا على نفس شبكة الواي فاي: افتح «خيارات زيادة» وجرب البحث التلقائي</div>',
       '  <div id="netDiag" style="font-size:10px;color:#9a8364;text-align:right;margin:-2px 0 2px"></div>',
-      '  <div id="netRow"><button class="nbtn" id="netJoinBtn">اتصل</button></div>',
-      '  <div class="netsep">٣) السيرفرات المفتوحة دلوقتي</div>',
+      '  <button class="nbtn" id="netAutoBtn">دخول تلقائي — دوّر على غرفة مفتوحة</button>',
       '  <div id="netListBox"><div class="nempty">لسه مفيش — دوس «دوّر» تحت</div></div>',
-      '  <button class="nbtn" id="netScanBtn">دوّر على مطاعم مفتوحة</button>',
+      '  <button class="nbtn gho" id="netScanBtn">دوّر على مطاعم على نفس الشبكة</button>',
       '  <button class="nbtn gho" id="netClose">رجوع</button>',
       '</div>'
     ].join('');
     document.body.appendChild(d);
 
     var $ = function (id) { return document.getElementById(id); };
-    $('netClose').addEventListener('click', function () { d.classList.add('hidden'); });
+    $('netClose').addEventListener('click', function () {
+      d.classList.add('hidden');
+      try { if (Net.stopServer) Net.stopServer(); } catch (e) {}
+      try { if (Net.role && Net.role() === 'host' && !(Net.isOpen && Net.isOpen())) Net.stop(); } catch (e) {}
+    });
     /* الغرفة بتفتح لوحدها أول ما اللعب يبدأ — مفيش زرار للمضيف */
     Net.autoHost = function () {
       if (Net.mode === 'client') return;
@@ -263,9 +302,9 @@
       if (copyBtn && !copyBtn.__wired) {
         copyBtn.__wired = true;
         copyBtn.addEventListener('click', function () {
-          var c = document.getElementById('netCode');
+          var c = document.getElementById('netAddr') || document.getElementById('netCode');
           var v = (c && (c.getAttribute('data-addr') || c.textContent)) || '';
-          v = v.replace('عنوان مطعمك: ', '').trim();
+          v = String(v).replace('كود الغرفة: ', '').replace('عنوان مطعمك: ', '').trim();
           try {
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v);
             else { var ta = document.createElement('textarea'); ta.value = v; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
@@ -335,9 +374,33 @@
         box.appendChild(b);
       });
     }
+    $('netHostBtn').addEventListener('click', function () {
+      if (Net.mode === 'host' || (Net.role && Net.role() === 'host')) {
+        var a = document.getElementById('netAddr');
+        var c = Net.currentCode && Net.currentCode();
+        if (a && c) { a.textContent = 'كود الغرفة: ' + c; a.setAttribute('data-addr', c); }
+        return;
+      }
+      Net.hostStart(function (msg) { $('netStatus').textContent = msg; });
+      var hb2 = document.getElementById('netHostBtn');
+      if (hb2) hb2.textContent = 'الغرفة مفتوحة — ابعت الكود لصاحبك';
+      /* نكتب الكود في الصندوق الكبير مهما حصل — من المصدر نفسه */
+      var iv = setInterval(function () {
+        var c = Net.currentCode && Net.currentCode();
+        var a = document.getElementById('netAddr');
+        if (c && a) { a.textContent = 'كود الغرفة: ' + c; a.setAttribute('data-addr', c); }
+      }, 400);
+      setTimeout(function () { clearInterval(iv); }, 20000);
+    });
     $('netAutoBtn').addEventListener('click', function () {
-      if (!Net.scan) { $('netStatus').textContent = 'البحث مش متاح'; return; }
-      $('netStatus').textContent = 'بدوّر على مطاعم مفتوحة على الشبكة…';
+      /* الأول بندور على غرف اللعبة المفتوحة على النت — دي اللي بتشتغل على الموبايل */
+      if (Net.autoJoin) { Net.autoJoin(function (msg) { $('netStatus').textContent = msg; }); return; }
+      $('netStatus').textContent = 'الدخول التلقائي مش متاح في النسخة دي';
+    });
+    $('netScanBtn').addEventListener('click', function () {
+      /* بحث الشبكة المحلية — بيشتغل جوه التطبيق لما سيرفر الجهاز يشتغل */
+      if (!Net.scan) { $('netStatus').textContent = 'البحث على الشبكة المحلية مش متاح هنا — استخدم الدخول التلقائي'; return; }
+      $('netStatus').textContent = 'بدوّر على مطاعم على نفس الشبكة…';
       Net.scan(null).then(function (res) {
         showList(res.list, res.blocked);
         if (res.list.length === 1) {
@@ -347,14 +410,13 @@
         } else if (res.list.length > 1) {
           $('netStatus').textContent = 'لقيت ' + res.list.length + ' مطاعم — اختار واحد';
         } else {
-          $('netStatus').textContent = res.blocked ? 'المتصفح منع البحث — اكتب الآي بي تحت' : 'مفيش مطعم مفتوح';
+          $('netStatus').textContent = res.blocked ? 'المتصفح منع البحث — استخدم الدخول التلقائي بالكود' : 'مفيش مطعم على نفس الشبكة';
         }
       });
     });
-    $('netScanBtn').addEventListener('click', function () { $('netAutoBtn').click(); });
     $('netJoinBtn').addEventListener('click', function () {
       var v = ($('netCodeInput').value || '').trim();
-      if (!v) { $('netStatus').textContent = 'اكتب IP المضيف'; return; }
+      if (!v) { $('netStatus').textContent = 'اكتب كود الغرفة (٤ أرقام)'; return; }
       if (/^\d{4}$/.test(v)) { Net.clientJoin(v, function (msg) { $('netStatus').textContent = msg; }); return; }
       if (Net.clientPoll) {
         Net.clientPoll(v, 'الشيف');
@@ -378,8 +440,17 @@
         var has = !!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.HttpServer);
         dg.textContent = has ? 'سيرفر الجهاز: جاهز' : 'سيرفر الجهاز: مش متاح في النسخة دي';
       }
-      /* الغرفة بتفتح أول ما الشاشة تفتح — العنوان يظهر من غير ما يبدأ لعب */
-      try { if (Net.autoHost) Net.autoHost(); } catch (e) {}
+      var hb = document.getElementById('netHostBtn');
+      if (hb) {
+        var hosting = (Net.mode === 'host' || (Net.role && Net.role() === 'host'));
+        hb.textContent = hosting ? 'الغرفة مفتوحة — ابعت الكود لصاحبك' : 'افتح غرفة وطلع كود';
+        if (!hosting) {
+          var st0 = document.getElementById('netStatus');
+          if (st0) st0.textContent = 'دوس «افتح غرفة» عشان يطلع كود، أو اكتب كود صاحبك تحت';
+          var ad = document.getElementById('netAddr');
+          if (ad) { ad.textContent = '—'; ad.removeAttribute('data-addr'); }
+        }
+      }
     };
     window.MATAMNA_NET_HIDE = function () { d.classList.add('hidden'); };
     window.MATAMNA_NET_STATUS = function (t) { $('netStatus').textContent = t; };
@@ -416,12 +487,14 @@
 
   /* أول ما الاتصال يقوم: اقفل الشاشة وابدأ اللعب */
   Net.onConnect = function (r) {
-    if (window.MATAMNA_NET_HIDE) window.MATAMNA_NET_HIDE();
     if (window.MATAMNA_NET_STATUS) window.MATAMNA_NET_STATUS('متصلين');
-    var b = document.getElementById('startBtn');
-    var tut = document.getElementById('tutorial');
-    if (tut && !tut.classList.contains('hidden')) document.getElementById('tutStart').click();
-    else if (b && document.getElementById('menu') && !document.getElementById('menu').classList.contains('hidden')) b.click();
+    if (window.MATAMNA_NET_HIDE) window.MATAMNA_NET_HIDE();
+    /* الضيف يدخل اللعب على طول — المضيف بيكمّل لعبه عادي */
+    if (r === 'client' && window.MATAMNA_NET_ENTER_GAME) {
+      window.MATAMNA_NET_ENTER_GAME(Net.hostName || 'صاحبك');
+      return;
+    }
+    if (r === 'host') return;
   };
   Net.onCode = function (c) { if (window.MATAMNA_NET_CODE) window.MATAMNA_NET_CODE(c); };
 })();
