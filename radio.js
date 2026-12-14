@@ -8,6 +8,18 @@
   'use strict';
   var DB = 'matamna_radio', STORE = 'tracks';
   var db = null, files = [], cur = -1, repeat = false, vol = 0.8;
+  /* الصوت والتكرار بيتحفظوا — يفضلوا زي ما اللاعب ظبطهم */
+  try {
+    var sv = parseFloat(localStorage.getItem('matamna_radio_vol'));
+    if (!isNaN(sv) && sv >= 0 && sv <= 1) vol = sv;
+    repeat = localStorage.getItem('matamna_radio_repeat') === '1';
+  } catch (e) {}
+  function savePrefs() {
+    try {
+      localStorage.setItem('matamna_radio_vol', String(vol));
+      localStorage.setItem('matamna_radio_repeat', repeat ? '1' : '0');
+    } catch (e) {}
+  }
   var audioEl = null, pAudio = null, listener = null, meshRef = null, ready = false, lastErr = '';
 
   function $(id) { return document.getElementById(id); }
@@ -131,6 +143,7 @@
   function applyVol() {
     if (pAudio) { try { pAudio.setVolume(vol); } catch (e) {} }
     if (audioEl) { try { audioEl.volume = 1; } catch (e) {} }
+    savePrefs();
   }
 
   /* ربط الراديو بالمشهد: مجسم + صوت مكاني */
@@ -172,7 +185,7 @@
     if ((b = $('radioPlayBtn')) && !b.__bound) { b.__bound = true; b.addEventListener('click', toggle); }
     if ((b = $('radioNext')) && !b.__bound) { b.__bound = true; b.addEventListener('click', next); }
     if ((b = $('radioPrev')) && !b.__bound) { b.__bound = true; b.addEventListener('click', prev); }
-    if ((b = $('radioRepeat')) && !b.__bound) { b.__bound = true; b.addEventListener('click', function () { repeat = !repeat; paint(); }); }
+    if ((b = $('radioRepeat')) && !b.__bound) { b.__bound = true; b.addEventListener('click', function () { repeat = !repeat; savePrefs(); paint(); }); }
     if ((b = $('radioAdd')) && !b.__bound) {
       b.__bound = true;
       b.addEventListener('click', function () { var f = $('radioFile'); if (f) f.click(); });
