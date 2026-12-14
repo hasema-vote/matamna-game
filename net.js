@@ -180,8 +180,73 @@
   }
 
   /* ---------- دخول تلقائي: بيدور على غرف مفتوحة عن طريق اللوبي ---------- */
+  /* بيدور على الغرف المفتوحة ويرجع قايمة {code,name} */
+  Net.scanRooms = function (cb) {
+    loadPeer(function (err) {
+      if (err) { cb([]); return; }
+      var scanPeer = new window.Peer({ debug: 0 });
+      var found = [], pending = 8, done = false;
+      function finish() { if (done) return; done = true; try { scanPeer.destroy(); } catch (e) {} cb(found); }
+      scanPeer.on('open', function () {
+        for (var i = 1; i <= 8; i++) (function (slot) {
+          var c = scanPeer.connect('matamna-lobby-' + slot, { reliable: true });
+          var t = setTimeout(function () { pending--; if (!pending) finish(); try { c.close(); } catch (e) {} }, 2200);
+          c.on('open', function () {});
+          c.on('data', function (d) {
+            if (d && d.k === 'lobby' && d.code) {
+              var dup = false;
+              for (var k = 0; k < found.length; k++) if (found[k].code === String(d.code)) dup = true;
+              if (!dup) found.push({ code: String(d.code), name: d.name || 'الشيف' });
+            }
+            clearTimeout(t); pending--; try { c.close(); } catch (e) {} if (!pending) finish();
+          });
+          c.on('error', function () { clearTimeout(t); pending--; if (!pending) finish(); });
+        })(i);
+      });
+      scanPeer.on('error', function (e) {
+        /* فشل الاتصال بسلوت فاضي مش خطأ عام — نكمل باقي السلوتات */
+        if (e && e.type === 'peer-unavailable') return;
+        finish();
+      });
+      setTimeout(function () { if (!done) finish(); }, 6000);
+    });
+  };
+
+  /* بتدور على غرفة على نفس الشبكة (جيت واي الهوت سبوت/الراوتر) */
+  Net.findLanRoom = function (cb) {
+    var LI = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LanInfo;
+    if (!LI || !LI.getNet) { cb(null, 'bridge'); return; }
+    LI.getNet().then(function (r) {
+      var gw = (r && r.gateway) || '';
+      if (!gw) { cb(null, 'nogw'); return; }
+      var LP = window.__LAN_PORT || 8080;
+      var ctl = window.AbortController ? new AbortController() : null;
+      var to = setTimeout(function () { if (ctl) ctl.abort(); }, 2500);
+      fetch('http://' + gw + ':' + LP + '/ping', { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+        .then(function (res) { return res.json(); })
+        .then(function (j) { clearTimeout(to); cb(j && j.ok ? (gw + ':' + LP) : null, 'probe'); })
+        .catch(function () { clearTimeout(to); cb(null, 'probe'); });
+    }).catch(function () { cb(null, 'error'); });
+  };
+
   Net.autoJoin = function (cb) {
     if (role === 'host' || Net.mode === 'host') { try { Net.stop(); } catch (e) {} }
+    statusCb = cb;
+    setStatus('بدور على غرفة على نفس الشبكة…');
+    Net.findLanRoom(function (addr, why) {
+      if (addr) {
+        setStatus('لقيت غرفة على ' + addr + ' — بدخل…');
+        Net.clientPoll(addr, (Net.players.local && Net.players.local.name) || 'الشيف');
+        return;
+      }
+      /* مفيش شبكة أو مفيش سيرفر → ندور على غرف الكود */
+      if (why === 'bridge') setStatus('مش قادر أقرا عنوان الشبكة — بدور على غرف الكود…');
+      else setStatus('مفيش غرفة على الشبكة — بدور على غرف الكود…');
+      tryPeerLobby(cb);
+    });
+  };
+
+  function tryPeerLobby(cb) {
     statusCb = cb;
     role = 'client'; Net.mode = 'client'; remotes = {};
     loadPeer(function (err) {
@@ -216,7 +281,7 @@
         c.on('error', function () { if (!done) { done = true; clearTimeout(timer); probe(); } });
       }
     });
-  };
+  }
 
   Net.stop = function () {
     if (roomTimer) { clearTimeout(roomTimer); roomTimer = null; }
@@ -228,6 +293,7 @@
   };
 
   Net.role = function () { return role; };
+  Net.lobbySlot = function () { return lobbySlot; };
   Net.currentCode = function () { return code; };
   Net.isOpen = function () { return !!(conn && conn.open); };
   Net.remotes = function () { return remotes; };
@@ -316,6 +382,9 @@
       '  <div id="netCodeBox" style="text-align:center"><div id="netAddr" style="font-size:17px;font-weight:900;color:#6b4a2a;direction:ltr">—</div></div>',
       '  <div id="netSteps">لو مش عندك نت: استخدم العنوان اللي فوق وانتوا على نفس الشبكة</div>',
       '  <div class="netsep">صاحبك يكتب العنوان أو الكود هنا</div>',
+      '  <button class="nbtn" id="netAutoBtn">دخول تلقائي — ادخل أول غرفة مفتوحة</button>',
+      '  <button class="nbtn gho" id="netScanBtn">دوّر على غرف مفتوحة</button>',
+      '  <div id="netFound"></div>',
       '  <input id="netCodeInput" inputmode="text" placeholder="----" dir="ltr">',
       '  <div id="netRow"><button class="nbtn" id="netJoinBtn">اتصل وادخل اللعب</button></div>',
       '  <button class="nbtn gho" id="netClose">رجوع</button>',
@@ -440,6 +509,51 @@
     }
     Net.refreshDiag = refreshDiag;
     setInterval(function () { try { refreshDiag(); } catch (e) {} }, 900);
+
+    $('netAutoBtn').addEventListener('click', function () {
+      $('netStatus').textContent = 'بدور على غرفة مفتوحة…';
+      Net.autoJoin(function (msg) { $('netStatus').textContent = msg; });
+    });
+    $('netScanBtn').addEventListener('click', function () {
+      var box = $('netFound');
+      $('netStatus').textContent = 'بدور على غرف على نفس الشبكة…';
+      if (box) box.innerHTML = '';
+      Net.findLanRoom(function (addr, why) {
+        if (addr) {
+          $('netStatus').textContent = 'لقيت غرفة على ' + addr;
+          if (box) {
+            box.innerHTML = '';
+            var b0 = document.createElement('button');
+            b0.type = 'button'; b0.className = 'nbtn';
+            b0.textContent = 'ادخل الغرفة اللي على ' + addr;
+            b0.addEventListener('click', function () {
+              $('netStatus').textContent = 'بدخل…';
+              Net.clientPoll(addr, (Net.players.local && Net.players.local.name) || 'الشيف');
+            });
+            box.appendChild(b0);
+          }
+          return;
+        }
+        $('netStatus').textContent = (why === 'bridge')
+          ? 'مش قادر أقرا عنوان الشبكة — استخدم الكود'
+          : 'مفيش غرفة مفتوحة دلوقتي — اسأل صاحبك عن الكود';
+      });
+      if (false) Net.scanRooms(function (list) {
+        $('netStatus').textContent = list.length ? ('لقيت ' + list.length + ' غرفة مفتوحة') : 'مفيش غرفة مفتوحة دلوقتي — اسأل صاحبك عن الكود';
+        if (!box) return;
+        box.innerHTML = '';
+        list.forEach(function (r) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'nbtn';
+          b.textContent = 'ادخل غرفة ' + r.name + ' — ' + r.code;
+          b.addEventListener('click', function () {
+            $('netStatus').textContent = 'بدخل غرفة ' + r.code + '…';
+            Net.clientJoin(r.code, function (msg) { $('netStatus').textContent = msg; });
+          });
+          box.appendChild(b);
+        });
+      });
+    });
 
     $('netHostBtn').addEventListener('click', function () {
       /* السيرفر المحلي (مسار الشبكة) */
