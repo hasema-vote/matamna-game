@@ -149,6 +149,21 @@
   .srow .btn{flex:1}
   .sval{font-size:11px;font-weight:800;color:#8a4b1e;background:#f0dcbd;border-radius:8px;padding:1px 7px;direction:ltr;min-width:34px;text-align:center}
   #settings .card{max-height:94vh;overflow-y:auto}
+  .frCard{max-width:430px;width:100%;padding:9px 11px}
+  .frInput{width:100%;padding:7px 9px;border-radius:11px;border:2px solid #d9b98d;font-family:inherit;
+    font-size:13.5px;font-weight:800;text-align:center;letter-spacing:1px;background:#fffdf8;color:#2b2015}
+  .frScan{display:block;width:100%;margin-top:5px;padding:7px;border:2px solid #7fa88a;border-radius:11px;
+    background:#f2f8f3;color:#2f6b45;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer}
+  .frLbl{font-size:11px;font-weight:800;color:#8a7455;text-align:right;margin:7px 2px 3px}
+  .frList{display:flex;flex-direction:column;gap:4px;max-height:34vh;overflow:auto}
+  .frEmpty{font-size:11.5px;color:#9a8364;text-align:center;padding:5px}
+  .frRow{display:flex;align-items:center;gap:6px;background:#fffdf8;border:2px solid #e2cba8;
+    border-radius:11px;padding:5px 7px}
+  .frRow .fName{font-size:13px;font-weight:800;color:#3a2a17;flex:1;text-align:right;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .frRow .fAddr{font-size:11.5px;font-weight:800;color:#7d6a52;direction:ltr;letter-spacing:.5px}
+  .frRow .fJoin{padding:5px 10px;border:0;border-radius:9px;background:#e0863c;color:#fff;
+    font-family:inherit;font-size:12.5px;font-weight:800;border-bottom:3px solid #b5652a;cursor:pointer}
   .netJoinRow{display:flex;gap:6px;margin:5px 0 0;align-items:stretch}
   .netJoinRow input{flex:2;min-width:0;padding:6px 8px;border-radius:10px;border:2px solid #d9b98d;
     font-family:inherit;font-size:13px;font-weight:800;text-align:center;letter-spacing:1px;background:#fffdf8;color:#2b2015}
@@ -446,6 +461,14 @@ html,body{width:100%;max-width:100vw;overflow-x:hidden;margin:0;padding:0}
         </svg>
         <span>شكلك ولبسك</span>
       </button>
+      <button class="mbtn" id="friendsBtn">
+        <svg class="mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="8.4" r="3.1"/>
+          <path d="M3.4 19.4c0-3.1 2.5-5.2 5.6-5.2s5.6 2.1 5.6 5.2"/>
+          <path d="M16.2 6.1a3 3 0 0 1 0 5.8M18.3 19.4c0-2.2-.8-3.9-2.2-4.9"/>
+        </svg>
+        <span>الأصدقاء</span>
+      </button>
       <button class="mbtn" id="settingsBtn">
         <svg class="mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3.1"/>
@@ -454,15 +477,23 @@ html,body{width:100%;max-width:100vw;overflow-x:hidden;margin:0;padding:0}
         <span>إعدادات</span>
       </button>
     </div>
-    <div class="netJoinRow" id="menuJoinRow">
-      <input id="menuJoinInput" placeholder="الكود أو العنوان" dir="ltr" autocomplete="off">
-      <button type="button" id="menuJoinBtn">ادخل</button>
-      <button type="button" id="menuSearchBtn">بحث</button>
-    </div>
     <div class="buildTag" id="buildTag">الإصدار --</div>
   </div>
 </div>
 
+
+
+<div id="friendsScreen" class="screen hidden">
+  <div class="card frCard">
+    <h1 style="font-size:17px;margin:0 0 5px">الأصدقاء</h1>
+    <input id="friendsInput" class="frInput" placeholder="الكود أو عنوان صاحبك" dir="ltr" autocomplete="off">
+    <button class="btn primary" id="friendsSearchBtn" style="padding:7px;font-size:13.5px;margin-top:5px">بحث</button>
+    <button class="frScan" id="friendsScanBtn">بحث تلقائي في نفس الشبكة</button>
+    <div class="frLbl">اللي اتلاقى:</div>
+    <div id="friendsList" class="frList"><div class="frEmpty">لسه مفيش حد — دوس «بحث تلقائي»</div></div>
+    <button class="btn ghost" id="friendsBack" style="padding:6px;font-size:13px;margin-top:6px">رجوع</button>
+  </div>
+</div>
 
 <div id="tutorial" class="screen hidden">
   <div class="card tutCard">
@@ -632,11 +663,11 @@ html,body{width:100%;max-width:100vw;overflow-x:hidden;margin:0;padding:0}
 <script src="character.js?v=30"></script>
 <script src="state.js?v=54"></script>
 <script src="peerjs.min.js"></script>
-<script src="net.js?v=85"></script>
-<script src="netsrv.js?v=61"></script>
+<script src="net.js?v=86"></script>
+<script src="netsrv.js?v=62"></script>
 <script src="audio.js?v=56"></script>
 <script src="radio.js?v=6"></script>
-<script src="game.js?v=102"></script>
+<script src="game.js?v=103"></script>
 <script src="settings-ui.js?v=2"></script>
 <div id="hurtFlash"></div>
 </body>

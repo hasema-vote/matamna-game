@@ -122,7 +122,11 @@
     if (method === 'OPTIONS') {
       return P.respond({ requestId: req.requestId, status: 204, headers: CORS, bodyText: '' });
     }
-    if (path === '/ping') return jsonResp(req, { ok: true, name: 'مطعمنا' });
+    if (path === '/ping') {
+      var pn = (Net.players && Net.players.local && Net.players.local.name) || '';
+      pn = String(pn).trim();
+      return jsonResp(req, { ok: true, name: pn ? ('مطعم ' + pn) : 'مطعم', port: port || 8080, code: Net.currentCode ? Net.currentCode() : '' });
+    }
     if (path === '/state') {
       var s = Net.snapshot();
       if (s) {

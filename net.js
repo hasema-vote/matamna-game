@@ -234,6 +234,46 @@
     });
   }
 
+  Net.findLanRooms = function (cb) {
+    var LP = window.__LAN_PORT || 8080;
+    lanInfo().then(function (r) {
+      var gw = (r && r.gateway) || '';
+      var myIp = (r && r.ip) || '';
+      var cands = [], seen = {};
+      function add(h) { if (!h || seen[h]) return; seen[h] = 1; cands.push(h); }
+      if (gw) add(gw);
+      var m = String(myIp).match(/^(\d+\.\d+\.\d+)\.\d+$/);
+      if (m) for (var i = 1; i <= 254; i++) add(m[1] + '.' + i);
+      if (!cands.length) { cb([], 'nogw'); return; }
+      var found = [], idx = 0, active = 0, done = false;
+      function finish() { if (done) return; done = true; cb(found, 'ok'); }
+      function worker() {
+        if (done) return;
+        if (idx >= cands.length) { if (!active) finish(); return; }
+        var h = cands[idx++]; active++;
+        probeName(h + ':' + LP, 650).then(function (nm) {
+          active--;
+          if (nm) { for (var z = 0; z < found.length; z++) if (found[z].addr === h + ':' + LP) return; found.push({ name: nm, addr: h + ':' + LP }); }
+          if (idx >= cands.length && !active) finish(); else worker();
+        });
+      }
+      for (var k = 0; k < 24; k++) worker();
+      setTimeout(finish, 9000);
+    }).catch(function (e) { cb([], e && e.message === 'bridge' ? 'bridge' : 'error'); });
+  };
+
+  function probeName(host, ms) {
+    return new Promise(function (resolve) {
+      var done = false, ctl = null;
+      try { ctl = new AbortController(); } catch (e) {}
+      var t = setTimeout(function () { if (!done) { done = true; try { ctl && ctl.abort(); } catch (e) {} resolve(null); } }, ms || 700);
+      fetch('http://' + host + '/ping', { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (done) return; done = true; clearTimeout(t); resolve(j && j.ok ? (j.name || 'مطعم') : null); })
+        .catch(function () { if (done) return; done = true; clearTimeout(t); resolve(null); });
+    });
+  }
+
   Net.findLanRoom = function (cb) {
     var LP = window.__LAN_PORT || 8080;
     lanInfo().then(function (r) {
@@ -380,7 +420,11 @@
       'font-family:inherit;font-size:12px;line-height:1.1;font-weight:800;background:#f0dcbd;color:#3a2a17;',
       'border-bottom:3px solid #c9a474;cursor:pointer}',
       '#netCard .nbtn.gho{background:transparent;border:2px solid #c9a474;font-size:11.5px;padding:4px}',
-      '#netBig{font-size:20px;font-weight:900;color:#8a4b1e;direction:ltr;line-height:1.15;margin:2px 0}',
+      '#netBig{font-size:21px;font-weight:900;color:#8a4b1e;direction:ltr;line-height:1.1;margin:1px 0}',
+      '#netPortLbl{font-size:10.5px;font-weight:800;color:#7d6a52}',
+      '.netBox{border:2px solid #e2cba8;border-radius:11px;padding:3px 6px;margin-bottom:4px;background:#fffdf8}',
+      '#netCount{font-size:12px;font-weight:800;color:#2f6b45;margin:2px 0 1px}',
+      '#netNote{font-size:9.5px;font-weight:700;color:#9a8364;margin:0 0 2px}',
       '#netBigLbl{font-size:9.5px;color:#8a7455;font-weight:800}',
       '#netCodeBig{font-size:22px;font-weight:900;color:#8a4b1e;letter-spacing:4px;direction:ltr;line-height:1.1}',
       '#netCodeInput{width:100%;padding:4px;border-radius:9px;border:2px solid #d9b98d;',
@@ -399,14 +443,11 @@
       '  <h3>العب مع صاحبك</h3>',
       '  <div id="netStatus">…</div>',
       '  <div id="netHostSec" class="hidden">',
-      '    <div id="netBigLbl">عنوان الشبكة</div>',
-      '    <div id="netBig">—</div>',
-      '    <div id="netBigLbl" style="margin-top:3px">الكود</div>',
-      '    <div id="netCodeBig">—</div>',
-      '    <div id="netRow" style="margin-top:4px">',
-      '      <button class="nbtn gho" id="netCopy" style="flex:1">انسخ</button>',
-      '      <button class="nbtn gho" id="netNewCode" style="flex:1">غيّر الكود</button>',
-      '    </div>',
+      '    <div class="netBox"><div id="netBigLbl">العنوان</div><div id="netBig">—</div><div id="netPortLbl">البورت —</div></div>',
+      '    <div class="netBox"><div id="netBigLbl">الكود</div><div id="netCodeBig">—</div>',
+      '      <button class="nbtn" id="netNewCode" style="margin-top:3px">تغيير الكود</button></div>',
+      '    <div id="netCount">٠ لاعب متصل</div>',
+      '    <div id="netNote">اللي بيدخل مش بيشوف العنوان ولا الكود</div>',
       '  </div>',
       '  <div id="netGuestSec">',
       '    <div id="netRow">',
@@ -546,7 +587,10 @@
         setTxt('netCodeBig', c || '—');
         var ip = lanIpText && lanIpText !== '…' ? lanIpText : '—';
         var ok = /^\d+\.\d+\.\d+\.\d+$/.test(ip);
-        setTxt('netBig', ok ? (ip + ':8080') : ip);
+        setTxt('netBig', ok ? ip : ip);
+        setTxt('netPortLbl', 'البورت ' + ((Net.serverPort && Net.serverPort()) || (window.__LAN_PORT || 8080)));
+        var n = 0; try { n = Object.keys(Net.remotes() || {}).length; } catch (e) {}
+        setTxt('netCount', n === 0 ? 'مفيش حد معاك لسه' : (n === 1 ? 'لاعب واحد متصل' : (n + ' لاعبين متصلين')));
       }
     }
     Net.paintSections = paintSections;
@@ -701,41 +745,70 @@
 
   /* الزرار بيفضل مقفول لحد ما وضع الـ LAN يخلص — بنعرض اللوحة للاختبار بس */
   document.addEventListener('DOMContentLoaded', function () {
-    /* مدخل الدخول بره اللعبة (في القائمة): خانة واحدة + ادخل + بحث */
-    (function () {
-      var inp = document.getElementById('menuJoinInput');
-      var jb = document.getElementById('menuJoinBtn');
-      var sb = document.getElementById('menuSearchBtn');
-      if (jb && !jb.__wired) {
-        jb.__wired = true;
-        jb.addEventListener('click', function () {
+    /* ---------- شاشة الأصدقاء (بره اللعبة) ---------- */
+    function frList() { return document.getElementById('friendsList'); }
+    function frRow(name, addr) {
+      var row = document.createElement('div');
+      row.className = 'frRow';
+      var nm = document.createElement('div'); nm.className = 'fName'; nm.textContent = name || 'مطعم';
+      var ad = document.createElement('div'); ad.className = 'fAddr'; ad.textContent = addr;
+      var jb = document.createElement('button'); jb.className = 'fJoin'; jb.textContent = 'دخول';
+      jb.addEventListener('click', function () { joinAddr(addr); });
+      row.appendChild(nm); row.appendChild(ad); row.appendChild(jb);
+      return row;
+    }
+    function frClear() { var l = frList(); if (l) l.innerHTML = ''; }
+    function frEmpty(t) {
+      var l = frList(); if (!l) return;
+      var d = document.createElement('div'); d.className = 'frEmpty'; d.textContent = t; l.appendChild(d);
+    }
+    function joinAddr(addr) {
+      var a = addr.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+      if (a.indexOf(':') < 0) a += ':' + (window.__LAN_PORT || 8080);
+      if (window.MATAMNA_NET_TOAST) window.MATAMNA_NET_TOAST('بحاول أدخل على ' + a + '…');
+      probePing(a, 1800).then(function (ok) {
+        if (!ok) { if (window.MATAMNA_NET_TOAST) window.MATAMNA_NET_TOAST('مفيش حد على ' + a + ' — اتأكد إنكم على نفس الشبكة'); return; }
+        Net.clientPoll(a, 'الشيف');
+        setTimeout(function () {
+          if (Net.mode === 'client' && window.MATAMNA_NET_TOAST) window.MATAMNA_NET_TOAST('دخلت مطعم صاحبك — يلا نطبخ');
+        }, 2200);
+      });
+    }
+    window.MATAMNA_FRIENDS_WIRE = function () {
+      var inp = document.getElementById('friendsInput');
+      var sb = document.getElementById('friendsSearchBtn');
+      var ab = document.getElementById('friendsScanBtn');
+      var bb = document.getElementById('friendsBack');
+      if (sb && !sb.__w) {
+        sb.__w = true;
+        sb.addEventListener('click', function () {
           var v = (inp && inp.value || '').trim();
           if (!v) { if (window.MATAMNA_NET_TOAST) window.MATAMNA_NET_TOAST('اكتب الكود أو عنوان صاحبك'); return; }
           if (/^\d{4}$/.test(v)) { Net.clientJoin(v, function (m) { if (window.MATAMNA_NET_TOAST) window.MATAMNA_NET_TOAST(m); }); return; }
-          var addr = v.replace(/^https?:\/\//, '').replace(/\/+$/, '');
-          if (addr.indexOf(':') < 0) addr += ':' + (window.__LAN_PORT || 8080);
-          if (window.MATAMNA_NET_TOAST) window.MATAMNA_NET_TOAST('بحاول أدخل على ' + addr + '…');
-          probePing(addr, 1800).then(function (ok) {
-            if (!ok) { if (window.MATAMNA_NET_TOAST) window.MATAMNA_NET_TOAST('مفيش حد على ' + addr + ' — اتأكد إنكم على نفس الشبكة'); return; }
-            Net.clientPoll(addr, 'الشيف');
-          });
+          joinAddr(v);
         });
       }
-      if (sb && !sb.__wired) {
-        sb.__wired = true;
-        sb.addEventListener('click', function () {
-          if (window.MATAMNA_NET_TOAST) window.MATAMNA_NET_TOAST('بدور…');
-          Net.findLanRoom(function (addr, why) {
-            if (addr) {
-              if (inp) inp.value = addr;
-              Net.clientPoll(addr, 'الشيف');
-            } else if (window.MATAMNA_NET_TOAST) {
-              window.MATAMNA_NET_TOAST(why === 'bridge' ? 'مش قادر أقرا عنوان الشبكة — اكتب العنوان بنفسك' : 'مفيش غرفة مفتوحة دلوقتي');
+      if (ab && !ab.__w) {
+        ab.__w = true;
+        ab.addEventListener('click', function () {
+          frClear();
+          frEmpty('بدور على الشبكة… (ممكن ياخد ثواني)');
+          if (window.MATAMNA_NET_TOAST) window.MATAMNA_NET_TOAST('بدور على أي حد فاتح مطعم على نفس الشبكة…');
+          Net.findLanRooms(function (list, why) {
+            frClear();
+            if (!list || !list.length) {
+              frEmpty(why === 'bridge' ? 'مش قادر أقرا عنوان الشبكة — اكتب عنوان صاحبك في الخانة' : 'مفيش حد فاتح مطعم على الشبكة دلوقتي');
+              return;
             }
+            list.slice(0, 8).forEach(function (r) { var l = frList(); if (l) l.appendChild(frRow(r.name, r.addr)); });
           });
         });
       }
-    })();
+      if (bb && !bb.__w) {
+        bb.__w = true;
+        bb.addEventListener('click', function () { if (window.MATAMNA_SHOW_MENU) window.MATAMNA_SHOW_MENU(); });
+      }
+    };
     var fb = document.getElementById('netOpenBtn') || document.getElementById('friendsBtn');
     if (!fb) return;
     fb.disabled = false;
