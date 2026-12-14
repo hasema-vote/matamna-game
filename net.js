@@ -228,7 +228,24 @@
       };
       if (Net.startServer) {
         Net.startServer(function (err, urls) {
-          if (err) { st('الغرفة بتفتح لوحدها في التطبيق — في المتصفح اكتب آي بي صاحبك'); return; }
+          if (err) {
+            /* لو السيرفر المحلي مش شغال، نفتح غرفة أونلاين بكود بدل ما نقف */
+            st('السيرفر المحلي مش شغال — بفتح غرفة أونلاين بكود…');
+            if (Net.hostStart) {
+              Net.hostStart(function (msg) { st(msg); });
+              var t = setInterval(function () {
+                var box = document.getElementById('netCodeBox'), c = document.getElementById('netCode');
+                if (code && box && c) {
+                  box.classList.remove('hidden');
+                  c.textContent = 'كود الغرفة: ' + code;
+                  st('قول لصاحبك يكتب الكود ده في خانة الآي بي');
+                  clearInterval(t);
+                }
+              }, 500);
+              setTimeout(function () { clearInterval(t); }, 15000);
+            }
+            return;
+          }
           var u = (urls && urls[0]) || '';
           st(u ? 'مطعمك مفتوح للصحاب على ' + showAddr(u) : 'مطعمك مفتوح للصحاب');
         });
