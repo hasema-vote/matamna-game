@@ -3108,13 +3108,25 @@
     try { loopBody(now); } catch (e) { window.__LOOPERR = window.__LOOPERR || ((e && e.message) + ' @@ ' + ((e && e.stack) || '').split('\n').slice(0,4).join(' << ')); }
   }
   var paused = false;
+  function audioPauseAll() {
+    try { if (window.AUDIO && window.AUDIO.pauseForBackground) window.AUDIO.pauseForBackground(); } catch (e) {}
+    try { if (window.RADIO && window.RADIO.pauseForBackground) window.RADIO.pauseForBackground(); } catch (e) {}
+  }
+  function audioResumeAll() {
+    try { if (window.AUDIO && window.AUDIO.resumeFromBackground) window.AUDIO.resumeFromBackground(); } catch (e) {}
+    try { if (window.RADIO && window.RADIO.resumeFromBackground) window.RADIO.resumeFromBackground(); } catch (e) {}
+  }
   try {
     document.addEventListener('visibilitychange', function () {
       paused = !!document.hidden;
-      if (paused) { try { autoSave(); } catch (e) {} }
-      else { clock = performance.now(); }
+      if (paused) { try { autoSave(); } catch (e) {} audioPauseAll(); }
+      else { clock = performance.now(); audioResumeAll(); }
     });
-    window.addEventListener('blur', function () { if (document.hidden) paused = true; });
+    window.addEventListener('pagehide', function () { paused = true; audioPauseAll(); });
+    window.addEventListener('blur', function () { paused = true; audioPauseAll(); });
+    window.addEventListener('focus', function () {
+      if (!document.hidden) { paused = false; clock = performance.now(); audioResumeAll(); }
+    });
   } catch (e) {}
 
   function loopBody(now) {
