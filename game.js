@@ -94,7 +94,7 @@
   }
   function resetSlot() { try { localStorage.removeItem(slotKey(activeSlot)); } catch (e) {} location.reload(); }
 
-  var BUILD = '3.3';
+  var BUILD = '3.4';
   var firstRun = false;
   (function boot() {
     for (var i = 0; i < SLOT_COUNT; i++) {
@@ -2059,6 +2059,7 @@
     player.x = 0; player.z = -3.6; player.yaw = Math.PI; player.pitch = -0.02;
     hideAllScreens();
     hudEl.classList.remove('hidden');
+    try { if ($('netOpenBtn')) $('netOpenBtn').style.display = ''; } catch (e) {}
     try { syncInvBtn(); } catch (e) {}
     refreshTickets(); refreshCarry(); updateHUD();
   }
@@ -2906,6 +2907,29 @@
     openCustomize();
   });
   $('settingsBtn').addEventListener('click', function () { paintSettings(); showScreen('settings'); });
+  /* إغلاق نافذة اللعب مع الأصحاب: نرجّع اللعب أو الشاشة اللي كانت مفتوحة */
+  window.MATAMNA_NET_ONCLOSE = function (prev, hudWas) {
+    try {
+      if (hudWas || game.mode === 'play' || game.mode === 'paused') {
+        hideAllScreens();
+        hudEl.classList.remove('hidden');
+        if ($('helpBtn')) $('helpBtn').classList.remove('hidden');
+        if ($('setBtn')) $('setBtn').classList.remove('hidden');
+        if ($('netOpenBtn')) $('netOpenBtn').style.display = '';
+        document.body.classList.remove('screen-open');
+        if (game.mode === 'settings' || game.mode === 'menu') game.mode = 'play';
+        return;
+      }
+      if (prev) {
+        SCREENS.forEach(function (s) { $(s).classList.toggle('hidden', s !== prev); });
+        document.body.classList.add('screen-open');
+        if (prev === 'menu' && game.mode === 'settings') game.mode = 'menu';
+      } else {
+        showScreen('menu');
+      }
+    } catch (e) { try { showScreen('menu'); } catch (e2) {} }
+  };
+
   (function () {
     var nb = document.getElementById('netOpenBtn');
     if (!nb) return;
@@ -3521,6 +3545,8 @@
       name: save.name || 'الشيف', color: save.shirt, carrying: null
     });
   }
+
+  window.MATAMNA_NET_TOAST = function (m) { try { toast(String(m || ''), 3); } catch (e) {} };
 
   window.MATAMNA_NET_TICK = function () {
     if (!window.MATAMNA_NET) return;
