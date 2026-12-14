@@ -182,8 +182,23 @@
         }
       }).then(function (res) {
         running = true;
-        urls = (res && (res.urls || (res.url ? [res.url] : []))) || [];
+        var raw = (res && (res.urls || (res.url ? [res.url] : []))) || [];
         port = (res && res.port) || 0;
+        /* بنختار عنوان الشبكة الحقيقي: 192.168.x / 10.x / 172.16-31.x، ونستبعد localhost */
+        function isLan(u) {
+          var m = String(u || '').match(/https?:\/\/(\d+\.\d+\.\d+\.\d+)/);
+          if (!m) return false;
+          var ip = m[1];
+          if (/^127\./.test(ip) || ip === '0.0.0.0') return false;
+          return /^192\.168\./.test(ip) || /^10\./.test(ip) || /^172\.(1[6-9]|2\d|3[01])\./.test(ip);
+        }
+        var lan = raw.filter(isLan);
+        urls = lan.length ? lan : [];
+        if (!urls.length) {
+          /* مفيش شبكة → نقولها بصراحة بدل ما نعرض عنوان غلط */
+          cb && cb('الجهاز مش على شبكة واي فاي ولا هوت سبوت — استخدم كود الغرفة الأونلاين', []);
+          return;
+        }
         if (Net.onServerUp) Net.onServerUp(urls, port);
         cb && cb(null, urls);
       }).catch(function (e) {
