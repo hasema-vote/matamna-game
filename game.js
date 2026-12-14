@@ -94,7 +94,7 @@
   }
   function resetSlot() { try { localStorage.removeItem(slotKey(activeSlot)); } catch (e) {} location.reload(); }
 
-  var BUILD = '2.3';
+  var BUILD = '2.4';
   var firstRun = false;
   (function boot() {
     for (var i = 0; i < SLOT_COUNT; i++) {
