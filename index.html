@@ -149,6 +149,7 @@
   .srow .btn{flex:1}
   .sval{font-size:11px;font-weight:800;color:#8a4b1e;background:#f0dcbd;border-radius:8px;padding:1px 7px;direction:ltr;min-width:34px;text-align:center}
   #settings .card{max-height:94vh;overflow-y:auto}
+  #roomBtn{position:fixed;right:8px;top:44px;z-index:6}
   .buildTag{margin:6px auto 0;padding:2px 10px;border-radius:999px;background:#f3e6d2;color:#7a5a34;
     font-size:12.5px;font-weight:800;text-align:center;width:max-content;max-width:100%;direction:rtl}
   #settings .seg button{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -410,6 +411,7 @@ html,body{width:100%;max-width:100vw;overflow-x:hidden;margin:0;padding:0}
   <div id="lookZone"></div>
   <div id="joy"><div id="joyKnob"></div></div>
   <button class="hudPill" id="invBtn" type="button">المخزن</button>
+  <button class="hudPill" id="roomBtn" type="button">مع أصحابك</button>
   <button id="useBtn">استخدم</button>
 </div>
 
@@ -628,11 +630,11 @@ html,body{width:100%;max-width:100vw;overflow-x:hidden;margin:0;padding:0}
 <script src="character.js?v=30"></script>
 <script src="state.js?v=54"></script>
 <script src="peerjs.min.js"></script>
-<script src="net.js?v=63"></script>
+<script src="net.js?v=64"></script>
 <script src="netsrv.js?v=57"></script>
 <script src="audio.js?v=56"></script>
 <script src="radio.js?v=6"></script>
-<script src="game.js?v=95"></script>
+<script src="game.js?v=96"></script>
 <script src="settings-ui.js?v=2"></script>
 <div id="hurtFlash"></div>
 </body>
