@@ -94,7 +94,7 @@
   }
   function resetSlot() { try { localStorage.removeItem(slotKey(activeSlot)); } catch (e) {} location.reload(); }
 
-  var BUILD = '3.1';
+  var BUILD = '3.2';
   var firstRun = false;
   (function boot() {
     for (var i = 0; i < SLOT_COUNT; i++) {
@@ -2071,7 +2071,8 @@
     game.money = rest.money || 0;
     refreshSign();
     clearDay();
-    /* مفيش استضافة تلقائية: الغرفة بتفتح بس لما اللاعب يدوس «افتح غرفة» */
+    /* صاحب المطعم بيفتح غرفة تلقائي — الكود والـIP يظهروا له في الإعدادات */
+    try { if (window.MATAMNA_NET && window.MATAMNA_NET.autoHost) window.MATAMNA_NET.autoHost(); } catch (e) {}
   }
 
   var prepMode = false;
