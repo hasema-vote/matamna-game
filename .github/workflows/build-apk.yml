@@ -38,7 +38,7 @@ jobs:
         run: |
           mkdir -p www
           cp index.html www/
-          for f in furniture.js dishes.js character.js state.js net.js netsrv.js audio.js settings-ui.js game.js; do
+          for f in *.js; do
             if [ -f "$f" ]; then cp "$f" www/; fi
           done
           # three.js لازم يبقى جوه التطبيق — من غيره اللعبة محتاجة نت
@@ -57,6 +57,35 @@ jobs:
 
       - name: Sync
         run: npx cap sync android
+
+      - name: Fullscreen immersive and local http
+        run: |
+          python3 - <<'EOF'
+          import re, os, glob, shutil
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p, encoding='utf-8').read()
+          if 'usesCleartextTraffic' not in s:
+              s = s.replace('<application', '<application android:usesCleartextTraffic="true" android:hardwareAccelerated="true"', 1)
+          if 'networkSecurityConfig' not in s:
+              s = s.replace('android:usesCleartextTraffic="true"', 'android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml/network_security_config"', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          os.makedirs('android/app/src/main/res/xml', exist_ok=True)
+          shutil.copy('android-extra/network_security_config.xml', 'android/app/src/main/res/xml/network_security_config.xml')
+          st = glob.glob('android/app/src/main/res/values/styles.xml')
+          if st:
+              x = open(st[0], encoding='utf-8').read()
+              if 'windowFullscreen' not in x:
+                  add = '    <item name="android:windowFullscreen">true</item>\n    <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>\n  </style>'
+                  x = x.replace('</style>', add, 1)
+              open(st[0], 'w', encoding='utf-8').write(x)
+          m = glob.glob('android/app/src/main/java/**/MainActivity.java', recursive=True)
+          if not m:
+              print('::error::MainActivity.java not found')
+              raise SystemExit(1)
+          shutil.copy('android-extra/MainActivity.java', m[0])
+          print('patched', m[0])
+          EOF
+
 
       - name: Lock landscape orientation
         run: |
@@ -87,7 +116,7 @@ jobs:
           vc = os.environ.get('GITHUB_RUN_NUMBER', '1')
           s = re.sub(r'versionCode\s+\d+', 'versionCode ' + vc, s, count=1)
           # رقم العرض بيتغير يدوي في الوركفلو (1.0, 1.1, ...) — مش مربوط برقم التشغيل
-          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "1.6"', s, count=1)
+          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "1.7"', s, count=1)
           open(p, 'w', encoding='utf-8').write(s)
           print([l.strip() for l in s.splitlines() if 'version' in l][:4])
           EOF
@@ -119,7 +148,7 @@ jobs:
       - name: Publish APK to Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v18
+          tag_name: v19
           name: مطعمنا v8
           body: نسخة تجريبية من لعبة مطعمنا
           files: matamna.apk
