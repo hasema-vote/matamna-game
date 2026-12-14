@@ -2917,6 +2917,20 @@
   if ($('endBackBtn')) $('endBackBtn').addEventListener('click', enterPrep);
   if ($('startDayBtn')) $('startDayBtn').addEventListener('click', nextDay);
   if ($('invBtn')) $('invBtn').addEventListener('click', openInv);
+  if ($('radioBtn')) $('radioBtn').addEventListener('click', function () { try { openRadio(); } catch (e) {} });
+  if ($('exitBtn')) $('exitBtn').addEventListener('click', function () {
+    game.mode = 'menu';
+    hideAllScreens();
+    if ($('helpBtn')) $('helpBtn').classList.add('hidden');
+    if ($('setBtn')) $('setBtn').classList.add('hidden');
+    hudEl.classList.add('hidden');
+    if ($('startDayBtn')) $('startDayBtn').style.display = 'none';
+    prepMode = false;
+    if (window.AUDIO) window.AUDIO.music('menu');
+    if ($('nameInput')) $('nameInput').value = save.name || '';
+    try { renderSlots(); } catch (e) {}
+    showScreen('menu');
+  });
   if ($('invClose')) $('invClose').addEventListener('click', closeInv);
   if ($('cartOrder')) $('cartOrder').addEventListener('click', function () {
     var items = [];
