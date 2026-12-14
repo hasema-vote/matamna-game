@@ -319,45 +319,25 @@
     var st = document.createElement('style');
     st.textContent = [
       '#netUI{position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;',
-      'background:rgba(18,14,10,.55);padding:10px}',
+      'background:rgba(16,12,9,.94);padding:6px}',
       '#netUI.hidden{display:none}',
-      '#netCard{background:#fff7ea;border:2px solid #c99a5f;border-radius:14px;padding:7px 10px;',
-      'max-width:420px;width:100%;max-height:96vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.4);text-align:center}',
-      '#netCard .nempty{font-size:11px;line-height:1.2;color:#8a7455;padding:0 2px}',
-      '#netCard h3{margin:0 0 2px;font-size:15px;line-height:1.15;color:#8a4b1e}',
-      '#netStatus{font-size:11px;line-height:1.2;color:#6c5a45;margin:1px 0 3px;font-weight:700}',
-      '#netCard .nbtn{display:block;width:100%;margin-top:4px;padding:5px;border:none;border-radius:10px;',
-      'font-family:inherit;font-size:13px;line-height:1.15;font-weight:800;background:#f0dcbd;color:#3a2a17;',
+      '#netCard{background:#fff7ea;border:2px solid #c99a5f;border-radius:14px;padding:6px 9px;',
+      'max-width:430px;width:100%;max-height:94vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.45);text-align:center}',
+      '#netCard h3{margin:0;font-size:13.5px;line-height:1.1;color:#8a4b1e}',
+      '#netStatus{font-size:10.5px;line-height:1.2;color:#6c5a45;margin:1px 0 3px;font-weight:700}',
+      '#netCard .nbtn{display:block;width:100%;margin-top:4px;padding:4px;border:none;border-radius:9px;',
+      'font-family:inherit;font-size:12px;line-height:1.1;font-weight:800;background:#f0dcbd;color:#3a2a17;',
       'border-bottom:3px solid #c9a474;cursor:pointer}',
-      '#netCard .nbtn.pri{background:#e0863c;color:#fff9ef;border-bottom-color:#a85a1f}',
-      '#netCard .nbtn.gho{background:transparent;border:2px solid #c9a474;font-size:12.5px;padding:5px}',
-      '#netCode{font-size:26px;font-weight:900;letter-spacing:6px;color:#8a4b1e;margin:6px 0}',
-      '#netCodeInput{width:100%;padding:6px;border-radius:10px;border:2px solid #d9b98d;',
-      'font-family:inherit;font-size:15px;line-height:1.2;font-weight:800;text-align:center;letter-spacing:3px;',
-      'background:#fffdf8;color:#2b2015;margin-top:4px}',
-      '#netRow{display:flex;gap:6px}',
-      '#netRow .nbtn{margin-top:6px}',
-      '#netCard .netsep{font-size:10.5px;line-height:1.1;font-weight:800;color:#8a7455;margin:4px 0 1px}',
-      '#netListBox{display:flex;flex-direction:column;gap:4px;margin-top:4px}',
-      '#netSlots{display:flex;gap:5px}',
-      '#netSlots .slotbtn{flex:1;padding:5px 2px;border-radius:10px;border:2px solid #d9b98d;background:#fffdf8;',
-      'font-family:inherit;font-size:12px;font-weight:800;color:#6b4a2a;cursor:pointer}',
-      '#netSlots .slotbtn.on{background:#e0863c;border-color:#a85a1f;color:#fff9ef}',
-      '#netListBox button{display:flex;justify-content:space-between;align-items:center;gap:8px;',
-      '  width:100%;padding:6px 10px;border-radius:10px;border:2px solid #e2c9a2;background:#fffaf0;',
-      '  font-family:inherit;font-size:12.5px;font-weight:800;color:#6b4a2a;cursor:pointer}',
-      '#netListBox button span{font-weight:600;font-size:11px;color:#8a7455;direction:ltr}',
-      '#netHint{font-size:10.5px;color:#9a8364;margin:-2px 0 2px;text-align:right}',
-      '#netAddrBox{background:#fff6e6;border:2px solid #e2c9a2;border-radius:12px;padding:6px 8px;margin:4px 0 6px;text-align:center}',
-      '#netAddrLabel{font-size:10.5px;color:#8a7455;font-weight:800}',
-      '#netAddr{font-size:17px;font-weight:900;color:#6b4a2a;direction:ltr;letter-spacing:.5px;margin:2px 0}',
-      '#netSteps{font-size:10.5px;color:#7a5a34;line-height:1.5;text-align:right;background:#fdf3e2;border-radius:10px;padding:5px 8px;margin:0 0 4px}',
-      '#netDiagBox{background:#f7f1e6;border:1px solid #e2d3ba;border-radius:10px;padding:4px 8px;margin:4px 0}',
-      '#netDiagBox .drow{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:#7a5a34;line-height:1.7}',
-      '#netDiagBox .drow b{direction:ltr;font-weight:900;color:#5c4222}',
-      '.netpath{font-size:12px;font-weight:900;color:#6b4a2a;text-align:right;margin:6px 0 2px}',
-      '.netcond{font-size:9.5px;font-weight:700;color:#9a8364}'
-    ].join('');
+      '#netCard .nbtn.gho{background:transparent;border:2px solid #c9a474;font-size:11.5px;padding:4px}',
+      '#netBig{font-size:20px;font-weight:900;color:#8a4b1e;direction:ltr;line-height:1.15;margin:2px 0}',
+      '#netBigLbl{font-size:9.5px;color:#8a7455;font-weight:800}',
+      '#netCodeInput{width:100%;padding:4px;border-radius:9px;border:2px solid #d9b98d;',
+      'font-family:inherit;font-size:14px;line-height:1.1;font-weight:800;text-align:center;letter-spacing:2px;',
+      'background:#fffdf8;color:#2b2015}',
+      '#netRow{display:flex;gap:5px;align-items:stretch}',
+      '#netRow .nbtn{margin-top:0}',
+      '#netDiagLine{font-size:9px;line-height:1.35;color:#9a8364;margin:3px 0 0}',
+      '#netFound{display:flex;flex-direction:column;gap:3px;margin-top:3px}'    ].join('');
     document.head.appendChild(st);
 
     var d = document.createElement('div');
@@ -365,29 +345,24 @@
     d.innerHTML = [
       '<div id="netCard">',
       '  <h3>العب مع صاحبك</h3>',
-      '  <div id="netStatus">افتح غرفة الأول، وبعدها اختار المسار اللي يناسبك</div>',
-      '  <button class="nbtn" id="netHostBtn" style="margin-top:4px">افتح غرفة</button>',
-      '  <div class="netpath">١) على نفس الشبكة — من غير نت <span class="netcond">(هوت سبوت من تليفونك أو نفس الواي فاي)</span></div>',
-      '  <div id="netAddrBox"><div id="netAddrLabel">العنوان اللي صاحبك يكتبه</div>',
-      '    <div id="netAddr2" style="font-size:17px;font-weight:900;color:#6b4a2a;direction:ltr;margin:2px 0">—</div>',
-      '    <button class="nbtn gho" id="netCopy" style="margin-top:4px">انسخ العنوان</button></div>',
-      '  <div id="netHint">صاحبك يتصل بنفس الشبكة، ويفتح اللعبة، ويكتب العنوان ده في الخانة اللي تحت</div>',
-      '  <div id="netDiagBox">',
-      '    <div class="drow"><span>عنوان الجهاز</span><b id="netIp">بيتحقق…</b></div>',
-      '    <div class="drow"><span>البورت</span><b id="netPort">—</b></div>',
-      '    <div class="drow"><span>السيرفر المحلي</span><b id="netSrv">—</b></div>',
-      '    <div class="drow"><span>حالة الاتصال</span><b id="netConn">مش متصل</b></div>',
+      '  <div id="netStatus">افتح غرفة، أو اكتب كود صاحبك</div>',
+      '  <div id="netBigLbl">الكود أو عنوان الشبكة</div>',
+      '  <div id="netBig">—</div>',
+      '  <div id="netRow">',
+      '    <button class="nbtn" id="netHostBtn" style="flex:1">افتح غرفة</button>',
+      '    <button class="nbtn gho" id="netCopy" style="flex:1">انسخ</button>',
       '  </div>',
-      '  <div class="netpath">٢) بكود الغرفة — محتاج نت على التليفونين</div>',
-      '  <div id="netCodeBox" style="text-align:center"><div id="netAddr" style="font-size:17px;font-weight:900;color:#6b4a2a;direction:ltr">—</div></div>',
-      '  <div id="netSteps">لو مش عندك نت: استخدم العنوان اللي فوق وانتوا على نفس الشبكة</div>',
-      '  <div class="netsep">صاحبك يكتب العنوان أو الكود هنا</div>',
-      '  <button class="nbtn" id="netAutoBtn">دخول تلقائي — ادخل أول غرفة مفتوحة</button>',
-      '  <button class="nbtn gho" id="netScanBtn">دوّر على غرف مفتوحة</button>',
+      '  <div id="netRow" style="margin-top:4px">',
+      '    <input id="netCodeInput" inputmode="numeric" placeholder="اكتب الكود" dir="ltr" style="flex:2">',
+      '    <button class="nbtn" id="netJoinBtn" style="flex:1;margin-top:0">ادخل اللعب</button>',
+      '  </div>',
+      '  <div id="netRow" style="margin-top:4px">',
+      '    <button class="nbtn gho" id="netAutoBtn" style="flex:1">دخول تلقائي</button>',
+      '    <button class="nbtn gho" id="netScanBtn" style="flex:1">دوّر على غرف</button>',
+      '    <button class="nbtn gho" id="netClose" style="flex:1">رجوع</button>',
+      '  </div>',
       '  <div id="netFound"></div>',
-      '  <input id="netCodeInput" inputmode="text" placeholder="----" dir="ltr">',
-      '  <div id="netRow"><button class="nbtn" id="netJoinBtn">اتصل وادخل اللعب</button></div>',
-      '  <button class="nbtn gho" id="netClose">رجوع</button>',
+      '  <div id="netDiagLine">…</div>',
       '</div>'
     ].join('');
     document.body.appendChild(d);
@@ -418,7 +393,7 @@
           var c = document.getElementById('netAddr2');
           var v = (c && (c.getAttribute('data-addr') || c.textContent)) || '';
           if (!v || v === '—' || v === 'مش متاح') {
-            var c2 = document.getElementById('netAddr');
+            var c2 = document.getElementById('netBig');
             v = (c2 && (c2.getAttribute('data-addr') || c2.textContent)) || '';
           }
           v = String(v).replace('كود الغرفة: ', '').replace('عنوان مطعمك: ', '').trim();
@@ -438,7 +413,7 @@
             if (Net.hostStart) {
               Net.hostStart(function (msg) { st(msg); });
               var t = setInterval(function () {
-                var big = document.getElementById('netAddr');
+                var big = document.getElementById('netBig');
                 if (code && big) {
                   big.textContent = 'كود الغرفة: ' + code;
                   big.setAttribute('data-addr', code);
@@ -489,23 +464,33 @@
         box.appendChild(b);
       });
     }
+    var lanIpText = '…';
     function setTxt(id, t) { var e = document.getElementById(id); if (e) e.textContent = t; }
+    function setIp(t) { lanIpText = t; }
     function readLanIp() {
       var P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LanInfo;
-      if (!P || !P.getIp) { setTxt('netIp', 'مش قادر أقرا عنوان الشبكة'); return; }
+      if (!P || !P.getIp) { setIp('مش قادر أقرا عنوان الشبكة'); return; }
       try {
         P.getIp().then(function (r) {
-          if (r && r.ok && r.ip) setTxt('netIp', r.ip + (r.iface ? ' (' + r.iface + ')' : ''));
-          else setTxt('netIp', 'مش لاقي شبكة — شغّل الواي فاي أو الهوت سبوت');
-        }).catch(function () { setTxt('netIp', 'مش قادر أقرا عنوان الشبكة'); });
-      } catch (e) { setTxt('netIp', 'مش قادر أقرا عنوان الشبكة'); }
+          if (r && r.ok && r.ip) {
+            setIp(r.ip);
+            var big = document.getElementById('netBig');
+            if (big && (!Net.role || Net.role() !== 'host') && big.textContent === '—') {
+              big.textContent = r.ip + ':8080';
+              big.setAttribute('data-addr', r.ip + ':8080');
+            }
+          } else setIp('مش لاقي شبكة');
+        }).catch(function () { setIp('مش قادر أقرا عنوان الشبكة'); });
+      } catch (e) { setIp('مش قادر أقرا عنوان الشبكة'); }
     }
     function refreshDiag() {
-      setTxt('netPort', (Net.serverPort && Net.serverPort()) || '—');
-      setTxt('netSrv', (Net.serverRunning && Net.serverRunning()) ? 'شغال' : 'مقفول');
+      var ip = lanIpText;
+      var prt = (Net.serverPort && Net.serverPort()) || '—';
+      var srv = (Net.serverRunning && Net.serverRunning()) ? 'شغال' : 'مقفول';
       var r = Net.role && Net.role();
       var open = Net.isOpen && Net.isOpen();
-      setTxt('netConn', open ? (r === 'host' ? 'فيه صاحبك معاك' : 'متصل بالمضيف') : (r === 'host' ? 'مستني صاحبك' : 'مش متصل'));
+      var conn = open ? (r === 'host' ? 'فيه صاحبك معاك' : 'متصل بالمضيف') : (r === 'host' ? 'مستني صاحبك' : 'مش متصل');
+      setTxt('netDiagLine', 'شبكة: ' + ip + ' • بورت: ' + prt + ' • سيرفر: ' + srv + ' • ' + conn);
     }
     Net.refreshDiag = refreshDiag;
     setInterval(function () { try { refreshDiag(); } catch (e) {} }, 900);
@@ -580,7 +565,7 @@
       if (hb2) hb2.textContent = 'الغرفة مفتوحة';
       var iv = setInterval(function () {
         var c = Net.currentCode && Net.currentCode();
-        var a = document.getElementById('netAddr');
+        var a = document.getElementById('netBig');
         if (c && a) { a.textContent = 'كود الغرفة: ' + c; a.setAttribute('data-addr', c); }
       }, 400);
       setTimeout(function () { clearInterval(iv); }, 20000);
@@ -612,14 +597,15 @@
         dg.textContent = has ? 'سيرفر الجهاز: جاهز' : 'سيرفر الجهاز: مش متاح في النسخة دي';
       }
       try { readLanIp(); refreshDiag(); } catch (e) {}
+      setTimeout(function(){ try { refreshDiag(); } catch(e){} }, 800);
       var hb = document.getElementById('netHostBtn');
       if (hb) {
         var hosting = (Net.mode === 'host' || (Net.role && Net.role() === 'host'));
         hb.textContent = hosting ? 'الغرفة مفتوحة — ابعت الكود لصاحبك' : 'افتح غرفة وطلع كود';
         if (!hosting) {
           var st0 = document.getElementById('netStatus');
-          if (st0) st0.textContent = 'دوس «افتح غرفة» عشان يطلع كود، أو اكتب كود صاحبك تحت';
-          var ad = document.getElementById('netAddr');
+          if (st0) st0.textContent = 'افتح غرفة، أو اكتب كود صاحبك';
+          var ad = document.getElementById('netBig');
           if (ad) { ad.textContent = '—'; ad.removeAttribute('data-addr'); }
         }
       }
@@ -627,7 +613,7 @@
     window.MATAMNA_NET_HIDE = function () { d.classList.add('hidden'); };
     window.MATAMNA_NET_STATUS = function (t) { $('netStatus').textContent = t; };
     window.MATAMNA_NET_CODE = function (c) {
-      var a = $('netAddr'); if (a && c) { a.textContent = 'كود الغرفة: ' + c; a.setAttribute('data-addr', c); }
+      var a = $('netBig'); if (a && c) { a.textContent = 'كود الغرفة: ' + c; a.setAttribute('data-addr', c); }
     };
   }
 
