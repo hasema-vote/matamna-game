@@ -18,6 +18,7 @@
   }
   function loadDone() {
     if (LOAD.hidden) return;
+    setTimeout(function () { perfArmed = true; }, 1500);
     LOAD.hidden = true;
     loadStep(1, 'جاهز!');
     var now = (performance && performance.now) ? performance.now() : Date.now();
@@ -81,7 +82,7 @@
     } catch (e) {}
   }
   function persistSettings() {
-    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ quality: save.quality, sound: save.sound, musicVol: save.musicVol, sfxVol: save.sfxVol, sens: save.sens })); } catch (e) {}
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ quality: save.quality, sound: save.sound, musicVol: save.musicVol, sfxVol: save.sfxVol, sens: save.sens, fps: save.fps || 0 })); } catch (e) {}
   }
   function persistRest() { rest.money = game.money; rest.day = game.day; persist(); }
   function resetAll() {
@@ -93,6 +94,7 @@
   }
   function resetSlot() { try { localStorage.removeItem(slotKey(activeSlot)); } catch (e) {} location.reload(); }
 
+  var firstRun = false;
   (function boot() {
     for (var i = 0; i < SLOT_COUNT; i++) {
       var s = loadJSON(slotKey(i));
@@ -101,7 +103,8 @@
     var a = loadJSON(ACTIVE_KEY);
     if (typeof a === 'number' && a >= 0 && a < SLOT_COUNT) activeSlot = a;
     var st = loadJSON(SETTINGS_KEY);
-    if (st) { if (st.quality) save.quality = st.quality; if (st.sound) save.sound = st.sound; if (typeof st.musicVol === 'number') save.musicVol = st.musicVol; if (typeof st.sfxVol === 'number') save.sfxVol = st.sfxVol; if (typeof st.sens === 'number') save.sens = st.sens; }
+    firstRun = !st;
+    if (st) { if (st.quality) save.quality = st.quality; if (st.sound) save.sound = st.sound; if (typeof st.musicVol === 'number') save.musicVol = st.musicVol; if (typeof st.sfxVol === 'number') save.sfxVol = st.sfxVol; if (typeof st.sens === 'number') save.sens = st.sens; if (typeof st.fps === 'number' && st.fps > 0) save.fps = st.fps; }
     loadSlot(activeSlot);
   })();
 
@@ -128,13 +131,12 @@
   var camera = new THREE.PerspectiveCamera(70, 1, 0.06, 60);
   camera.rotation.order = 'YXZ';
 
-  var hemi = new THREE.HemisphereLight(0xfff4e0, 0x7a6248, 0.42);
+  var hemi = new THREE.HemisphereLight(0xfff4e0, 0x7a6248, 0.58);
   scene.add(hemi);
   var dir = new THREE.DirectionalLight(0xfff1d4, 0.56);
   dir.position.set(5, 9, 2.6);
   scene.add(dir);
-  var ambient = new THREE.AmbientLight(0xfff3e2, 0.16);
-  scene.add(ambient);
+  /* الضوء المحيط بقه مدموج جوه الهيمي — ضوء أقل = رسم أسرع على الموبايلات الضعيفة */
   var lamp = new THREE.PointLight(0xffd9a0, 0.30, 13);
   lamp.position.set(0, 2.7, -1.5);
   scene.add(lamp);
@@ -2191,7 +2193,7 @@
   /* ---------- معاينة الشخصية ---------- */
   var pvCanvas = $('pvCanvas');
   var pvRenderer = new THREE.WebGLRenderer({ canvas: pvCanvas, antialias: true, alpha: true });
-  pvRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  pvRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   pvRenderer.setSize(pvCanvas.width, pvCanvas.height, false);
   if ('outputEncoding' in pvRenderer && THREE.sRGBEncoding) pvRenderer.outputEncoding = THREE.sRGBEncoding;
   var pvScene = new THREE.Scene();
@@ -2302,6 +2304,40 @@
   }
 
   /* ---------- الجرافيك ---------- */
+  /* مراقب الأداء: بيقيس الـFPS ويقلل الدقة/الجودة لوحده على الأجهزة البطيئة */
+  var renderScale = 1, autoQuality = false, perfManual = false, lastShadowState = null, shadowOff = false;
+  var fpsAvg = 60, perfAcc = 0, perfN = 0, slowT = 0, fastT = 0, lastRenderTs = 0;
+  /* ---------- الفريمات: بنقيس أعلى معدل الشاشة الحقيقي وبعدين نسيب اللاعب يختار ---------- */
+  var FPS_OPTS = [15, 30, 60, 90, 120, 144];
+  var detectedMaxFps = 60, fpsReady = false, frameAcc = 0, lastFpsPaint = 0;
+  function weakDevice() {
+    var hc = navigator.hardwareConcurrency || 4;
+    var dm = navigator.deviceMemory || 4;
+    return (hc <= 4) || (dm <= 3);
+  }
+  function fpsOptions() {
+    var out = [];
+    for (var i = 0; i < FPS_OPTS.length; i++) if (FPS_OPTS[i] <= detectedMaxFps + 1) out.push(FPS_OPTS[i]);
+    if (!out.length) out.push(15);
+    return out;
+  }
+  function defaultFps() {
+    var o = fpsOptions();
+    return o[o.length - 1];
+  }
+  var fpsAuto = true, perfArmed = false;
+  /* بنرفع سقف الفريمات بس لو اللعبة نفسها قدرت تعدي 75 فريم فعليًا */
+  function fpsProbe() {
+    if (!perfArmed || fpsAvg < 75 || detectedMaxFps >= 144) return;
+    var best = detectedMaxFps;
+    for (var i = 0; i < FPS_OPTS.length; i++) if (FPS_OPTS[i] <= fpsAvg + 6 && FPS_OPTS[i] > best) best = FPS_OPTS[i];
+    if (best <= detectedMaxFps) return;
+    detectedMaxFps = Math.min(144, best);
+    if (fpsAuto) save.fps = defaultFps();
+    var sg = $('fpsSeg'); if (sg) sg.__built = false;
+    try { paintFps(); persistSettings(); } catch (e) {}
+  }
+
   var QUALITY = {
     low: { dpr: 1, shadows: false, shadowSize: 256, soft: false, decor: false, hi: false, maxCustomers: 1, lamp: false,
       rug: false, smoke: 3,
@@ -2315,12 +2351,13 @@
 
   function applyQuality() {
     var q = QUALITY[save.quality] || QUALITY.med;
-    var dpr = Math.min(window.devicePixelRatio || 1, q.dpr);
-    renderer.setPixelRatio(dpr);
+    var dpr = Math.min(window.devicePixelRatio || 1, q.dpr) * renderScale;
+    renderer.setPixelRatio(Math.max(0.6, dpr));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
-    renderer.shadowMap.enabled = q.shadows;
+    var shadowsOn = !!q.shadows && !shadowOff;
+    renderer.shadowMap.enabled = shadowsOn;
     renderer.shadowMap.type = q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
-    dir.castShadow = q.shadows;
+    dir.castShadow = shadowsOn;
     dir.shadow.bias = -0.0015;
     dir.shadow.normalBias = 0.02;
     if (q.shadows) {
@@ -2342,15 +2379,74 @@
     }
     lamp.visible = q.lamp;
     maxCustomers = customersCap(game.day);
-    scene.traverse(function (o) {
-      if (o.isMesh) {
-        o.castShadow = q.shadows && !o.userData.noShadow;
-        o.receiveShadow = q.shadows;
-        if (o.material) o.material.needsUpdate = true;
-      }
-    });
+    /* المسح ده تقيل — بنعمله بس لما إعداد الظلال يتغير، مش مع كل تغيير دقة */
+    if (lastShadowState !== shadowsOn) {
+      lastShadowState = shadowsOn;
+      scene.traverse(function (o) {
+        if (o.isMesh) {
+          o.castShadow = shadowsOn && !o.userData.noShadow;
+          o.receiveShadow = shadowsOn;
+          if (o.material) o.material.needsUpdate = true;
+        }
+      });
+    }
     var note = $('qualityNote');
-    if (note) note.textContent = q.note;
+    if (note) note.textContent = q.note + (autoQuality ? ' — قللنا الدقة والظلال تلقائيًا عشان الجهاز بطيء' : '');
+  }
+
+  /* بيقلل الجودة خطوة كل ما الـFPS يفضل واطي، وبيرجّع الدقة لو الجهاز اتظبط */
+  /* الترتيب: دقة الرسم الأول (الشكل بيفضل زي ما هو)، وبعدين الظلال، والجودة نفسها آخر حل */
+  function frameAllow(rawDt) {
+    var t = save.fps || 0;
+    if (!t || !fpsReady || t >= detectedMaxFps - 1) return true;
+    frameAcc += rawDt;
+    if (frameAcc >= (1 / t) - 0.002) { frameAcc = 0; return true; }
+    return false;
+  }
+
+  function paintFps() {
+    var seg = $('fpsSeg');
+    if (seg && !seg.__built) {
+      seg.__built = true;
+      seg.innerHTML = '';
+      var opts = fpsOptions();
+      opts.forEach(function (v) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.dataset.f = v; b.textContent = v;
+        b.addEventListener('click', function () {
+          save.fps = v; fpsAuto = false; persistSettings(); paintFps();
+        });
+        seg.appendChild(b);
+      });
+    }
+    if (seg) Array.prototype.forEach.call(seg.children, function (b) {
+      b.classList.toggle('on', Number(b.dataset.f) === (save.fps || defaultFps()));
+    });
+    var note = $('fpsNote');
+    if (note) note.textContent = 'شاشتك بتدعم لحد ' + detectedMaxFps + ' فريم في الثانية';
+  }
+
+  function autoTune(fps) {
+    if (perfManual) return;
+    if ((save.fps || 60) < 30) return;
+    if (fps < 25) {
+      fastT = 0;
+      slowT += 1.6;
+      var urgent = fps < 18;
+      if (urgent || slowT >= 3) {
+        slowT = 0;
+        if (renderScale > 0.61) { renderScale = Math.max(0.6, renderScale - 0.15); autoQuality = true; applyQuality(); }
+        else if (!shadowOff && fps < 22) { shadowOff = true; autoQuality = true; applyQuality(); }
+        else if (save.quality === 'high') { save.quality = 'med'; autoQuality = true; persistSettings(); applyQuality(); }
+        else if (save.quality === 'med' && fps < 20) { save.quality = 'low'; autoQuality = true; persistSettings(); applyQuality(); }
+      }
+    } else if (fps > 50) {
+      slowT = 0;
+      fastT += 1.6;
+      if (fastT >= 8 && renderScale < 1) { fastT = 0; renderScale = Math.min(1, renderScale + 0.1); applyQuality(); }
+    } else {
+      slowT = 0; fastT = 0;
+    }
   }
 
   function paintSettings() {
@@ -2361,7 +2457,7 @@
       b.classList.toggle('on', b.dataset.s === save.sound);
     });
     var q = QUALITY[save.quality] || QUALITY.med;
-    $('qualityNote').textContent = q.note;
+    $('qualityNote').textContent = q.note + (autoQuality ? ' — قللنا الدقة والظلال تلقائيًا عشان الجهاز بطيء' : '');
   }
 
   /* ---------- تطوير المطعم والمكونات ---------- */
@@ -2929,6 +3025,7 @@
   Array.prototype.forEach.call($('qualitySeg').children, function (b) {
     b.addEventListener('click', function () {
       save.quality = b.dataset.q;
+      perfManual = true; autoQuality = false; renderScale = 1;
       persistSettings();
       applyQuality();
       paintSettings();
@@ -3107,12 +3204,14 @@
   function loop(now) {
     try { loopBody(now); } catch (e) { window.__LOOPERR = window.__LOOPERR || ((e && e.message) + ' @@ ' + ((e && e.stack) || '').split('\n').slice(0,4).join(' << ')); }
   }
-  var paused = false;
+  var paused = false, bgAudioPaused = false;
   function audioPauseAll() {
+    bgAudioPaused = true;
     try { if (window.AUDIO && window.AUDIO.pauseForBackground) window.AUDIO.pauseForBackground(); } catch (e) {}
     try { if (window.RADIO && window.RADIO.pauseForBackground) window.RADIO.pauseForBackground(); } catch (e) {}
   }
   function audioResumeAll() {
+    bgAudioPaused = false;
     try { if (window.AUDIO && window.AUDIO.resumeFromBackground) window.AUDIO.resumeFromBackground(); } catch (e) {}
     try { if (window.RADIO && window.RADIO.resumeFromBackground) window.RADIO.resumeFromBackground(); } catch (e) {}
   }
@@ -3123,14 +3222,20 @@
       else { clock = performance.now(); audioResumeAll(); }
     });
     window.addEventListener('pagehide', function () { paused = true; audioPauseAll(); });
-    window.addEventListener('blur', function () { paused = true; audioPauseAll(); });
+    /* الخفوت بيسكّت الصوت بس، من غير ما يجمّد اللعبة — عشان الإشعارات ما توقفش اللعب */
+    window.addEventListener('blur', function () { audioPauseAll(); });
     window.addEventListener('focus', function () {
       if (!document.hidden) { paused = false; clock = performance.now(); audioResumeAll(); }
     });
+    /* أي لمسة بعد ما الصوت اتسكّت ترجّعه (لو مفيش حدث تركيز وصل) */
+    document.addEventListener('pointerdown', function () {
+      if (bgAudioPaused && !document.hidden) { clock = performance.now(); audioResumeAll(); }
+    }, true);
   } catch (e) {}
 
   function loopBody(now) {
-    var dt = (now - clock) / 1000;
+    var rawDt = (now - clock) / 1000;
+    var dt = rawDt;
     clock = now;
     if (paused) dt = 0;
     autoSave();
@@ -3143,6 +3248,27 @@
       if (window.AUDIO.current() !== wantTrack) window.AUDIO.music(wantTrack);
     }
     if (dt > 0.06) dt = 0.06;
+    /* قياس الأداء كل ~1.6 ثانية */
+    var doRender = !paused && frameAllow(rawDt);
+    if (doRender) {
+      var sinceRender = (now - lastRenderTs) / 1000;
+      lastRenderTs = now;
+      if (sinceRender > 0 && sinceRender < 1) {
+        perfAcc += sinceRender; perfN++;
+        if (perfAcc >= 1.6) {
+          fpsAvg = perfN / perfAcc;
+          perfAcc = 0; perfN = 0;
+          fpsProbe();
+        if (game.mode === 'play') autoTune(fpsAvg);
+        }
+      }
+    }
+    var nowP = performance.now();
+    if (nowP - lastFpsPaint > 400 && $('settings') && !$('settings').classList.contains('hidden')) {
+      lastFpsPaint = nowP;
+      var fn = $('fpsNow');
+      if (fn) fn.textContent = Math.round(fpsAvg) + '';
+    }
 
     updateDeliveries(dt);
     if (game.mode === 'play') {
@@ -3188,8 +3314,7 @@
         var prog = 1 - Math.max(0, Math.min(1, game.time / DAY_SECONDS));
         var ease = prog * prog * (3 - 2 * prog);
         dir.intensity = 0.56 - 0.40 * ease;
-        hemi.intensity = 0.42 - 0.16 * ease;
-        ambient.intensity = 0.16 - 0.05 * ease;
+        hemi.intensity = 0.58 - 0.21 * ease;
         if (lamp) lamp.intensity = 0.30 + 0.45 * ease;
         hemi.color.setRGB(1, 0.96 - 0.22 * ease, 0.88 - 0.34 * ease);
       }
@@ -3244,7 +3369,7 @@
       }
     }
 
-    renderer.render(scene, camera);
+    if (doRender) renderer.render(scene, camera);
     /* ---------- الصوت: فتح المحرك بأول لمسة + الموسيقى + السلايدرات ---------- */
   if (window.AUDIO) {
     window.AUDIO.setMusicVol(save.musicVol);
@@ -3286,6 +3411,8 @@
   requestAnimationFrame(loop);
   }
 
+  /* أول تشغيل على موبايل ضعيف: نبدأ بدقة أقل وظلال مقفولة من غير ما نغيّر شكل المطعم */
+  if (firstRun && weakDevice()) { renderScale = 0.85; shadowOff = true; autoQuality = true; }
   applyQuality();
   paintSettings();
   loadStep(0.85, 'بنجهّز القائمة…');
@@ -3295,6 +3422,9 @@
   $('nameInput').value = save.name || '';
   refreshHandColors();
   requestAnimationFrame(loop);
+  fpsReady = true;
+  if (!save.fps) save.fps = defaultFps();
+  try { paintFps(); } catch (e) {}
   requestAnimationFrame(function () { loadDone(); });
   if (window.MATAMNA_NET) {
     window.MATAMNA_NET.bind({
@@ -3481,7 +3611,7 @@
     applyRemotePlayers(s.players);
   }
 
-  window.MATAMNA = { camera: camera, radioLock: function () { return radioLock; }, radioBusy: radioBusy, enterPrep: enterPrep, prepMode: function () { return prepMode; }, placeOrder: placeOrder, deliveries: function () { return deliveries; }, openInv: openInv, paintInv: paintInv, ingIds: function () { return INGREDIENTS.map(function (x) { return x.id + ':' + x.price; }); }, loadSlot: function (i) { loadSlot(i); }, activeSlot: function () { return activeSlot; }, dishIds: function () { return DISHES.map(function (d) { return d.id; }); }, renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, stains: function () { return stains; }, stainTest: function (x, z) { addStain(x, z); }, floorFires: function () { return floorFires; }, floorFireTest: function (x, z) { spawnFloorFire(x, z); }, fire: function () { return panFire.slice(); }, panTest: function (i, d) {
+  window.MATAMNA = { perf: function () { return { fps: Math.round(fpsAvg), scale: Math.round(renderScale * 100) / 100, quality: save.quality, auto: autoQuality, manual: perfManual, target: save.fps, fAcc: Math.round(frameAcc*1000)/1000, ready: fpsReady, maxfps: detectedMaxFps, err: (window.__LOOPERR||''), calls: renderer.info.render.calls, pr: Math.round(renderer.getPixelRatio() * 100) / 100, lights: (function () { var n = 0; scene.traverse(function (o) { if (o.isLight) n++; }); return n; })() }; }, camera: camera, radioLock: function () { return radioLock; }, radioBusy: radioBusy, enterPrep: enterPrep, prepMode: function () { return prepMode; }, placeOrder: placeOrder, deliveries: function () { return deliveries; }, openInv: openInv, paintInv: paintInv, ingIds: function () { return INGREDIENTS.map(function (x) { return x.id + ':' + x.price; }); }, loadSlot: function (i) { loadSlot(i); }, activeSlot: function () { return activeSlot; }, dishIds: function () { return DISHES.map(function (d) { return d.id; }); }, renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, stains: function () { return stains; }, stainTest: function (x, z) { addStain(x, z); }, floorFires: function () { return floorFires; }, floorFireTest: function (x, z) { spawnFloorFire(x, z); }, fire: function () { return panFire.slice(); }, panTest: function (i, d) {
     var dish = DISHES[d || 0];
     cooks.push({ slot: i || 0, dish: dish, ticket: null, t: cookDuration(), flipped: true, ready: true, burn: 0 });
     panFood[i || 0].visible = true;
