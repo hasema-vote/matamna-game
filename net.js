@@ -206,6 +206,7 @@
       '  <div class="netsep">٢) اكتب الآي بي</div>',
       '  <input id="netCodeInput" inputmode="text" placeholder="IP" dir="ltr">',
       '  <div id="netHint">البحث التلقائي مش متاح في المتصفح — استخدم التطبيق</div>',
+      '  <div id="netDiag" style="font-size:10px;color:#9a8364;text-align:right;margin:-2px 0 2px"></div>',
       '  <div id="netRow"><button class="nbtn" id="netJoinBtn">اتصل</button></div>',
       '  <div class="netsep">٣) السيرفرات المفتوحة دلوقتي</div>',
       '  <div id="netListBox"><div class="nempty">لسه مفيش — دوس «دوّر» تحت</div></div>',
@@ -345,7 +346,14 @@
       }
       $('netStatus').textContent = 'الطريقة دي محتاجة نسخة التطبيق';
     });
-    window.MATAMNA_NET_SHOW = function () { d.classList.remove('hidden'); };
+    window.MATAMNA_NET_SHOW = function () {
+      d.classList.remove('hidden');
+      var dg = document.getElementById('netDiag');
+      if (dg) {
+        var has = !!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.HttpServer);
+        dg.textContent = has ? 'سيرفر الجهاز: جاهز' : 'سيرفر الجهاز: مش متاح في النسخة دي';
+      }
+    };
     window.MATAMNA_NET_HIDE = function () { d.classList.add('hidden'); };
     window.MATAMNA_NET_STATUS = function (t) { $('netStatus').textContent = t; };
     window.MATAMNA_NET_CODE = function (c) {
