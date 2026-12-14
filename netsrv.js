@@ -175,15 +175,25 @@
           try { P.respond({ requestId: req.requestId, status: 500, headers: CORS, bodyText: '{}' }); } catch (e2) {}
         }
       });
-      P.start({
+      var opts = {
         android: {
           notificationTitle: 'مطعمنا',
           notificationText: 'غرفة مفتوحة لأصحابك — سيب اللعبة مفتوحة'
         }
-      }).then(function (res) {
+      };
+      /* بورت ثابت ٨٠٨٠ عشان «بحث» عند الضيف يلاقي الغرفة — ولو مشغول نجرب بورت حر */
+      opts.port = 8080;
+      function startWith(o) {
+        return P.start(o).catch(function (e) {
+          if (o.port) { var o2 = { android: o.android }; return P.start(o2); }
+          throw e;
+        });
+      }
+      startWith(opts).then(function (res) {
         running = true;
         var raw = (res && (res.urls || (res.url ? [res.url] : []))) || [];
         port = (res && res.port) || 0;
+        try { if (port) window.__LAN_PORT = port; } catch (e) {}
         /* بنختار عنوان الشبكة الحقيقي: 192.168.x / 10.x / 172.16-31.x، ونستبعد localhost */
         function isLan(u) {
           var m = String(u || '').match(/https?:\/\/(\d+\.\d+\.\d+\.\d+)/);

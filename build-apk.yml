@@ -1,0 +1,170 @@
+name: build-apk
+on:
+  # البناء بإيدك من صفحة Actions بس — عشان أي تعديل في اللعبة ميعملش
+  # build جديد يكتب فوق نفس الـrelease (كل بناء لازم يبقى tag جديد)
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply icon assets patch
+        run: |
+          git apply android-res.patch
+          ls -la android-res | head
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Show SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls "$ANDROID_HOME" || true
+
+      - name: Prepare web dir
+        run: |
+          mkdir -p www
+          cp index.html www/
+          # بننسخ الملفات اللي اللعبة بتستخدمها بس — مش أي حاجة في الريبو
+          for f in game.js net.js netsrv.js radio.js audio.js state.js character.js dishes.js furniture.js settings-ui.js peerjs.min.js; do
+            if [ -f "$f" ]; then cp "$f" www/; else echo "::error::missing $f"; exit 1; fi
+          done
+          # three.js لازم يبقى جوه التطبيق — من غيره اللعبة محتاجة نت
+          curl -sL -o www/three.min.js https://unpkg.com/three@0.150.1/build/three.min.js
+          SZ=$(stat -c%s www/three.min.js)
+          echo "three.min.js = $SZ bytes"
+          if [ "$SZ" -lt 400000 ]; then echo "::error::three.min.js failed to download"; exit 1; fi
+          # كسر الكاش: كل بناء بياخد بصمة مختلفة على روابط الملفات جوه index.html
+          python3 - <<'EOF'
+          import re, os
+          p = 'www/index.html'
+          s = open(p, encoding='utf-8').read()
+          stamp = os.environ.get('GITHUB_RUN_NUMBER', '0')
+          s = re.sub(r'\?v=(\d+)', lambda m: '?v=%s.%s' % (m.group(1), stamp), s)
+          open(p, 'w', encoding='utf-8').write(s)
+          print('cache-bust stamp', stamp)
+          EOF
+          ls -la www
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund --legacy-peer-deps
+
+      - name: Add Android platform
+        run: |
+          if [ ! -d android ]; then npx cap add android; fi
+
+      - name: Sync
+        run: npx cap sync android
+
+      - name: Fullscreen immersive and local http
+        run: |
+          python3 - <<'EOF'
+          import re, os, glob, shutil
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p, encoding='utf-8').read()
+          if 'usesCleartextTraffic' not in s:
+              s = s.replace('<application', '<application android:usesCleartextTraffic="true" android:hardwareAccelerated="true"', 1)
+          if 'networkSecurityConfig' not in s:
+              s = s.replace('android:usesCleartextTraffic="true"', 'android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml/network_security_config"', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          os.makedirs('android/app/src/main/res/xml', exist_ok=True)
+          shutil.copy('android-extra/network_security_config.xml', 'android/app/src/main/res/xml/network_security_config.xml')
+          st = glob.glob('android/app/src/main/res/values/styles.xml')
+          if st:
+              x = open(st[0], encoding='utf-8').read()
+              if 'windowFullscreen' not in x:
+                  add = '    <item name="android:windowFullscreen">true</item>\n    <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>\n  </style>'
+                  x = x.replace('</style>', add, 1)
+              open(st[0], 'w', encoding='utf-8').write(x)
+          m = glob.glob('android/app/src/main/java/**/MainActivity.java', recursive=True)
+          if not m:
+              print('::error::MainActivity.java not found')
+              raise SystemExit(1)
+          shutil.copy('android-extra/MainActivity.java', m[0])
+          # بلجن قراءة عنوان الشبكة من الجافا
+          import os
+          pkgdir = os.path.dirname(m[0])
+          shutil.copy('android-extra/LanInfoPlugin.java', os.path.join(pkgdir, 'LanInfoPlugin.java'))
+          print('patched', m[0], 'plugin ->', pkgdir)
+          EOF
+
+
+      - name: Lock landscape orientation
+        run: |
+          python3 - <<'EOF'
+          import re
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p, encoding='utf-8').read()
+          if 'screenOrientation' not in s:
+              s = s.replace('<activity', '<activity android:screenOrientation="sensorLandscape"', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          print(re.findall(r'<activity[^>]*>', s)[:1])
+          EOF
+
+      - name: Apply app icons
+        run: |
+          test -d android/app/src/main/res/mipmap-anydpi-v26
+          cp -R android-res/. android/app/src/main/res/
+          echo "--- launcher icons in place ---"
+          ls -l android/app/src/main/res/mipmap-xxxhdpi
+          cat android/app/src/main/res/values/ic_launcher_background.xml
+
+      - name: Bump version code
+        run: |
+          python3 - <<'EOF'
+          import re, os
+          p = 'android/app/build.gradle'
+          s = open(p, encoding='utf-8').read()
+          vc = os.environ.get('GITHUB_RUN_NUMBER', '1')
+          s = re.sub(r'versionCode\s+\d+', 'versionCode ' + vc, s, count=1)
+          # رقم العرض بيتغير يدوي في الوركفلو (1.0, 1.1, ...) — مش مربوط برقم التشغيل
+          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "3.4"', s, count=1)
+          open(p, 'w', encoding='utf-8').write(s)
+          print([l.strip() for l in s.splitlines() if 'version' in l][:4])
+          EOF
+
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: matamna-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Sign APK with fixed key
+        run: |
+          base64 -d release.keystore.b64 > release.keystore
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "build-tools: $BT"
+          "$BT/zipalign" -f 4 android/app/build/outputs/apk/debug/app-debug.apk aligned.apk
+          "$BT/apksigner" sign --ks release.keystore --ks-key-alias matamna \
+            --ks-pass pass:Matamna2026! --key-pass pass:Matamna2026! \
+            --out matamna.apk aligned.apk
+          "$BT/apksigner" verify --print-certs matamna.apk | head -5
+
+      - name: Publish APK to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v37
+          name: مطعمنا v36
+          body: نسخة تجريبية من لعبة مطعمنا
+          files: matamna.apk
+          fail_on_unmatched_files: true

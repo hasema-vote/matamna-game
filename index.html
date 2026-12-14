@@ -149,7 +149,12 @@
   .srow .btn{flex:1}
   .sval{font-size:11px;font-weight:800;color:#8a4b1e;background:#f0dcbd;border-radius:8px;padding:1px 7px;direction:ltr;min-width:34px;text-align:center}
   #settings .card{max-height:94vh;overflow-y:auto}
-  .buildTag{margin:6px auto 0;padding:2px 10px;border-radius:999px;background:#f3e6d2;color:#7a5a34;
+  .netJoinRow{display:flex;gap:6px;margin:5px 0 0;align-items:stretch}
+  .netJoinRow input{flex:2;min-width:0;padding:6px 8px;border-radius:10px;border:2px solid #d9b98d;
+    font-family:inherit;font-size:13px;font-weight:800;text-align:center;letter-spacing:1px;background:#fffdf8;color:#2b2015}
+  .netJoinRow button{flex:1;padding:6px 4px;border:0;border-radius:10px;font-family:inherit;font-size:12.5px;
+    font-weight:800;background:#f0dcbd;color:#3a2a17;border-bottom:3px solid #c9a474;cursor:pointer}
+  .buildTag{margin-top:3px;margin:6px auto 0;padding:2px 10px;border-radius:999px;background:#f3e6d2;color:#7a5a34;
     font-size:12.5px;font-weight:800;text-align:center;width:max-content;max-width:100%;direction:rtl}
   #settings .seg button{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #settings .srow{justify-content:flex-start;gap:6px}
@@ -449,6 +454,11 @@ html,body{width:100%;max-width:100vw;overflow-x:hidden;margin:0;padding:0}
         <span>إعدادات</span>
       </button>
     </div>
+    <div class="netJoinRow" id="menuJoinRow">
+      <input id="menuJoinInput" placeholder="الكود أو العنوان" dir="ltr" autocomplete="off">
+      <button type="button" id="menuJoinBtn">ادخل</button>
+      <button type="button" id="menuSearchBtn">بحث</button>
+    </div>
     <div class="buildTag" id="buildTag">الإصدار --</div>
   </div>
 </div>
@@ -622,11 +632,11 @@ html,body{width:100%;max-width:100vw;overflow-x:hidden;margin:0;padding:0}
 <script src="character.js?v=30"></script>
 <script src="state.js?v=54"></script>
 <script src="peerjs.min.js"></script>
-<script src="net.js?v=81"></script>
-<script src="netsrv.js?v=60"></script>
+<script src="net.js?v=85"></script>
+<script src="netsrv.js?v=61"></script>
 <script src="audio.js?v=56"></script>
 <script src="radio.js?v=6"></script>
-<script src="game.js?v=99"></script>
+<script src="game.js?v=102"></script>
 <script src="settings-ui.js?v=2"></script>
 <div id="hurtFlash"></div>
 </body>
