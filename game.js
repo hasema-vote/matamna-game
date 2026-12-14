@@ -94,7 +94,7 @@
   }
   function resetSlot() { try { localStorage.removeItem(slotKey(activeSlot)); } catch (e) {} location.reload(); }
 
-  var BUILD = '3.0';
+  var BUILD = '3.1';
   var firstRun = false;
   (function boot() {
     for (var i = 0; i < SLOT_COUNT; i++) {
@@ -2905,6 +2905,14 @@
     openCustomize();
   });
   $('settingsBtn').addEventListener('click', function () { paintSettings(); showScreen('settings'); });
+  (function () {
+    var nb = document.getElementById('netOpenBtn');
+    if (!nb) return;
+    nb.addEventListener('click', function (e) {
+      e.preventDefault();
+      try { if (window.MATAMNA_NET_SHOW) window.MATAMNA_NET_SHOW(); } catch (err) {}
+    });
+  })();
   /* إعدادات جوه اللعب نفسه: بيفتح نفس الشاشة وبيوقف اليوم لحد ما ترجع */
   var radioFromPlay = false;
   /* الراديو حصري: لاعب واحد بس يستخدمه، ورسالة واضحة لو حد تاني شغاله */
@@ -3512,18 +3520,6 @@
       name: save.name || 'الشيف', color: save.shirt, carrying: null
     });
   }
-  (function () {
-    var rb = document.getElementById('roomBtn');
-    if (!rb) return;
-    rb.addEventListener('click', function (e) {
-      e.preventDefault();
-      try {
-        if (window.MATAMNA_NET_SHOW) window.MATAMNA_NET_SHOW();
-        var hb = document.getElementById('netHostBtn');
-        if (hb && window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() !== 'host') hb.click();
-      } catch (err) {}
-    });
-  })();
 
   window.MATAMNA_NET_TICK = function () {
     if (!window.MATAMNA_NET) return;
