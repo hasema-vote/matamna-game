@@ -263,6 +263,9 @@
       '#netAddrLabel{font-size:10.5px;color:#8a7455;font-weight:800}',
       '#netAddr{font-size:17px;font-weight:900;color:#6b4a2a;direction:ltr;letter-spacing:.5px;margin:2px 0}',
       '#netSteps{font-size:10.5px;color:#7a5a34;line-height:1.5;text-align:right;background:#fdf3e2;border-radius:10px;padding:5px 8px;margin:0 0 4px}',
+      '#netDiagBox{background:#f7f1e6;border:1px solid #e2d3ba;border-radius:10px;padding:4px 8px;margin:4px 0}',
+      '#netDiagBox .drow{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:#7a5a34;line-height:1.7}',
+      '#netDiagBox .drow b{direction:ltr;font-weight:900;color:#5c4222}',
       '.netpath{font-size:12px;font-weight:900;color:#6b4a2a;text-align:right;margin:6px 0 2px}',
       '.netcond{font-size:9.5px;font-weight:700;color:#9a8364}'
     ].join('');
@@ -273,20 +276,25 @@
     d.innerHTML = [
       '<div id="netCard">',
       '  <h3>العب مع صاحبك</h3>',
-      '  <div id="netStatus">اختار مسار من الاتنين</div>',
-      '  <div class="netpath">١) بكود الغرفة <span class="netcond">(محتاج نت على التليفونين)</span></div>',
-      '  <div id="netAddrBox"><div id="netAddrLabel">الكود — قوله لصاحبك</div>',
-      '    <div id="netAddr">—</div>',
-      '    <button class="nbtn" id="netHostBtn" style="margin-top:4px">افتح غرفة وطلع كود</button>',
-      '    <button class="nbtn gho" id="netCopy" style="margin-top:4px">انسخ الكود</button></div>',
-      '  <div id="netSteps">صاحبك يفتح «مع أصحابك» ويكتب الكود اللي فوق ويدوس «اتصل وادخل اللعب»</div>',
-      '  <div class="netsep">صاحبك بيكتب الكود هنا</div>',
-      '  <input id="netCodeInput" inputmode="numeric" placeholder="----" dir="ltr">',
+      '  <div id="netStatus">افتح غرفة الأول، وبعدها اختار المسار اللي يناسبك</div>',
+      '  <button class="nbtn" id="netHostBtn" style="margin-top:4px">افتح غرفة</button>',
+      '  <div class="netpath">١) على نفس الشبكة — من غير نت <span class="netcond">(هوت سبوت من تليفونك أو نفس الواي فاي)</span></div>',
+      '  <div id="netAddrBox"><div id="netAddrLabel">العنوان اللي صاحبك يكتبه</div>',
+      '    <div id="netAddr2" style="font-size:17px;font-weight:900;color:#6b4a2a;direction:ltr;margin:2px 0">—</div>',
+      '    <button class="nbtn gho" id="netCopy" style="margin-top:4px">انسخ العنوان</button></div>',
+      '  <div id="netHint">صاحبك يتصل بنفس الشبكة، ويفتح اللعبة، ويكتب العنوان ده في الخانة اللي تحت</div>',
+      '  <div id="netDiagBox">',
+      '    <div class="drow"><span>عنوان الجهاز</span><b id="netIp">بيتحقق…</b></div>',
+      '    <div class="drow"><span>البورت</span><b id="netPort">—</b></div>',
+      '    <div class="drow"><span>السيرفر المحلي</span><b id="netSrv">—</b></div>',
+      '    <div class="drow"><span>حالة الاتصال</span><b id="netConn">مش متصل</b></div>',
+      '  </div>',
+      '  <div class="netpath">٢) بكود الغرفة — محتاج نت على التليفونين</div>',
+      '  <div id="netCodeBox" style="text-align:center"><div id="netAddr" style="font-size:17px;font-weight:900;color:#6b4a2a;direction:ltr">—</div></div>',
+      '  <div id="netSteps">لو مش عندك نت: استخدم العنوان اللي فوق وانتوا على نفس الشبكة</div>',
+      '  <div class="netsep">صاحبك يكتب العنوان أو الكود هنا</div>',
+      '  <input id="netCodeInput" inputmode="text" placeholder="----" dir="ltr">',
       '  <div id="netRow"><button class="nbtn" id="netJoinBtn">اتصل وادخل اللعب</button></div>',
-      '  <div class="netpath">٢) بعنوان الشبكة <span class="netcond">(وانتوا على نفس الواي فاي أو الهوت سبوت، من غير نت)</span></div>',
-      '  <div id="netAddr2" style="font-size:15px;font-weight:900;color:#6b4a2a;direction:ltr;text-align:center">—</div>',
-      '  <div id="netHint">صاحبك يتصل بنفس الشبكة ويكتب العنوان ده في نفس الخانة اللي فوق</div>',
-      '  <div id="netDiag" style="font-size:10px;color:#9a8364;text-align:right;margin:2px 0 0"></div>',
       '  <button class="nbtn gho" id="netClose">رجوع</button>',
       '</div>'
     ].join('');
@@ -305,26 +313,22 @@
       if (Net.mode === 'host' || (Net.role && Net.role() === 'host')) return;
       var st = function (t) { var e = document.getElementById('netStatus'); if (e) e.textContent = t; };
       var showAddr = function (u) {
-        var box = document.getElementById('netCodeBox'), c = document.getElementById('netCode');
         var clean = String(u || '').replace(/^https?:\/\//, '');
         var big = document.getElementById('netAddr2');
         if (big && clean) { big.textContent = clean; big.setAttribute('data-addr', clean); }
-        if (box && c && clean) {
-          box.classList.remove('hidden');
-          c.textContent = 'عنوان مطعمك: ' + clean;
-          c.setAttribute('data-addr', clean);
-          c.style.letterSpacing = '0';
-          c.style.fontSize = '14px';
-          c.style.direction = 'ltr';
-        }
+
         return clean;
       };
       var copyBtn = document.getElementById('netCopy');
       if (copyBtn && !copyBtn.__wired) {
         copyBtn.__wired = true;
         copyBtn.addEventListener('click', function () {
-          var c = document.getElementById('netAddr') || document.getElementById('netCode');
+          var c = document.getElementById('netAddr2');
           var v = (c && (c.getAttribute('data-addr') || c.textContent)) || '';
+          if (!v || v === '—' || v === 'مش متاح') {
+            var c2 = document.getElementById('netAddr');
+            v = (c2 && (c2.getAttribute('data-addr') || c2.textContent)) || '';
+          }
           v = String(v).replace('كود الغرفة: ', '').replace('عنوان مطعمك: ', '').trim();
           try {
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v);
@@ -342,13 +346,11 @@
             if (Net.hostStart) {
               Net.hostStart(function (msg) { st(msg); });
               var t = setInterval(function () {
-                var box = document.getElementById('netCodeBox'), c = document.getElementById('netCode');
                 var big = document.getElementById('netAddr');
-                if (code && box && c) {
-                  box.classList.remove('hidden');
-                  c.textContent = 'كود الغرفة: ' + code;
-                  if (big) { big.textContent = 'كود الغرفة: ' + code; big.setAttribute('data-addr', code); }
-                  st('قول لصاحبك يكتب الكود ده في خانة الآي بي');
+                if (code && big) {
+                  big.textContent = 'كود الغرفة: ' + code;
+                  big.setAttribute('data-addr', code);
+                  st('قول لصاحبك يكتب الكود ده في الخانة اللي تحت');
                   clearInterval(t);
                 }
               }, 500);
@@ -395,26 +397,50 @@
         box.appendChild(b);
       });
     }
+    function setTxt(id, t) { var e = document.getElementById(id); if (e) e.textContent = t; }
+    function readLanIp() {
+      var P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LanInfo;
+      if (!P || !P.getIp) { setTxt('netIp', 'مش قادر أقرا عنوان الشبكة'); return; }
+      try {
+        P.getIp().then(function (r) {
+          if (r && r.ok && r.ip) setTxt('netIp', r.ip + (r.iface ? ' (' + r.iface + ')' : ''));
+          else setTxt('netIp', 'مش لاقي شبكة — شغّل الواي فاي أو الهوت سبوت');
+        }).catch(function () { setTxt('netIp', 'مش قادر أقرا عنوان الشبكة'); });
+      } catch (e) { setTxt('netIp', 'مش قادر أقرا عنوان الشبكة'); }
+    }
+    function refreshDiag() {
+      setTxt('netPort', (Net.serverPort && Net.serverPort()) || '—');
+      setTxt('netSrv', (Net.serverRunning && Net.serverRunning()) ? 'شغال' : 'مقفول');
+      var r = Net.role && Net.role();
+      var open = Net.isOpen && Net.isOpen();
+      setTxt('netConn', open ? (r === 'host' ? 'فيه صاحبك معاك' : 'متصل بالمضيف') : (r === 'host' ? 'مستني صاحبك' : 'مش متصل'));
+    }
+    Net.refreshDiag = refreshDiag;
+    setInterval(function () { try { refreshDiag(); } catch (e) {} }, 900);
+
     $('netHostBtn').addEventListener('click', function () {
-      if (Net.mode === 'host' || (Net.role && Net.role() === 'host')) {
-        var a = document.getElementById('netAddr');
-        var c = Net.currentCode && Net.currentCode();
-        if (a && c) { a.textContent = 'كود الغرفة: ' + c; a.setAttribute('data-addr', c); }
-        return;
-      }
-      Net.hostStart(function (msg) { $('netStatus').textContent = msg; });
-      /* المسار التاني: لو الجهاز فيه سيرفر محلي، نعرض عنوان الشبكة كمان */
+      /* السيرفر المحلي (مسار الشبكة) */
       try {
         if (Net.startServer) {
           Net.startServer(function (err, urls2) {
             var a2 = document.getElementById('netAddr2');
-            if (a2) a2.textContent = (err || !urls2 || !urls2.length) ? 'مش متاح' : String(urls2[0]).replace(/^https?:\/\//, '');
+            var dg = document.getElementById('netDiag');
+            if (err || !urls2 || !urls2.length) {
+              if (a2) a2.textContent = 'مش متاح';
+              if (dg) dg.textContent = 'سيرفر الشبكة المحلية مش شغال — استخدم الكود';
+            } else {
+              var u = String(urls2[0]).replace(/^https?:\/\//, '');
+              if (a2) { a2.textContent = u; a2.setAttribute('data-addr', u); }
+              if (dg) dg.textContent = 'سيرفر الشبكة شغال — سيب اللعبة مفتوحة';
+            }
+            try { refreshDiag(); } catch (e) {}
           });
         }
       } catch (e) {}
+      /* الغرفة الأونلاين (مسار الكود) */
+      Net.hostStart(function (msg) { $('netStatus').textContent = msg; });
       var hb2 = document.getElementById('netHostBtn');
-      if (hb2) hb2.textContent = 'الغرفة مفتوحة — ابعت الكود لصاحبك';
-      /* نكتب الكود في الصندوق الكبير مهما حصل — من المصدر نفسه */
+      if (hb2) hb2.textContent = 'الغرفة مفتوحة';
       var iv = setInterval(function () {
         var c = Net.currentCode && Net.currentCode();
         var a = document.getElementById('netAddr');
@@ -448,6 +474,7 @@
         var has = !!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.HttpServer);
         dg.textContent = has ? 'سيرفر الجهاز: جاهز' : 'سيرفر الجهاز: مش متاح في النسخة دي';
       }
+      try { readLanIp(); refreshDiag(); } catch (e) {}
       var hb = document.getElementById('netHostBtn');
       if (hb) {
         var hosting = (Net.mode === 'host' || (Net.role && Net.role() === 'host'));
