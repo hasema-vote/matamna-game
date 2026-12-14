@@ -94,7 +94,7 @@
   }
   function resetSlot() { try { localStorage.removeItem(slotKey(activeSlot)); } catch (e) {} location.reload(); }
 
-  var BUILD = '2.4';
+  var BUILD = '2.5';
   var firstRun = false;
   (function boot() {
     for (var i = 0; i < SLOT_COUNT; i++) {
@@ -3512,6 +3512,19 @@
       name: save.name || 'الشيف', color: save.shirt, carrying: null
     });
   }
+  (function () {
+    var rb = document.getElementById('roomBtn');
+    if (!rb) return;
+    rb.addEventListener('click', function (e) {
+      e.preventDefault();
+      try {
+        if (window.MATAMNA_NET_SHOW) window.MATAMNA_NET_SHOW();
+        var hb = document.getElementById('netHostBtn');
+        if (hb && window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() !== 'host') hb.click();
+      } catch (err) {}
+    });
+  })();
+
   window.MATAMNA_NET_TICK = function () {
     if (!window.MATAMNA_NET) return;
     var lp = window.MATAMNA_NET.players.local;
@@ -3552,7 +3565,7 @@
     if (name && el.textContent !== name) el.textContent = name;
     var dx = m.position.x - player.x, dz = m.position.z - player.z;
     var dist = Math.sqrt(dx * dx + dz * dz);
-    if (dist > 4.6 || game.mode !== 'play') { el.style.display = 'none'; return; }
+    if (game.mode !== 'play') { el.style.display = 'none'; return; }
     playerTagV.set(m.position.x, m.position.y + 2.1, m.position.z).project(camera);
     if (playerTagV.z > 1) { el.style.display = 'none'; return; }
     el.style.display = 'block';
@@ -3562,7 +3575,7 @@
     ty = Math.max(70, Math.min(window.innerHeight - 36, ty));
     el.style.left = tx + 'px';
     el.style.top = ty + 'px';
-    var a = Math.max(0.15, Math.min(1, (4.6 - dist) / 1.4));
+    var a = Math.max(0.45, Math.min(1, (9 - dist) / 5));
     el.style.opacity = a.toFixed(2);
     el.style.fontSize = (11 + a * 3).toFixed(0) + 'px';
   }
