@@ -117,6 +117,7 @@
         peer.on('open', function () {
           setStatus('مستني صاحبك يدخل…');
           if (Net.onCode) Net.onCode(code);
+          try { if (Net.paintSections) Net.paintSections(); } catch (e) {}
           try { registerLobby(); } catch (e) {}
         });
         peer.on('connection', wire);
@@ -283,6 +284,18 @@
     });
   }
 
+  /* المضيف بس: يغيّر الكود ويطلع غرفة جديدة */
+  Net.changeCode = function (cb) {
+    if (role !== 'host') { cb && cb('انت مش صاحب الغرفة'); return; }
+    try { dropLobby(); } catch (e) {}
+    try { if (peer) peer.destroy(); } catch (e) {}
+    peer = null; conn = null; code = null;
+    Net.hostStart(function (msg) {
+      if (Net.onCode && code) Net.onCode(code);
+      cb && cb(msg || 'الكود اتغير');
+    });
+  };
+
   Net.stop = function () {
     if (roomTimer) { clearTimeout(roomTimer); roomTimer = null; }
     try { if (conn) conn.send({ k: 'bye' }); } catch (e) {}
@@ -331,6 +344,7 @@
       '#netCard .nbtn.gho{background:transparent;border:2px solid #c9a474;font-size:11.5px;padding:4px}',
       '#netBig{font-size:20px;font-weight:900;color:#8a4b1e;direction:ltr;line-height:1.15;margin:2px 0}',
       '#netBigLbl{font-size:9.5px;color:#8a7455;font-weight:800}',
+      '#netCodeBig{font-size:22px;font-weight:900;color:#8a4b1e;letter-spacing:4px;direction:ltr;line-height:1.1}',
       '#netCodeInput{width:100%;padding:4px;border-radius:9px;border:2px solid #d9b98d;',
       'font-family:inherit;font-size:14px;line-height:1.1;font-weight:800;text-align:center;letter-spacing:2px;',
       'background:#fffdf8;color:#2b2015}',
@@ -345,20 +359,28 @@
     d.innerHTML = [
       '<div id="netCard">',
       '  <h3>العب مع صاحبك</h3>',
-      '  <div id="netStatus">افتح غرفة، أو اكتب كود صاحبك</div>',
-      '  <div id="netBigLbl">الكود أو عنوان الشبكة</div>',
-      '  <div id="netBig">—</div>',
-      '  <div id="netRow">',
-      '    <button class="nbtn" id="netHostBtn" style="flex:1">افتح غرفة</button>',
-      '    <button class="nbtn gho" id="netCopy" style="flex:1">انسخ</button>',
+      '  <div id="netStatus">…</div>',
+      '  <div id="netHostSec" class="hidden">',
+      '    <div id="netBigLbl">عنوان الشبكة</div>',
+      '    <div id="netBig">—</div>',
+      '    <div id="netBigLbl" style="margin-top:3px">الكود</div>',
+      '    <div id="netCodeBig">—</div>',
+      '    <div id="netRow" style="margin-top:4px">',
+      '      <button class="nbtn gho" id="netCopy" style="flex:1">انسخ</button>',
+      '      <button class="nbtn gho" id="netNewCode" style="flex:1">غيّر الكود</button>',
+      '    </div>',
+      '  </div>',
+      '  <div id="netGuestSec">',
+      '    <div id="netRow">',
+      '      <input id="netCodeInput" inputmode="numeric" placeholder="اكتب الكود" dir="ltr" style="flex:2">',
+      '      <button class="nbtn" id="netJoinBtn" style="flex:1;margin-top:0">ادخل</button>',
+      '    </div>',
+      '    <div id="netRow" style="margin-top:4px">',
+      '      <input id="netIpInput" inputmode="text" placeholder="IP" dir="ltr" style="flex:2">',
+      '      <button class="nbtn gho" id="netScanBtn" style="flex:1;margin-top:0">بحث</button>',
+      '    </div>',
       '  </div>',
       '  <div id="netRow" style="margin-top:4px">',
-      '    <input id="netCodeInput" inputmode="numeric" placeholder="اكتب الكود" dir="ltr" style="flex:2">',
-      '    <button class="nbtn" id="netJoinBtn" style="flex:1;margin-top:0">ادخل اللعب</button>',
-      '  </div>',
-      '  <div id="netRow" style="margin-top:4px">',
-      '    <button class="nbtn gho" id="netAutoBtn" style="flex:1">دخول تلقائي</button>',
-      '    <button class="nbtn gho" id="netScanBtn" style="flex:1">دوّر على غرف</button>',
       '    <button class="nbtn gho" id="netClose" style="flex:1">رجوع</button>',
       '  </div>',
       '  <div id="netFound"></div>',
@@ -466,6 +488,22 @@
     }
     var lanIpText = '…';
     function setTxt(id, t) { var e = document.getElementById(id); if (e) e.textContent = t; }
+    /* المضيف بس يشوف IP والكود وزرار تغيير الكود — الضيف يشوف خانات الدخول */
+    function paintSections() {
+      var hosting = (Net.role && Net.role() === 'host');
+      var hs = document.getElementById('netHostSec');
+      var gs = document.getElementById('netGuestSec');
+      if (hs) hs.classList.toggle('hidden', !hosting);
+      if (gs) gs.classList.toggle('hidden', hosting);
+      if (hosting) {
+        var c = Net.currentCode && Net.currentCode();
+        setTxt('netCodeBig', c || '—');
+        var ip = lanIpText && lanIpText !== '…' ? lanIpText : '—';
+        var ok = /^\d+\.\d+\.\d+\.\d+$/.test(ip);
+        setTxt('netBig', ok ? (ip + ':8080') : ip);
+      }
+    }
+    Net.paintSections = paintSections;
     function setIp(t) { lanIpText = t; }
     function readLanIp() {
       var P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LanInfo;
@@ -495,81 +533,49 @@
     Net.refreshDiag = refreshDiag;
     setInterval(function () { try { refreshDiag(); } catch (e) {} }, 900);
 
-    $('netAutoBtn').addEventListener('click', function () {
-      $('netStatus').textContent = 'بدور على غرفة مفتوحة…';
-      Net.autoJoin(function (msg) { $('netStatus').textContent = msg; });
+    $('netNewCode').addEventListener('click', function () {
+      if (!Net.changeCode) { $('netStatus').textContent = 'مش متاح'; return; }
+      $('netStatus').textContent = 'بغيّر الكود…';
+      Net.changeCode(function (msg) { $('netStatus').textContent = msg; paintSections(); });
     });
+
     $('netScanBtn').addEventListener('click', function () {
       var box = $('netFound');
-      $('netStatus').textContent = 'بدور على غرف على نفس الشبكة…';
+      var typed = ($('netIpInput') && $('netIpInput').value || '').trim();
       if (box) box.innerHTML = '';
-      Net.findLanRoom(function (addr, why) {
-        if (addr) {
-          $('netStatus').textContent = 'لقيت غرفة على ' + addr;
-          if (box) {
-            box.innerHTML = '';
-            var b0 = document.createElement('button');
-            b0.type = 'button'; b0.className = 'nbtn';
-            b0.textContent = 'ادخل الغرفة اللي على ' + addr;
-            b0.addEventListener('click', function () {
-              $('netStatus').textContent = 'بدخل…';
-              Net.clientPoll(addr, (Net.players.local && Net.players.local.name) || 'الشيف');
-            });
-            box.appendChild(b0);
-          }
-          return;
-        }
-        $('netStatus').textContent = (why === 'bridge')
-          ? 'مش قادر أقرا عنوان الشبكة — استخدم الكود'
-          : 'مفيش غرفة مفتوحة دلوقتي — اسأل صاحبك عن الكود';
-      });
-      if (false) Net.scanRooms(function (list) {
-        $('netStatus').textContent = list.length ? ('لقيت ' + list.length + ' غرفة مفتوحة') : 'مفيش غرفة مفتوحة دلوقتي — اسأل صاحبك عن الكود';
-        if (!box) return;
-        box.innerHTML = '';
-        list.forEach(function (r) {
-          var b = document.createElement('button');
-          b.type = 'button'; b.className = 'nbtn';
-          b.textContent = 'ادخل غرفة ' + r.name + ' — ' + r.code;
-          b.addEventListener('click', function () {
-            $('netStatus').textContent = 'بدخل غرفة ' + r.code + '…';
-            Net.clientJoin(r.code, function (msg) { $('netStatus').textContent = msg; });
-          });
-          box.appendChild(b);
-        });
+      $('netStatus').textContent = 'بدور…';
+      function tryAddr(addr) {
+        var url = 'http://' + addr.replace(/^https?:\/\//, '') + '/ping';
+        var ctl = window.AbortController ? new AbortController() : null;
+        var to = setTimeout(function () { if (ctl) ctl.abort(); }, 2500);
+        fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+          .then(function (r) { return r.json(); })
+          .then(function (j) {
+            clearTimeout(to);
+            if (j && j.ok) {
+              $('netStatus').textContent = 'لقيت غرفة على ' + addr;
+              if (box) {
+                box.innerHTML = '';
+                var b0 = document.createElement('button');
+                b0.type = 'button'; b0.className = 'nbtn';
+                b0.textContent = 'ادخل الغرفة اللي على ' + addr;
+                b0.addEventListener('click', function () {
+                  $('netStatus').textContent = 'بدخل…';
+                  Net.clientPoll(addr, (Net.players.local && Net.players.local.name) || 'الشيف');
+                });
+                box.appendChild(b0);
+              }
+            } else { $('netStatus').textContent = 'مفيش غرفة على ' + addr; }
+          })
+          .catch(function () { clearTimeout(to); $('netStatus').textContent = 'مفيش غرفة على ' + addr; });
+      }
+      if (typed) { tryAddr(/:\d+$/.test(typed) ? typed : (typed + ':8080')); return; }
+      Net.findLanRoom(function (addr2, why) {
+        if (addr2) { if ($('netIpInput')) $('netIpInput').value = addr2; tryAddr(addr2); return; }
+        $('netStatus').textContent = (why === 'bridge') ? 'مش قادر أقرا عنوان الشبكة — اكتبه بنفسك' : 'مفيش غرفة مفتوحة دلوقتي';
       });
     });
 
-    $('netHostBtn').addEventListener('click', function () {
-      /* السيرفر المحلي (مسار الشبكة) */
-      try {
-        if (Net.startServer) {
-          Net.startServer(function (err, urls2) {
-            var a2 = document.getElementById('netAddr2');
-            var dg = document.getElementById('netDiag');
-            if (err || !urls2 || !urls2.length) {
-              if (a2) a2.textContent = 'مش متاح';
-              if (dg) dg.textContent = 'سيرفر الشبكة المحلية مش شغال — استخدم الكود';
-            } else {
-              var u = String(urls2[0]).replace(/^https?:\/\//, '');
-              if (a2) { a2.textContent = u; a2.setAttribute('data-addr', u); }
-              if (dg) dg.textContent = 'سيرفر الشبكة شغال — سيب اللعبة مفتوحة';
-            }
-            try { refreshDiag(); } catch (e) {}
-          });
-        }
-      } catch (e) {}
-      /* الغرفة الأونلاين (مسار الكود) */
-      Net.hostStart(function (msg) { $('netStatus').textContent = msg; });
-      var hb2 = document.getElementById('netHostBtn');
-      if (hb2) hb2.textContent = 'الغرفة مفتوحة';
-      var iv = setInterval(function () {
-        var c = Net.currentCode && Net.currentCode();
-        var a = document.getElementById('netBig');
-        if (c && a) { a.textContent = 'كود الغرفة: ' + c; a.setAttribute('data-addr', c); }
-      }, 400);
-      setTimeout(function () { clearInterval(iv); }, 20000);
-    });
     $('netJoinBtn').addEventListener('click', function () {
       var v = ($('netCodeInput').value || '').trim();
       if (!v) { $('netStatus').textContent = 'اكتب كود الغرفة (٤ أرقام)'; return; }
@@ -590,13 +596,26 @@
       $('netStatus').textContent = 'الطريقة دي محتاجة نسخة التطبيق';
     });
     window.MATAMNA_NET_SHOW = function () {
+      /* نقفل شاشة الإعدادات لو مفتوحة — عشان مايبقوش شاشتين فوق بعض */
+      try { var st = document.getElementById('settings'); if (st) st.classList.add('hidden'); } catch (e) {}
       d.classList.remove('hidden');
+      paintSections();
       var dg = document.getElementById('netDiag');
       if (dg) {
         var has = !!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.HttpServer);
         dg.textContent = has ? 'سيرفر الجهاز: جاهز' : 'سيرفر الجهاز: مش متاح في النسخة دي';
       }
       try { readLanIp(); refreshDiag(); } catch (e) {}
+      try {
+        var ipIn = document.getElementById('netIpInput');
+        var LI = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LanInfo;
+        if (ipIn && !ipIn.value && LI && LI.getNet) {
+          LI.getNet().then(function (r) {
+            if (r && r.gateway) ipIn.value = r.gateway + ':8080';
+            else if (r && r.ip) ipIn.value = r.ip + ':8080';
+          }).catch(function () {});
+        }
+      } catch (e) {}
       setTimeout(function(){ try { refreshDiag(); } catch(e){} }, 800);
       var hb = document.getElementById('netHostBtn');
       if (hb) {
