@@ -319,7 +319,7 @@
   Net.joinHost = function (host) { return Net.clientPoll(host, 'الشيف'); };
 
   /* لو اللعبة اتفتحت من رابط المضيف، نبقى عميل تلقائي */
-  Net.autoJoin = function () {
+  Net.autoJoinFromUrl = function () {
     var m = /[?&]h=([^&]+)/.exec(location.search || '');
     if (!m) return false;
     var host = decodeURIComponent(m[1]);
@@ -327,6 +327,6 @@
     return true;
   };
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { Net.autoJoin(); });
-  else Net.autoJoin();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { Net.autoJoinFromUrl(); });
+  else Net.autoJoinFromUrl();
 })();
