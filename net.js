@@ -101,7 +101,7 @@
     if (roomTimer) { clearTimeout(roomTimer); roomTimer = null; }
     if (role === 'host' && peer && code && !peer.destroyed && !peer.disconnected) {
       if (Net.onCode) Net.onCode(code);
-      cb && cb('كود الغرفة: ' + code + '  —  مستني صاحبك يدخل…');
+      cb && cb('مستني صاحبك يدخل…');
       return;
     }
     role = 'host'; Net.mode = 'host'; remotes = {};
@@ -115,7 +115,7 @@
         if (peer) { try { peer.destroy(); } catch (e) {} }
         peer = new window.Peer('matamna-' + code, { debug: 0 });
         peer.on('open', function () {
-          setStatus('كود الغرفة: ' + code + '  —  مستني صاحبك يدخل…');
+          setStatus('مستني صاحبك يدخل…');
           if (Net.onCode) Net.onCode(code);
           try { registerLobby(); } catch (e) {}
         });
@@ -622,7 +622,7 @@
 
   /* الزرار بيفضل مقفول لحد ما وضع الـ LAN يخلص — بنعرض اللوحة للاختبار بس */
   document.addEventListener('DOMContentLoaded', function () {
-    var fb = document.getElementById('friendsBtn');
+    var fb = document.getElementById('netOpenBtn') || document.getElementById('friendsBtn');
     if (!fb) return;
     fb.disabled = false;
     fb.classList.remove('locked');
@@ -635,7 +635,7 @@
     });
   });
   window.MATAMNA_NET_ENABLE = function () {
-    var fb = document.getElementById('friendsBtn');
+    var fb = document.getElementById('netOpenBtn') || document.getElementById('friendsBtn');
     if (!fb) return;
     fb.disabled = false;
     fb.classList.remove('locked');
