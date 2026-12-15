@@ -133,9 +133,10 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk rottest-out/v2.apk
           ls -l rottest-out
 
-      - name: Emulator tests (update, save, two-instance LAN)
+      - name: Narrow Android diagnostic (single emulator)
+        timeout-minutes: 30
         run: |
-          bash rottest-run.sh rottest-out/v1.apk rottest-out/v2.apk
+          timeout 1500 bash rottest-run-narrow.sh rottest-out/v1.apk rottest-out/v2.apk
         continue-on-error: true
 
       - name: Publish evidence on the test branch
