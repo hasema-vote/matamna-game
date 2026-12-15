@@ -7,3 +7,8 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 
 ## Phase 0 - disposable keys (in-runner only)
 - lineage: created · appA: ok · appAB: ok
+- sdkmanager exit: 0 · log bytes: 31835
+- emulator binary: present
+- image dir: /usr/local/lib/android/sdk/system-images/android-30/google_apis/x86_64
+- avd create exit: 0 · Loading local repository...                                                     [=========                              ] 25% Loading local repository...       Auto-selecting single ABI x86_64 
+- emulator started (pid 3547), log /tmp/emu.log
