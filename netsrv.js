@@ -130,11 +130,13 @@
     if (path === '/state') {
       var s = Net.snapshot();
       if (s) {
+        var meIp = req.remoteAddress || '';
         s.players = { host: Net.players.local };
         var gp = guestPlayers(Date.now());
-        Object.keys(gp).forEach(function (k) { s.players[k] = gp[k]; });
-        var mine = req.remoteAddress || 'guest';
-        s.players.guest = guests[mine] || null;
+        var myGid = guestIds[meIp];
+        Object.keys(gp).forEach(function (k) { if (k !== myGid) s.players[k] = gp[k]; });
+        s.code = Net.localCode ? Net.localCode() : '';
+        /* ممنوع نرجّع للضيف مكانه هو نفسه — ده اللي كان بيحط مجسمه فوق الكاميرا */
         tickGuests(Date.now());
         var qs = String(req.path || '').split('?')[1] || '';
         var mm = /(?:^|&)since=(\d+)/.exec(qs);
@@ -169,9 +171,11 @@
   }
 
   /* ---------- تشغيل السيرفر ---------- */
+  var lastErr = '';
+  Net.serverError = function () { return lastErr; };
   Net.startServer = function (cb) {
     var P = plugin();
-    if (!P) { cb && cb('مفيش سيرفر محلي في النسخة دي'); return; }
+    if (!P) { lastErr = 'البلج مش موجود'; cb && cb('مفيش سيرفر محلي في النسخة دي'); return; }
     if (running) { cb && cb(null, urls); return; }
     try {
       P.addListener('request', function (req) {
@@ -215,11 +219,16 @@
         }
         if (Net.onServerUp) Net.onServerUp(urls, port);
         cb && cb(null, urls);
+      }).then(function (res) {
+        lastErr = '';
+        return res;
       }).catch(function (e) {
-        cb && cb('مش قادر أشغّل السيرفر: ' + (e && e.message ? e.message : ''));
+        lastErr = (e && (e.message || e.errorMessage)) ? String(e.message || e.errorMessage) : 'فشل التشغيل';
+        cb && cb('مش قادر أشغّل السيرفر: ' + lastErr);
       });
     } catch (e) {
-      cb && cb('مش قادر أشغّل السيرفر');
+      lastErr = (e && e.message) ? String(e.message) : 'فشل التشغيل';
+      cb && cb('مش قادر أشغّل السيرفر: ' + lastErr);
     }
   };
 
@@ -270,12 +279,12 @@
           }
         })
         .catch(function () {});
-      if (!lost && Date.now() - lastOk > 6000) {
+      if (!lost && Date.now() - lastOk > 20000) {
         lost = true;
         if (Net.onLost) { try { Net.onLost(); } catch (e) {} }
       }
-    }, 100);
-    setInterval(sendPos, 120);
+    }, 80);
+    setInterval(sendPos, 80);
     Net.sendAct = function (type, data) {
       fetch(base + '/act', {
         method: 'POST', headers: { 'content-type': 'application/json' },

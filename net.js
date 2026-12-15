@@ -12,6 +12,7 @@
   if (!Net) return;
 
   var peer = null, conn = null, role = 'local', code = null, roomTimer = null, lobbyPeer = null, lobbySlot = 0;
+  var localCode = null;
   var remotes = {};          // peerId -> { x, z, yaw, name, carrying, seen }
   var statusCb = null, tickTimer = null, started = false;
   var PEER_URL = 'https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js';
@@ -364,14 +365,15 @@
 
   /* المضيف بس: يغيّر الكود ويطلع غرفة جديدة */
   Net.changeCode = function (cb) {
-    if (role !== 'host') { cb && cb('انت مش صاحب الغرفة'); return; }
+    if (!Net.isHostLocal()) { cb && cb('انت مش صاحب الغرفة'); return; }
+    Net.newLocalCode();
     try { dropLobby(); } catch (e) {}
     try { if (peer) peer.destroy(); } catch (e) {}
     peer = null; conn = null; code = null;
-    Net.hostStart(function (msg) {
-      if (Net.onCode && code) Net.onCode(code);
-      cb && cb(msg || 'الكود اتغير');
-    });
+    try { if (Net.paintSections) Net.paintSections(); } catch (e) {}
+    cb && cb('الكود اتغير');
+    /* لو فيه نت: نجدد غرفة الكود الأونلاين كمان (مش شرط) */
+    try { Net.hostStart(function () {}); } catch (e) {}
   };
 
   Net.stop = function () {
@@ -384,8 +386,16 @@
   };
 
   Net.role = function () { return role; };
+  /* صاحب اللعبة = أي حد مش داخل كضيف على مطعم حد تاني (مش شرط PeerJS) */
+  Net.isHostLocal = function () { return Net.mode !== 'client'; };
+  /* كود الغرفة المحلي: بيتولد من غير نت — بيتعرض لصاحب اللعبة دايمًا */
+  Net.localCode = function () {
+    if (!localCode) localCode = String(Math.floor(1000 + Math.random() * 9000));
+    return localCode;
+  };
+  Net.newLocalCode = function () { localCode = String(Math.floor(1000 + Math.random() * 9000)); return localCode; };
   Net.lobbySlot = function () { return lobbySlot; };
-  Net.currentCode = function () { return code; };
+  Net.currentCode = function () { return localCode || code; };
   Net.isOpen = function () { return !!(conn && conn.open); };
   Net.remotes = function () { return remotes; };
   Net.sendAct = function (type, data) {
@@ -584,12 +594,13 @@
       if (hs) hs.classList.toggle('hidden', !hosting);
       if (gs) gs.classList.toggle('hidden', hosting);
       if (hosting) {
-        var c = Net.currentCode && Net.currentCode();
+        var c = Net.localCode();
         setTxt('netCodeBig', c || '—');
         var ip = lanIpText && lanIpText !== '…' ? lanIpText : '—';
         var ok = /^\d+\.\d+\.\d+\.\d+$/.test(ip);
         setTxt('netBig', ok ? ip : ip);
         setTxt('netPortLbl', 'البورت ' + ((Net.serverPort && Net.serverPort()) || (window.__LAN_PORT || 8080)));
+        if (Net.serverError && Net.serverError()) setTxt('netNote', 'السيرفر مش شغال: ' + Net.serverError());
         var n = 0; try { n = Object.keys(Net.remotes() || {}).length; } catch (e) {}
         setTxt('netCount', n === 0 ? 'مفيش حد معاك لسه' : (n === 1 ? 'لاعب واحد متصل' : (n + ' لاعبين متصلين')));
       }
@@ -619,7 +630,8 @@
       var r = Net.role && Net.role();
       var open = Net.isOpen && Net.isOpen();
       var conn = open ? (r === 'host' ? 'فيه صاحبك معاك' : 'متصل بالمضيف') : (r === 'host' ? 'مستني صاحبك' : 'مش متصل');
-      setTxt('netDiagLine', 'شبكة: ' + ip + ' • بورت: ' + prt + ' • سيرفر: ' + srv + ' • ' + conn);
+      var err = (Net.serverError && Net.serverError()) ? (' • ' + Net.serverError()) : '';
+      setTxt('netDiagLine', 'شبكة: ' + ip + ' • بورت: ' + prt + ' • سيرفر: ' + srv + ' • ' + conn + err);
     }
     Net.refreshDiag = refreshDiag;
     setInterval(function () { try { refreshDiag(); } catch (e) {} }, 900);
