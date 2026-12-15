@@ -94,7 +94,7 @@
   }
   function resetSlot() { try { localStorage.removeItem(slotKey(activeSlot)); } catch (e) {} location.reload(); }
 
-  var BUILD = '3.7';
+  var BUILD = '3.8';
   var firstRun = false;
   (function boot() {
     for (var i = 0; i < SLOT_COUNT; i++) {
@@ -3548,10 +3548,15 @@
       window.MATAMNA_NET_ENTERED = true;
       try { window.MATAMNA_NET_HIDE(); } catch (e) {}
       try { if (window.AUDIO && window.AUDIO.unlock) window.AUDIO.unlock(); } catch (e) {}
+      /* الضيف لازم يدخل شاشة اللعب نفسها — مش يفضل على القائمة */
+      try { hideAllScreens(); } catch (e) {}
+      try { document.body.classList.remove('screen-open'); } catch (e) {}
+      try { hudEl.classList.remove('hidden'); } catch (e) {}
       try { startGame(); } catch (e) {}
       try {
         if ($('helpBtn')) $('helpBtn').classList.remove('hidden');
         if ($('setBtn')) $('setBtn').classList.remove('hidden');
+        if ($('invBtn')) $('invBtn').classList.remove('hidden');
       } catch (e) {}
       toast('دخلت مطعم ' + (hostName || 'صاحبك') + ' — يلا نطبخ', 4, true);
       if (window.AUDIO) { try { beep(880, 0.09, 'sine'); } catch (e) {} }
