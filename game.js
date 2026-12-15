@@ -94,7 +94,7 @@
   }
   function resetSlot() { try { localStorage.removeItem(slotKey(activeSlot)); } catch (e) {} location.reload(); }
 
-  var BUILD = '3.5';
+  var BUILD = '3.6';
   var firstRun = false;
   (function boot() {
     for (var i = 0; i < SLOT_COUNT; i++) {
@@ -2942,8 +2942,9 @@
     try {
       var nb2 = document.getElementById('netOpenBtn');
       if (!nb2) return;
-      var hosting = !!(window.MATAMNA_NET && MATAMNA_NET.role && MATAMNA_NET.role() === 'host');
-      nb2.style.display = hosting ? '' : 'none';
+      /* الزرار لصاحب اللعبة بس — اللي داخل كضيف مش بيشوفه */
+      var guest = !!(window.MATAMNA_NET && MATAMNA_NET.mode === 'client');
+      nb2.style.display = guest ? 'none' : '';
     } catch (e) {}
   }, 1500);
 
