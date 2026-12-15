@@ -40,11 +40,30 @@ wait_boot() { # serial
 
 boot_avd() { # name image port
   local name=$1 image=$2 port=$3
-  echo no | "$AVDM" create avd -n "$name" -k "$image" -d pixel_5 --force >/dev/null 2>&1
+  local log="/tmp/emu-$name.log"
+  if [ ! -x "$EMU" ]; then say "- **FAIL**: emulator binary missing at $EMU"; return 1; fi
+  local imgdir="$SDK/system-images/android-${image##*android-}"
+  imgdir="${imgdir%%;*}"
+  if [ ! -d "$imgdir" ]; then say "- **FAIL**: system image missing: $imgdir"; fi
+  echo no | "$AVDM" create avd -n "$name" -k "$image" -d pixel_5 --force >"/tmp/avd-$name.log" 2>&1
+  if [ ! -d "$HOME/.android/avd/$name.avd" ] && [ ! -d "$HOME/.android/avd/$name.avd" ]; then
+    say "- AVD create log:"; say '```'; say "$(tail -12 /tmp/avd-$name.log)"; say '```'
+  fi
   "$EMU" -avd "$name" -port "$port" -no-window -no-audio -no-boot-anim -no-snapshot \
     -gpu swiftshader_indirect -camera-back none -camera-front none -memory 2048 \
-    >"/tmp/emu-$name.log" 2>&1 &
-  wait_boot "emulator-$port"
+    -partition-size 2048 >"$log" 2>&1 &
+  if wait_boot "emulator-$port"; then return 0; fi
+  say "- first boot attempt failed; emulator log:"; say '```'; say "$(tail -25 "$log")"; say '```'
+  say "- adb devices: $(adb devices | tr '\n' ' ')"
+  if grep -qiE 'kvm|accel' "$log"; then
+    say "- retrying with -accel off"
+    "$EMU" -avd "$name" -port "$port" -no-window -no-audio -no-boot-anim -no-snapshot \
+      -gpu swiftshader_indirect -accel off -camera-back none -camera-front none -memory 2048 \
+      -partition-size 2048 >"$log" 2>&1 &
+    wait_boot "emulator-$port" && return 0
+    say '```'; say "$(tail -25 "$log")"; say '```'
+  fi
+  return 1
 }
 
 shot() { # serial name
@@ -215,8 +234,18 @@ lan_phase() { # hostSerial guestSerial
 ########################################################################
 # main
 ########################################################################
+say "## Phase -1 — SDK / emulator availability"
+yes | "$SDKM" --licenses >/tmp/lic.log 2>&1 || true
+say "- licenses: $(tail -2 /tmp/lic.log | tr '\n' ' ' | cut -c1-160)"
 "$SDKM" --install "emulator" "system-images;android-33;google_apis;x86_64" "system-images;android-30;google_apis;x86_64" \
-  "platforms;android-33" "platforms;android-30" >/tmp/sdk.log 2>&1 || say "- sdkmanager warning (see /tmp/sdk.log)"
+  "platforms;android-33" "platforms;android-30" >/tmp/sdk.log 2>&1
+say "- sdkmanager exit: $?"
+say "- emulator binary: $([ -x "$EMU" ] && echo present || echo MISSING) ($EMU)"
+say "- system images: $(ls "$SDK/system-images" 2>/dev/null | tr '\n' ' ')"
+say "- kvm: $(ls -l /dev/kvm 2>&1 | head -1)"
+say '```'
+say "$(tail -6 /tmp/sdk.log)"
+say '```'
 
 if boot_avd t33 "system-images;android-33;google_apis;x86_64" 5554; then
   update_phase emulator-5554 33
