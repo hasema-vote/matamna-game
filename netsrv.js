@@ -35,6 +35,16 @@
     return out;
   }
   Net.guestPlayers = function () { return guestPlayers(Date.now()); };
+  /* أقل/آخر تأخير بلّغ عنه الضيوف (مللي) */
+  Net.guestRtt = function () {
+    var best = 0;
+    Object.keys(guests).forEach(function (ip) {
+      var g = guests[ip];
+      if (!g || Date.now() - (g.seen || 0) > 6000) return;
+      if (g.rtt && (!best || g.rtt < best)) best = g.rtt;
+    });
+    return best;
+  };
   var notices = [];  // { id, kind:'join'|'leave'|'buy', name, text }
   var noticeSeq = 0;
   /* كل لاعب بيقرا من مكانه (since) — عشان الإشعار يوصل للكل مش للمضيف بس */
@@ -128,25 +138,7 @@
       return jsonResp(req, { ok: true, name: pn ? ('مطعم ' + pn) : 'مطعم', port: port || 8080, code: Net.currentCode ? Net.currentCode() : '' });
     }
     if (path === '/state') {
-      var s = Net.snapshot();
-      if (s) {
-        var meIp = req.remoteAddress || '';
-        s.players = { host: Net.players.local };
-        var gp = guestPlayers(Date.now());
-        var myGid = guestIds[meIp];
-        Object.keys(gp).forEach(function (k) { if (k !== myGid) s.players[k] = gp[k]; });
-        s.code = Net.localCode ? Net.localCode() : '';
-        /* ممنوع نرجّع للضيف مكانه هو نفسه — ده اللي كان بيحط مجسمه فوق الكاميرا */
-        tickGuests(Date.now());
-        var qs = String(req.path || '').split('?')[1] || '';
-        var mm = /(?:^|&)since=(\d+)/.exec(qs);
-        var sinceId = mm ? parseInt(mm[1], 10) : 0;
-        if (notices.length) {
-          s.notices = notices.filter(function (n) { return n.id > sinceId; });
-        }
-        s.noticeId = noticeSeq;
-      }
-      return jsonResp(req, { ok: true, s: s });
+      return jsonResp(req, { ok: true, s: snapshotFor(req) });
     }
     if (path === '/act' && method === 'POST') {
       var body = {};
@@ -164,10 +156,29 @@
       var b2 = {};
       try { b2 = JSON.parse(req.bodyText || '{}'); } catch (e) {}
       var ip2 = req.remoteAddress || 'guest';
-      guests[ip2] = { x: b2.x, z: b2.z, yaw: b2.yaw, name: b2.name, seen: Date.now() };
-      return jsonResp(req, { ok: true });
+      guests[ip2] = { x: b2.x, z: b2.z, yaw: b2.yaw, name: b2.name, seen: Date.now(), rtt: b2.rtt || 0 };
+      /* الرد نفسه فيه اللقطة — الضيف مش محتاج طلب تاني (نص اللفة) */
+      return jsonResp(req, { ok: true, s: snapshotFor(req) });
     }
     return proxyFile(req, path);
+  }
+
+  /* لقطة كاملة لضيف معيّن: من غير ما يشوف مكانه هو نفسه */
+  function snapshotFor(req) {
+    var s = Net.snapshot();
+    if (!s) return null;
+    var meIp = req.remoteAddress || '';
+    s.players = { host: Net.players.local };
+    var gp = guestPlayers(Date.now());
+    var myGid = guestIds[meIp];
+    Object.keys(gp).forEach(function (k) { if (k !== myGid) s.players[k] = gp[k]; });
+    s.code = Net.localCode ? Net.localCode() : '';
+    var qs = String(req.path || '').split('?')[1] || '';
+    var mm = /(?:^|&)since=(\d+)/.exec(qs);
+    var sinceId = mm ? parseInt(mm[1], 10) : 0;
+    if (notices.length) s.notices = notices.filter(function (n) { return n.id > sinceId; });
+    s.noticeId = noticeSeq;
+    return s;
   }
 
   /* ---------- تشغيل السيرفر ---------- */
@@ -175,7 +186,11 @@
   Net.serverError = function () { return lastErr; };
   Net.startServer = function (cb) {
     var P = plugin();
-    if (!P) { lastErr = 'البلج مش موجود'; cb && cb('مفيش سيرفر محلي في النسخة دي'); return; }
+    if (!P) {
+      lastErr = window.Capacitor ? 'السيرفر مش متسجل في النسخة' : 'مش متاح في المتصفح';
+      cb && cb('السيرفر مش شغال: ' + lastErr);
+      return;
+    }
     if (running) { cb && cb(null, urls); return; }
     try {
       P.addListener('request', function (req) {
@@ -183,21 +198,32 @@
           try { P.respond({ requestId: req.requestId, status: 500, headers: CORS, bodyText: '{}' }); } catch (e2) {}
         }
       });
-      var opts = {
+      var baseOpts = {
         android: {
           notificationTitle: 'مطعمنا',
           notificationText: 'غرفة مفتوحة لأصحابك — سيب اللعبة مفتوحة'
         }
       };
-      /* بورت ثابت ٨٠٨٠ عشان «بحث» عند الضيف يلاقي الغرفة — ولو مشغول نجرب بورت حر */
-      opts.port = 8080;
-      function startWith(o) {
+      /* بنجرب ٨٠٨٠ الأول (عشان البحث يلاقيها) وبعدها بورتات تانية */
+      var PORTS = [8080, 8081, 8082, 0];
+      var pi = 0;
+      function startWith() {
+        var o = { android: baseOpts.android };
+        if (PORTS[pi]) o.port = PORTS[pi];
+        pi++;
         return P.start(o).catch(function (e) {
-          if (o.port) { var o2 = { android: o.android }; return P.start(o2); }
+          if (pi < PORTS.length) return startWith();
           throw e;
         });
       }
-      startWith(opts).then(function (res) {
+      function why(e) {
+        var m = String((e && (e.message || e.errorMessage || e.error)) || e || '');
+        if (/already|in use|EADDRINUSE|bind/i.test(m)) return 'البورت مشغول — قفل أي تطبيق تاني وارجع';
+        if (/permission|denied/i.test(m)) return 'مفيش صلاحية للسيرفر';
+        if (/not implemented|not available|missing/i.test(m)) return 'السيرفر مش متسجل في النسخة';
+        return m ? ('السبب: ' + m.slice(0, 60)) : 'الاستماع فشل';
+      }
+      startWith().then(function (res) {
         running = true;
         var raw = (res && (res.urls || (res.url ? [res.url] : []))) || [];
         port = (res && res.port) || 0;
@@ -223,12 +249,12 @@
         lastErr = '';
         return res;
       }).catch(function (e) {
-        lastErr = (e && (e.message || e.errorMessage)) ? String(e.message || e.errorMessage) : 'فشل التشغيل';
-        cb && cb('مش قادر أشغّل السيرفر: ' + lastErr);
+        lastErr = why(e);
+        cb && cb('السيرفر مش شغال: ' + lastErr);
       });
     } catch (e) {
-      lastErr = (e && e.message) ? String(e.message) : 'فشل التشغيل';
-      cb && cb('مش قادر أشغّل السيرفر: ' + lastErr);
+      lastErr = why(e);
+      cb && cb('السيرفر مش شغال: ' + lastErr);
     }
   };
 
@@ -252,39 +278,48 @@
     var base = host.indexOf('http') === 0 ? host : ('http://' + host);
     base = base.replace(/\/+$/, '');
     Net.mode = 'client';
-    var sendPos = function () {
+    var lastOk = Date.now(), lost = false, joinedOnce = false, noticeSince = 0, busy = false;
+    Net.lastRtt = 0;
+    function handle(d) {
+      lastOk = Date.now();
+      if (d && d.s) {
+        if (!joinedOnce) {
+          joinedOnce = true;
+          var hn = (d.s.players && d.s.players.host && d.s.players.host.name) || 'صاحبك';
+          if (Net.onJoinHost) { try { Net.onJoinHost(hn); } catch (e) {} }
+        }
+        Net.applySnapshot(d.s);
+        if (d.s.notices && d.s.notices.length && Net.onNotice) {
+          d.s.notices.forEach(function (n) { try { Net.onNotice(n); } catch (e) {} });
+        }
+        if (d.s.noticeId) noticeSince = d.s.noticeId;
+      }
+    }
+    /* لفة واحدة: نبعت مكاننا ونستقبل اللقطة في نفس الرد */
+    function tick() {
+      if (busy) return;
+      busy = true;
       var lp = Net.players.local || {};
-      fetch(base + '/pos', {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ x: lp.x, z: lp.z, yaw: lp.yaw, name: lp.name })
-      }).catch(function () {});
-    };
-    /* الهارتبيت: لو المضيف بطل يرد ٦ ثواني، الضيف يرجع للقائمة برسالة */
-    var lastOk = Date.now(), lost = false, joinedOnce = false, noticeSince = 0;
-    setInterval(function () {
-      fetch(base + '/state?since=' + noticeSince, { cache: 'no-store' }).then(function (r) { return r.json(); })
+      var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+      fetch(base + '/pos?since=' + noticeSince, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, cache: 'no-store',
+        body: JSON.stringify({ x: lp.x, z: lp.z, yaw: lp.yaw, name: lp.name, carrying: lp.carrying, rtt: Net.lastRtt })
+      }).then(function (r) { return r.json(); })
         .then(function (d) {
-          lastOk = Date.now();
-          if (d && d.s) {
-            if (!joinedOnce) {
-              joinedOnce = true;
-              var hn = (d.s.players && d.s.players.host && d.s.players.host.name) || 'صاحبك';
-              if (Net.onJoinHost) { try { Net.onJoinHost(hn); } catch (e) {} }
-            }
-            Net.applySnapshot(d.s);
-            if (d.s.notices && d.s.notices.length && Net.onNotice) {
-              d.s.notices.forEach(function (n) { try { Net.onNotice(n); } catch (e) {} });
-            }
-            if (d.s.noticeId) noticeSince = d.s.noticeId;
-          }
+          var t1 = (window.performance && performance.now) ? performance.now() : Date.now();
+          Net.lastRtt = Math.round(t1 - t0);
+          handle(d);
         })
-        .catch(function () {});
+        .catch(function () {})
+        .then(function () { busy = false; });
       if (!lost && Date.now() - lastOk > 20000) {
         lost = true;
         if (Net.onLost) { try { Net.onLost(); } catch (e) {} }
       }
-    }, 80);
-    setInterval(sendPos, 80);
+    }
+    setInterval(tick, 60);
+    tick();
+    Net.rtt = function () { return Net.lastRtt || 0; };
     Net.sendAct = function (type, data) {
       fetch(base + '/act', {
         method: 'POST', headers: { 'content-type': 'application/json' },
@@ -293,7 +328,6 @@
     };
     return base;
   };
-
 
   /* ---------- اكتشاف السيرفرات على الشبكة المحلية ----------
      بنجرب أشهر عناوين الراوتر/الهوت سبوت على بورت اللعبة.

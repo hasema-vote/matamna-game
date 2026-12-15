@@ -435,6 +435,7 @@
       '.netBox{border:2px solid #e2cba8;border-radius:11px;padding:3px 6px;margin-bottom:4px;background:#fffdf8}',
       '#netCount{font-size:12px;font-weight:800;color:#2f6b45;margin:2px 0 1px}',
       '#netNote{font-size:9.5px;font-weight:700;color:#9a8364;margin:0 0 2px}',
+      '#netRtt{font-size:10.5px;font-weight:800;color:#8a7455;margin:1px 0}',
       '#netBigLbl{font-size:9.5px;color:#8a7455;font-weight:800}',
       '#netCodeBig{font-size:22px;font-weight:900;color:#8a4b1e;letter-spacing:4px;direction:ltr;line-height:1.1}',
       '#netCodeInput{width:100%;padding:4px;border-radius:9px;border:2px solid #d9b98d;',
@@ -457,6 +458,7 @@
       '    <div class="netBox"><div id="netBigLbl">الكود</div><div id="netCodeBig">—</div>',
       '      <button class="nbtn" id="netNewCode" style="margin-top:3px">تغيير الكود</button></div>',
       '    <div id="netCount">٠ لاعب متصل</div>',
+      '    <div id="netRtt">التأخير: —</div>',
       '    <div id="netNote">اللي بيدخل مش بيشوف العنوان ولا الكود</div>',
       '  </div>',
       '  <div id="netGuestSec">',
@@ -601,6 +603,8 @@
         setTxt('netBig', ok ? ip : ip);
         setTxt('netPortLbl', 'البورت ' + ((Net.serverPort && Net.serverPort()) || (window.__LAN_PORT || 8080)));
         if (Net.serverError && Net.serverError()) setTxt('netNote', 'السيرفر مش شغال: ' + Net.serverError());
+        var gr = (Net.guestRtt && Net.guestRtt()) || 0;
+        setTxt('netRtt', gr ? ('تأخير صاحبك: ' + gr + ' مللي') : 'التأخير: مفيش ضيف لسه');
         var n = 0; try { n = Object.keys(Net.remotes() || {}).length; } catch (e) {}
         setTxt('netCount', n === 0 ? 'مفيش حد معاك لسه' : (n === 1 ? 'لاعب واحد متصل' : (n + ' لاعبين متصلين')));
       }
@@ -820,6 +824,16 @@
       if (bb && !bb.__w) {
         bb.__w = true;
         bb.addEventListener('click', function () { if (window.MATAMNA_SHOW_MENU) window.MATAMNA_SHOW_MENU(); });
+      }
+      if (!window.__frRttTimer) {
+        window.__frRttTimer = setInterval(function () {
+          var el = document.getElementById('friendsRtt');
+          if (!el) return;
+          var r = (Net.rtt && Net.rtt()) || 0;
+          el.textContent = (Net.mode === 'client')
+            ? ('متصل — التأخير: ' + r + ' مللي')
+            : 'مش متصل';
+        }, 700);
       }
     };
     var fb = document.getElementById('netOpenBtn') || document.getElementById('friendsBtn');
