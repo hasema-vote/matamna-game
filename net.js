@@ -577,7 +577,8 @@
     function setTxt(id, t) { var e = document.getElementById(id); if (e) e.textContent = t; }
     /* المضيف بس يشوف IP والكود وزرار تغيير الكود — الضيف يشوف خانات الدخول */
     function paintSections() {
-      var hosting = (Net.role && Net.role() === 'host');
+      /* صاحب اللعبة = اللي مش داخل كضيف على مطعم حد تاني */
+      var hosting = (Net.mode !== 'client');
       var hs = document.getElementById('netHostSec');
       var gs = document.getElementById('netGuestSec');
       if (hs) hs.classList.toggle('hidden', !hosting);

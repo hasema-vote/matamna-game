@@ -523,7 +523,6 @@ html,body{width:100%;max-width:100vw;overflow-x:hidden;margin:0;padding:0}
         <div class="row2"><span class="lb">لون الإيد</span><div class="swatches" id="swSkin"></div></div>
         <div class="row2"><span class="lb">لون الطاقية</span><div class="swatches" id="swHat"></div></div>
         <div class="row2"><span class="lb">الاسم</span><input id="custName" maxlength="14" placeholder="اسمك" autocomplete="off"></div>
-        <div class="row2"><span class="lb">اسم المطعم</span><input id="shopInput" maxlength="16" placeholder="اسم المطعم" autocomplete="off"></div>
         <div class="row">
           <button class="btn primary" id="custSave">حفظ</button>
           <button class="btn ghost" id="custBack" style="flex:0 0 30%">رجوع</button>
@@ -537,7 +536,7 @@ html,body{width:100%;max-width:100vw;overflow-x:hidden;margin:0;padding:0}
   <div class="card">
     <h1 style="font-size:22px">إعدادات</h1>
     <p class="sub" id="buildInfo" style="margin:0 0 4px;direction:ltr;text-align:right">v--</p>
-    <button class="btn ghost" id="netOpenBtn" style="padding:6px;font-size:12.5px;margin:0 0 4px">العب مع صاحبك (لان أو كود)</button>
+    <button class="btn ghost" id="netOpenBtn" style="padding:6px;font-size:12.5px;margin:0 0 4px">العب مع صاحبك</button>
     <div class="sec-title">الجرافيك</div>
     <div class="seg" id="qualitySeg">
       <button data-q="high">عالي</button>
@@ -560,8 +559,7 @@ html,body{width:100%;max-width:100vw;overflow-x:hidden;margin:0;padding:0}
     <div class="srow"><span class="sec-title">حساسية الحركة والكاميرا</span><b class="sval" id="sensVal">100%</b></div>
     <input type="range" id="sensVol" class="vol" min="40" max="200" value="100">
     <div class="srow" style="margin-top:6px">
-      <button class="btn" id="reCustom" style="padding:6px;font-size:12px;margin:0">غيّر شكل الشيف</button>
-      <button class="btn ghost" id="setBack" style="padding:6px;font-size:12px;margin:0">رجوع</button>
+      <button class="btn ghost" id="setBack" style="padding:6px;font-size:12px;margin:0;flex:1">رجوع</button>
     </div>
     <button class="btn" id="exitBtn" style="margin-top:8px;padding:8px;font-size:13px">اخرج من اللعبة للقائمة</button>
   </div>
@@ -663,11 +661,11 @@ html,body{width:100%;max-width:100vw;overflow-x:hidden;margin:0;padding:0}
 <script src="character.js?v=30"></script>
 <script src="state.js?v=54"></script>
 <script src="peerjs.min.js"></script>
-<script src="net.js?v=86"></script>
+<script src="net.js?v=87"></script>
 <script src="netsrv.js?v=62"></script>
 <script src="audio.js?v=56"></script>
 <script src="radio.js?v=6"></script>
-<script src="game.js?v=103"></script>
+<script src="game.js?v=104"></script>
 <script src="settings-ui.js?v=2"></script>
 <div id="hurtFlash"></div>
 </body>
