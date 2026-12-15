@@ -1,0 +1,275 @@
+--- a/index.html
++++ b/index.html
+@@ -663,8 +663,8 @@
+ <script src="character.js?v=30"></script>
+ <script src="state.js?v=54"></script>
+ <script src="peerjs.min.js"></script>
+-<script src="net.js?v=89"></script>
+-<script src="netsrv.js?v=64"></script>
++<script src="net.js?v=91"></script>
++<script src="netsrv.js?v=67"></script>
+ <script src="audio.js?v=56"></script>
+ <script src="radio.js?v=6"></script>
+ <script src="game.js?v=106"></script>
+--- a/net.js
++++ b/net.js
+@@ -111,8 +111,8 @@
+       var tries = 0;
+       (function makeRoom() {
+         tries++;
+-        /* كود عشوائي مختلف كل مرة — ٤ أرقام مش متسلسلة */
+-        code = String(Math.floor(1000 + Math.random() * 9000));
++        /* نفس الكود اللي بيتعرض للاعب — عشان الكود يشتغل على الشبكة وعلى النت بنفس الرقم */
++        code = Net.localCode ? Net.localCode() : String(Math.floor(1000 + Math.random() * 9000));
+         if (peer) { try { peer.destroy(); } catch (e) {} }
+         peer = new window.Peer('matamna-' + code, { debug: 0 });
+         peer.on('open', function () {
+@@ -123,7 +123,12 @@
+         });
+         peer.on('connection', wire);
+         peer.on('error', function (e) {
+-          if (e && (e.type === 'unavailable-id') && tries < 12) { setTimeout(makeRoom, 150); return; }
++          if (e && (e.type === 'unavailable-id') && tries < 12) {
++            /* الكود محجوز أونلاين — نولّد كود جديد ونعرضه للاعب */
++            if (Net.newLocalCode) Net.newLocalCode();
++            setTimeout(makeRoom, 150);
++            return;
++          }
+           if (e && e.type === 'peer-unavailable') return;
+           setStatus('مشكلة في الشبكة: ' + (e && e.type ? e.type : ''));
+         });
+@@ -137,6 +142,21 @@
+     statusCb = cb;
+     code = String(c || '').replace(/[^0-9]/g, '');
+     if (code.length < 4) { setStatus('الكود ٤ أرقام'); return; }
++    /* الكود بيشتغل على الشبكة المحلية الأول (من غير نت) — وبعدها نجرب الأونلاين */
++    if (Net.findLanByCode) {
++      setStatus('بدور على صاحب اللعبة بالكود على الشبكة…');
++      Net.findLanByCode(code, function (addr) {
++        if (addr) {
++          setStatus('لقيت صاحبك على ' + addr + ' — بدخل…');
++          Net.clientPoll(addr, (Net.players.local && Net.players.local.name) || 'الشيف');
++        } else {
++          joinOnline();
++        }
++      });
++      return;
++    }
++    joinOnline();
++    function joinOnline() {
+     role = 'client'; Net.mode = 'client'; remotes = {};
+     loadPeer(function (err) {
+       if (err) { role = 'local'; Net.mode = 'local'; setStatus(err.message); return; }
+@@ -153,6 +173,7 @@
+         else setStatus('مشكلة في الشبكة: ' + (e && e.type ? e.type : ''));
+       });
+     });
++    }
+   };
+ 
+   /* لوبي: معرّف معروف بيقول كود الغرفة لأي حد بيدور عليها */
+--- a/netsrv.js
++++ b/netsrv.js
+@@ -17,19 +17,36 @@
+ 
+   var server = null, urls = [], port = 0, running = false;
+   var guests = {};   // ip -> { x, z, yaw, name, seen }
+-  var known = {};    // ip -> true (الضيوف اللي دخلوا ومخرجوش)
++  /* عنوان الشبكة ممكن يوصل بأشكال مختلفة (::ffff:192.168… أو 192.168…) —
++     فبننضّفه، والأهم إن هوية الضيف بقت cid ثابت من عنده مش عنوانه */
++  function normIp(a) {
++    var t = String(a || '').trim();
++    if (t.indexOf('::ffff:') === 0) t = t.slice(7);
++    t = t.replace(/^\[|\]$/g, '');
++    return t || 'guest';
++  }
++  function guestKey(req, body) {
++    if (body && body.cid) return 'c:' + String(body.cid).slice(0, 24);
++    /* البلج بيفصل الكويري عن المسار — فبنقرا من req.query الأول */
++    if (req && req.query && req.query.cid) return 'c:' + String(req.query.cid).slice(0, 24);
++    var qs = String((req && req.path) || '').split('?')[1] || '';
++    var m = /(?:^|&)cid=([^&]+)/.exec(qs);
++    if (m) return 'c:' + decodeURIComponent(m[1]).slice(0, 24);
++    return 'ip:' + normIp(req && req.remoteAddress);
++  }
++  var known = {};    // key -> true (الضيوف اللي دخلوا ومخرجوش)
+   var guestIds = {}; // ip -> معرّف ثابت للضيف (g1, g2, g3 …) — لحد ٤ لاعبين في الغرفة
+   var guestSeq = 0;
+-  function guestId(ip) {
+-    if (!guestIds[ip]) guestIds[ip] = 'g' + (++guestSeq);
+-    return guestIds[ip];
++  function guestId(key) {
++    if (!guestIds[key]) guestIds[key] = 'g' + (++guestSeq);
++    return guestIds[key];
+   }
+   /* كل الضيوف اللي ليهم مكان حديث — المضيف بيرسمهم كلهم */
+   function guestPlayers(now) {
+     var out = {};
+     Object.keys(guests).forEach(function (ip) {
+       var g = guests[ip];
+-      if (now - (g.seen || 0) > 6000) return;
++      if (now - (g.seen || 0) > 12000) return;
+       out[guestId(ip)] = { x: g.x, z: g.z, yaw: g.yaw, name: g.name || 'الشيف' };
+     });
+     return out;
+@@ -40,7 +57,7 @@
+     var best = 0;
+     Object.keys(guests).forEach(function (ip) {
+       var g = guests[ip];
+-      if (!g || Date.now() - (g.seen || 0) > 6000) return;
++      if (!g || Date.now() - (g.seen || 0) > 12000) return;
+       if (g.rtt && (!best || g.rtt < best)) best = g.rtt;
+     });
+     return best;
+@@ -58,7 +75,7 @@
+     Object.keys(guests).forEach(function (ip) {
+       var g = guests[ip];
+       if (!known[ip]) { known[ip] = true; pushNotice({ kind: 'join', name: g.name || 'الشيف' }); }
+-      if (now - (g.seen || 0) > 6000) {
++      if (now - (g.seen || 0) > 20000) {
+         if (known[ip]) { pushNotice({ kind: 'leave', name: g.name || 'الشيف' }); delete known[ip]; }
+         delete guests[ip];
+       }
+@@ -138,12 +155,12 @@
+       return jsonResp(req, { ok: true, name: pn ? ('مطعم ' + pn) : 'مطعم', port: port || 8080, code: Net.currentCode ? Net.currentCode() : '' });
+     }
+     if (path === '/state') {
+-      return jsonResp(req, { ok: true, s: snapshotFor(req) });
++      return jsonResp(req, { ok: true, s: snapshotFor(req, (req.query && req.query.cid) || '') });
+     }
+     if (path === '/act' && method === 'POST') {
+       var body = {};
+       try { body = JSON.parse(req.bodyText || '{}'); } catch (e) {}
+-      var ip = req.remoteAddress || 'guest';
++      var ip = guestKey(req, body);
+       if (body.pos) guests[ip] = { x: body.pos.x, z: body.pos.z, yaw: body.pos.yaw, name: body.pos.name, seen: Date.now() };
+       if (body.type === 'buy') {
+         var nm = (guests[ip] && guests[ip].name) || (body.data && body.data.name) || 'الشيف';
+@@ -155,22 +172,23 @@
+     if (path === '/pos' && method === 'POST') {
+       var b2 = {};
+       try { b2 = JSON.parse(req.bodyText || '{}'); } catch (e) {}
+-      var ip2 = req.remoteAddress || 'guest';
++      var ip2 = guestKey(req, b2);
+       guests[ip2] = { x: b2.x, z: b2.z, yaw: b2.yaw, name: b2.name, seen: Date.now(), rtt: b2.rtt || 0 };
+       /* الرد نفسه فيه اللقطة — الضيف مش محتاج طلب تاني (نص اللفة) */
+-      return jsonResp(req, { ok: true, s: snapshotFor(req) });
++      return jsonResp(req, { ok: true, s: snapshotFor(req, b2.cid || '') });
+     }
+     return proxyFile(req, path);
+   }
+ 
+   /* لقطة كاملة لضيف معيّن: من غير ما يشوف مكانه هو نفسه */
+-  function snapshotFor(req) {
++  function snapshotFor(req, cid) {
+     var s = Net.snapshot();
+     if (!s) return null;
+-    var meIp = req.remoteAddress || '';
+-    s.players = { host: Net.players.local };
++    var meKey = cid ? ('c:' + String(cid).slice(0, 24)) : guestKey(req, null);
++    var hostP = Net.players.local || { x: 0, z: 0, yaw: 0, name: 'الشيف' };
++    s.players = { host: hostP };
+     var gp = guestPlayers(Date.now());
+-    var myGid = guestIds[meIp];
++    var myGid = guestIds[meKey];
+     Object.keys(gp).forEach(function (k) { if (k !== myGid) s.players[k] = gp[k]; });
+     s.code = Net.localCode ? Net.localCode() : '';
+     var qs = String(req.path || '').split('?')[1] || '';
+@@ -278,10 +296,12 @@
+     var base = host.indexOf('http') === 0 ? host : ('http://' + host);
+     base = base.replace(/\/+$/, '');
+     Net.mode = 'client';
++    if (!Net.cid) Net.cid = 'k' + Math.random().toString(36).slice(2, 10);
+     var lastOk = Date.now(), lost = false, joinedOnce = false, noticeSince = 0, busy = false;
++    var failStreak = 0;
+     Net.lastRtt = 0;
+     function handle(d) {
+-      lastOk = Date.now();
++      lastOk = Date.now(); failStreak = 0;
+       if (d && d.s) {
+         if (!joinedOnce) {
+           joinedOnce = true;
+@@ -295,24 +315,36 @@
+         if (d.s.noticeId) noticeSince = d.s.noticeId;
+       }
+     }
+-    /* لفة واحدة: نبعت مكاننا ونستقبل اللقطة في نفس الرد */
++    function withTimeout(p, ms) {
++      return new Promise(function (resolve, reject) {
++        var ctl = null;
++        try { ctl = new AbortController(); } catch (e) {}
++        var done = false;
++        var t = setTimeout(function () { if (done) return; done = true; try { ctl && ctl.abort(); } catch (e) {} reject(new Error('timeout')); }, ms);
++        p(ctl).then(function (v) { if (done) return; done = true; clearTimeout(t); resolve(v); },
++                    function (e) { if (done) return; done = true; clearTimeout(t); reject(e); });
++      });
++    }
++    /* لفة واحدة: نبعت مكاننا (بهويتنا الثابتة) ونستقبل اللقطة في نفس الرد */
+     function tick() {
+       if (busy) return;
+       busy = true;
+       var lp = Net.players.local || {};
+       var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+-      fetch(base + '/pos?since=' + noticeSince, {
+-        method: 'POST', headers: { 'content-type': 'application/json' }, cache: 'no-store',
+-        body: JSON.stringify({ x: lp.x, z: lp.z, yaw: lp.yaw, name: lp.name, carrying: lp.carrying, rtt: Net.lastRtt })
+-      }).then(function (r) { return r.json(); })
+-        .then(function (d) {
+-          var t1 = (window.performance && performance.now) ? performance.now() : Date.now();
+-          Net.lastRtt = Math.round(t1 - t0);
+-          handle(d);
+-        })
+-        .catch(function () {})
+-        .then(function () { busy = false; });
+-      if (!lost && Date.now() - lastOk > 20000) {
++      withTimeout(function (ctl) {
++        return fetch(base + '/pos?since=' + noticeSince + '&cid=' + encodeURIComponent(Net.cid), {
++          method: 'POST', headers: { 'content-type': 'application/json' }, cache: 'no-store',
++          signal: ctl ? ctl.signal : undefined,
++          body: JSON.stringify({ cid: Net.cid, x: lp.x, z: lp.z, yaw: lp.yaw, name: lp.name, carrying: lp.carrying, rtt: Net.lastRtt })
++        }).then(function (r) { return r.json(); });
++      }, 2500).then(function (d) {
++        var t1 = (window.performance && performance.now) ? performance.now() : Date.now();
++        Net.lastRtt = Math.round(t1 - t0);
++        handle(d);
++      }).catch(function () {
++        failStreak++;
++      }).then(function () { busy = false; });
++      if (!lost && Date.now() - lastOk > 30000) {
+         lost = true;
+         if (Net.onLost) { try { Net.onLost(); } catch (e) {} }
+       }
+@@ -323,12 +355,21 @@
+     Net.sendAct = function (type, data) {
+       fetch(base + '/act', {
+         method: 'POST', headers: { 'content-type': 'application/json' },
+-        body: JSON.stringify({ type: type, data: data || null })
++        body: JSON.stringify({ cid: Net.cid, type: type, data: data || null })
+       }).catch(function () {});
+     };
+     return base;
+   };
+ 
++  /* لو الضيف كتب كود: بندور على صاحب اللعبة بنفس الكود على الشبكة المحلية الأول (شغال أوفلاين) */
++  Net.findLanByCode = function (code, cb) {
++    Net.findLanRooms(function (list) {
++      var hit = null;
++      (list || []).forEach(function (r) { if (!hit && String(r.code) === String(code)) hit = r; });
++      cb(hit ? hit.addr : null);
++    });
++  };
++
+   /* ---------- اكتشاف السيرفرات على الشبكة المحلية ----------
+      بنجرب أشهر عناوين الراوتر/الهوت سبوت على بورت اللعبة.
+      في المتصفح ممكن المتصفح يمنع الطلبات دي (HTTPS → HTTP)، فبنسجل كده
+--- a/game.js
++++ b/game.js
+@@ -94,7 +94,7 @@
+   }
+   function resetSlot() { try { localStorage.removeItem(slotKey(activeSlot)); } catch (e) {} location.reload(); }
+ 
+-  var BUILD = '3.8';
++  var BUILD = '3.9';
+   var firstRun = false;
+   (function boot() {
+     for (var i = 0; i < SLOT_COUNT; i++) {
