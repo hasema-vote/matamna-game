@@ -12,3 +12,17 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - image dir: /usr/local/lib/android/sdk/system-images/android-30/google_apis/x86_64
 - avd create exit: 0 · Loading local repository...                                                     [=========                              ] 25% Loading local repository...       Auto-selecting single ABI x86_64 
 - emulator started (pid 3547), log /tmp/emu.log
+- boot_completed after ~480s: 0
+- **FAIL**: emulator did not boot
+- adb devices: List of devices attached  
+- emulator log tail:
+```
+INFO         | Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
+INFO         | Graphics backend: gfxstream
+ERROR        | Unknown AVD name [narrow30], use -list-avds to see valid list.
+ERROR        | HOME is defined but there is no file narrow30.ini in $HOME/.android/avd
+ERROR        | (Note: Directories are searched in the order $ANDROID_AVD_HOME, $ANDROID_SDK_HOME/avd and $HOME/.android/avd)
+```
+
+## summary
+stopped: no emulator, so no Android behaviour measured
