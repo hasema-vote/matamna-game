@@ -1,0 +1,151 @@
+name: rot-test
+
+# Test-only workflow on a throwaway branch.
+# - runs on a public GitHub-hosted runner (free for public repos)
+# - generates its own disposable signing keys inside the job; no production key material
+# - publishes nothing: no release, no Pages, no APK artifact
+on:
+  push:
+    branches: [test/rot-check]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rot-test
+  cancel-in-progress: false
+
+jobs:
+  rot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      APP_ID: com.hasema.rottest
+      KEYPASS: rot-test-disposable-2026
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm || echo "::warning::no /dev/kvm"
+          nproc; free -m | head -2; df -h / | tail -1
+
+      - name: Apply the LAN fix patch (code under test)
+        run: |
+          git apply --check rottest-lan-fixes.diff
+          git apply rottest-lan-fixes.diff
+          echo "--- markers after patch ---"
+          grep -m1 -o "BUILD [0-9.]*" game.js || true
+          grep -m1 -o "netsrv.js?v=[0-9]*" index.html || true
+          grep -m1 -o "net.js?v=[0-9]*" index.html || true
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Prepare web dir
+        run: |
+          mkdir -p www rottest-out rottest-shots
+          cp index.html www/
+          for f in game.js net.js netsrv.js radio.js audio.js state.js character.js dishes.js furniture.js settings-ui.js peerjs.min.js; do
+            if [ -f "$f" ]; then cp "$f" www/; else echo "::error::missing $f"; exit 1; fi
+          done
+          curl -sL -o www/three.min.js https://unpkg.com/three@0.150.1/build/three.min.js
+          SZ=$(stat -c%s www/three.min.js); echo "three.min.js = $SZ bytes"
+          if [ "$SZ" -lt 400000 ]; then echo "::error::three.min.js failed to download"; exit 1; fi
+          python3 - <<'EOF'
+          import re, os
+          p = 'www/index.html'
+          s = open(p, encoding='utf-8').read()
+          stamp = os.environ.get('GITHUB_RUN_NUMBER', '0')
+          s = re.sub(r'\?v=(\d+)', lambda m: '?v=%s.%s' % (m.group(1), stamp), s)
+          open(p, 'w', encoding='utf-8').write(s)
+          print('cache-bust stamp', stamp)
+          EOF
+
+      - name: Capacitor android project (test package id)
+        run: |
+          npm install --no-audit --no-fund --legacy-peer-deps
+          sed -i 's/"appId": *"com.hasema.matamna"/"appId": "com.hasema.rottest"/' capacitor.config.json
+          sed -i 's/package com\.hasema\.matamna;/package com.hasema.rottest;/' android-extra/MainActivity.java android-extra/LanInfoPlugin.java
+          cat capacitor.config.json | head -5
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+
+      - name: Patch android project (same edits as the real build)
+        run: |
+          python3 - <<'EOF'
+          import re, os, glob, shutil
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p, encoding='utf-8').read()
+          if 'usesCleartextTraffic' not in s:
+              s = s.replace('<application', '<application android:usesCleartextTraffic="true" android:hardwareAccelerated="true"', 1)
+          if 'networkSecurityConfig' not in s:
+              s = s.replace('android:usesCleartextTraffic="true"', 'android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml/network_security_config"', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          os.makedirs('android/app/src/main/res/xml', exist_ok=True)
+          shutil.copy('android-extra/network_security_config.xml', 'android/app/src/main/res/xml/network_security_config.xml')
+          m = glob.glob('android/app/src/main/java/**/MainActivity.java', recursive=True)
+          if not m:
+              print('::error::MainActivity.java not found'); raise SystemExit(1)
+          shutil.copy('android-extra/MainActivity.java', m[0])
+          shutil.copy('android-extra/LanInfoPlugin.java', os.path.join(os.path.dirname(m[0]), 'LanInfoPlugin.java'))
+          print('patched', m[0])
+          s = open('android/app/src/main/AndroidManifest.xml', encoding='utf-8').read()
+          if 'screenOrientation' not in s:
+              s = s.replace('<activity', '<activity android:screenOrientation="sensorLandscape"', 1)
+              open('android/app/src/main/AndroidManifest.xml', 'w', encoding='utf-8').write(s)
+          print(re.findall(r'applicationId[^\n]*', open('android/app/build.gradle', encoding='utf-8').read())[:2])
+          EOF
+
+      - name: Build v1 and v2 debug APKs
+        run: |
+          set -e
+          setversion() {
+            python3 - "$1" "$2" <<'EOF'
+          import re, sys
+          vc, vn = sys.argv[1], sys.argv[2]
+          p = 'android/app/build.gradle'
+          s = open(p, encoding='utf-8').read()
+          s = re.sub(r'versionCode\s+\d+', 'versionCode ' + vc, s, count=1)
+          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "' + vn + '"', s, count=1)
+          open(p, 'w', encoding='utf-8').write(s)
+          print([l.strip() for l in s.splitlines() if 'version' in l][:3])
+          EOF
+          }
+          setversion 1 "rot1"
+          (cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon)
+          cp android/app/build/outputs/apk/debug/app-debug.apk rottest-out/v1.apk
+          setversion 2 "rot2"
+          (cd android && ./gradlew assembleDebug --no-daemon)
+          cp android/app/build/outputs/apk/debug/app-debug.apk rottest-out/v2.apk
+          ls -l rottest-out
+
+      - name: Emulator tests (update, save, two-instance LAN)
+        run: |
+          bash rottest-run.sh rottest-out/v1.apk rottest-out/v2.apk
+        continue-on-error: true
+
+      - name: Publish evidence on the test branch
+        if: always()
+        run: |
+          set +e
+          git config user.name "rot-test"
+          git config user.email "rot-test@users.noreply.github.com"
+          git add -f rottest-RESULTS.md rottest-shots rottest-out/lineage.bin 2>/dev/null
+          git commit -m "rot-test evidence (run ${{ github.run_number }}) [skip ci]"
+          git push
+          echo "--- emulator logs ---"
+          tail -40 /tmp/emu-*.log 2>/dev/null | head -80
