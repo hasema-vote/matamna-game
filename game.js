@@ -94,7 +94,7 @@
   }
   function resetSlot() { try { localStorage.removeItem(slotKey(activeSlot)); } catch (e) {} location.reload(); }
 
-  var BUILD = '3.6';
+  var BUILD = '3.7';
   var firstRun = false;
   (function boot() {
     for (var i = 0; i < SLOT_COUNT; i++) {
@@ -3582,13 +3582,14 @@
     lp.z = Math.round(player.z * 100) / 100;
     lp.yaw = Math.round(player.yaw * 100) / 100;
     lp.carrying = hand ? (hand.dish.id + '|' + hand.stage) : null;
-    if (window.MATAMNA_NET.role() === 'host' && window.MATAMNA_NET.guestPlayers) {
-      /* المضيف بيرسم كل الضيوف اللي في الغرفة (لحد ٤) */
-      applyRemotePlayers(window.MATAMNA_NET.guestPlayers());
-    }
-    if (window.MATAMNA_NET.role() === 'host') {
-      var r2 = window.MATAMNA_NET.remotes();
-      applyRemotePlayers({ guest: r2.p2 || null });
+    /* صاحب اللعبة بيرسم كل الضيوف — سواء جو من الشبكة المحلية أو بالكود */
+    var amHost = window.MATAMNA_NET.isHostLocal ? window.MATAMNA_NET.isHostLocal() : (window.MATAMNA_NET.role() === 'host');
+    if (amHost) {
+      if (window.MATAMNA_NET.guestPlayers) applyRemotePlayers(window.MATAMNA_NET.guestPlayers());
+      var r2 = window.MATAMNA_NET.remotes() || {};
+      var p2map = {};
+      for (var rk in r2) { if (r2[rk]) p2map[rk === 'p2' ? 'g1' : rk] = r2[rk]; }
+      applyRemotePlayers(p2map);
     }
   };
 
