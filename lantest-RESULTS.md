@@ -40,3 +40,5 @@ code under test: net.js `cc53270c3979a267` · netsrv.js `ce4d117bf4c06bde` · ga
 - guest reach to `10.0.2.2:8080`: `- cdp returned nothing on emulator-5558 (err: no webview devtools socket on emulator-5558 )`
 - cdp returned nothing on emulator-5558 (err: no webview devtools socket on emulator-5558 )
 - cdp returned nothing on emulator-5558 (err: no webview devtools socket on emulator-5558 )
+- cdp returned nothing on emulator-5558 (err: no webview devtools socket on emulator-5558 )
+- guest state: `- cdp returned nothing on emulator-5558 (err: no webview devtools socket on emulator-5558 )`
