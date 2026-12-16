@@ -286,6 +286,10 @@
   Net.clientPoll = function (host, name) {
     var base = host.indexOf('http') === 0 ? host : ('http://' + host);
     base = base.replace(/\/+$/, '');
+    /* عنوان من غير بورت معناه البورت الافتراضي بتاع اللعبة، مش 80 */
+    if (!/^https?:\/\/[^\/]+:\d+/.test(base)) {
+      base = base.replace(/^(https?:\/\/[^\/]+)$/, '$1:' + (window.__LAN_PORT || 8080));
+    }
     Net.mode = 'client';
     var lastOk = Date.now(), lost = false, joinedOnce = false, noticeSince = 0, busy = false;
     Net.lastRtt = 0;
