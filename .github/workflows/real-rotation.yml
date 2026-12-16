@@ -196,10 +196,17 @@ jobs:
             --out realrot-out/appRot.apk realrot-out/al-101.apk
           echo "=== build v3 versionCode 102 ==="
           build 102 "3.9"
+          echo "=== sign v3 with the new key only (v2/v3 scheme, no v1 jar signature) ==="
+          # A new-key-only build cannot carry a v1 (JAR) signature: the oldest signer in the
+          # lineage is the old key, which we deliberately do not use here. v1 is only needed
+          # below Android 7; the emulator is API 30 and the lineage is honoured from API 28.
           "$BT/apksigner" sign --ks sig/matamna-new.jks --ks-key-alias "$NEW_ALIAS" \
             --ks-pass "pass:$NEW_STOREPASS" --key-pass "pass:$NEW_KEYPASS" \
+            --v1-signing-enabled false \
             --lineage sig/lineage-use.bin --rotation-min-sdk-version 28 \
             --out realrot-out/appNew.apk realrot-out/al-102.apk
+          echo "=== app minSdk ==="
+          grep -E "minSdkVersion|targetSdkVersion" android/variables.gradle android/app/build.gradle 2>/dev/null | head -4 || true
           echo "--- certificates ---"
           for f in appOld appRot appNew; do
             echo "== $f"
