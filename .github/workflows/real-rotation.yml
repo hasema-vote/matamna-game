@@ -8,6 +8,11 @@ name: real-rotation
 # - the new key is decrypted in-runner from signing/matamna-signing.enc.b64 with the
 #   repo secret NEW_KEY_PASS; nothing is printed and no APK is published
 on:
+  # dispatch does not work for a workflow that only exists on a non-default branch,
+  # so the run is started by touching realrot-trigger.txt
+  push:
+    paths:
+      - realrot-trigger.txt
   workflow_dispatch:
 
 permissions:
