@@ -59,3 +59,23 @@ code under test: net.js `4cc7f20601111560` · netsrv.js `f6c74d51459fe6f1` · ga
 - guest state: `"{\"mode\":\"client\",\"joinHost\":\"الشيف\",\"connect\":null,\"rtt\":767}"`
 - guest state: `"{\"mode\":\"client\",\"joinHost\":\"الشيف\",\"connect\":null,\"rtt\":1077}"`
 - guest state: `"{\"mode\":\"client\",\"joinHost\":\"الشيف\",\"connect\":null,\"rtt\":693}"`
+- guest state: `"{\"mode\":\"client\",\"joinHost\":\"الشيف\",\"connect\":null,\"rtt\":658}"`
+- **FAIL**: guest never joined
+- screenshot: `lantest9-shots/4-guest-in-host-restaurant.png`
+
+## Both sides: does each one see the other?
+- host's LAN guest list: `"{\"g1\":{\"x\":0,\"z\":-3.6,\"yaw\":3.14,\"name\":\"الشيف\"}}"`
+- **host sees the guest**
+- after the guest moved, host sees: `"{\"g1\":{\"x\":5.25,\"z\":-3.5,\"yaw\":3.14,\"name\":\"الشيف\"}}"`
+- **guest movement reached the host**
+- chefs the guest can see: `"[{\"k\":\"host\",\"x\":-4.75,\"z\":6.5}]"`
+- **host movement reached the guest (a second chef is on the guest's screen)**
+
+## A guest action actually runs on the host
+- host stains before the guest acts: `"1"`
+- host stains after the guest acted: `"0"`
+- **the guest's action changed the host's world (the stain was cleaned by the guest's tap)**
+- screenshot: `lantest9-shots/8-host-after-guest-action.png`
+
+## Visible proof on both screens
+- screenshot: `lantest9-shots/5-host-panel-with-guest.png`
