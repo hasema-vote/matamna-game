@@ -121,19 +121,64 @@ fi
 "$ADB" -s emulator-5554 install -r "$OUT/appA.apk" >/tmp/i1.log 2>&1
 say "- install v1 (disposable key A): $? · $(tail -1 /tmp/i1.log | cut -c1-120)"
 "$ADB" -s emulator-5554 shell am start -n "$APP_ID/$APP_ID.MainActivity" >/dev/null 2>&1
-sleep 8
-MARK="save-$(date +%s)"
-GOT=$(ev emulator-5554 "localStorage.setItem('rottest_marker','$MARK'); localStorage.getItem('rottest_marker')")
-say "- wrote save marker: \`$GOT\`"
-shot emulator-5554 1-before-update
+sleep 10
+shot emulator-5554 1-start-screen
+
+# --- in-game save through the UI, with clearly synthetic progress ---
+NAME="TESTSAVE1"
+SIZE=$("$ADB" -s emulator-5554 shell wm size 2>/dev/null | tr -d '\r' | awk -F': ' '{print $2}' | head -1)
+W=$(echo "$SIZE" | cut -dx -f1); H=$(echo "$SIZE" | cut -dx -f2)
+[ -n "$W" ] && [ -n "$H" ] || { W=1080; H=2340; }
+# landscape: the long side is width on screen
+if [ "$W" -lt "$H" ]; then T=$W; W=$H; H=$T; fi
+say "- screen size (landscape): ${W}x${H}"
+FX=$(( W * 849 / 1000 )); FY=$(( H * 284 / 1000 ))
+BX=$(( W * 849 / 1000 )); BY=$(( H * 360 / 1000 ))
+say "- tap name field at (${FX},${FY}), type ${NAME}, tap start at (${BX},${BY})"
+"$ADB" -s emulator-5554 shell input tap "$FX" "$FY" >/dev/null 2>&1
+sleep 2
+"$ADB" -s emulator-5554 shell input text "$NAME" >/dev/null 2>&1
+sleep 2
+"$ADB" -s emulator-5554 shell input keyevent 111 >/dev/null 2>&1   # ESC: close soft keyboard
+sleep 1
+"$ADB" -s emulator-5554 shell input tap "$BX" "$BY" >/dev/null 2>&1
+sleep 6
+shot emulator-5554 2-after-start-tap
+
+save_grep() {
+  "$ADB" -s emulator-5554 exec-out run-as "$APP_ID" sh -c 'cat "app_webview/Local Storage/leveldb/"* 2>/dev/null' 2>/dev/null | strings | grep -c -- "$NAME"
+}
+app_files() {
+  "$ADB" -s emulator-5554 shell "run-as $APP_ID ls -R app_webview 2>&1 | head -20" 2>/dev/null | tr '\r' ' ' | tr '\n' ' '
+}
+COUNT_BEFORE=$(save_grep)
+say "- app_webview files: $(app_files | cut -c1-240)"
+say "- synthetic name \`$NAME\` found in app data right after the UI save: \`${COUNT_BEFORE:-?}\`"
+
+# --- cold restart, then confirm the save is still there BEFORE any update ---
+"$ADB" -s emulator-5554 shell am force-stop "$APP_ID" >/dev/null 2>&1
+sleep 3
+"$ADB" -s emulator-5554 shell am start -n "$APP_ID/$APP_ID.MainActivity" >/dev/null 2>&1
+sleep 10
+COUNT_RESTART=$(save_grep)
+say "- after cold restart (force-stop + relaunch): \`${COUNT_RESTART:-?}\`"
+shot emulator-5554 3-after-cold-restart
+if [ "${COUNT_RESTART:-0}" = "0" ] || [ -z "${COUNT_RESTART:-}" ]; then
+  say "- **STOP**: no verifiable save in app data, so retention cannot be classified"
+  say ""; say "## summary"; say "stopped before update: save not verifiable"
+  "$ADB" -s emulator-5554 emu kill >/dev/null 2>&1
+  exit 0
+fi
 UP=$("$ADB" -s emulator-5554 install -r "$OUT/appAB.apk" 2>&1)
 say "- update install (rotation-signed): $(echo "$UP" | tail -1 | cut -c1-140)"
 if echo "$UP" | grep -qi success; then say "- **in-place update accepted**"; else fail "update rejected"; fi
 "$ADB" -s emulator-5554 shell am start -n "$APP_ID/$APP_ID.MainActivity" >/dev/null 2>&1
 sleep 8
-AFTER=$(ev emulator-5554 "localStorage.getItem('rottest_marker')")
-if [ "$AFTER" = "\"$MARK\"" ]; then say "- **save survived the update**: \`$AFTER\`"; else fail "save marker after update = $AFTER (expected $MARK)"; fi
-shot emulator-5554 2-after-update
+sleep 10
+COUNT_AFTER=$(save_grep)
+say "- after the rotation update + relaunch: synthetic name count \`${COUNT_AFTER:-?}\` (before update: \`${COUNT_RESTART:-?}\`)"
+if [ -n "${COUNT_AFTER:-}" ] && [ "$COUNT_AFTER" != "0" ]; then say "- **save survived the in-place update**"; else fail "save not found after update"; fi
+shot emulator-5554 4-after-update
 "$ADB" -s emulator-5554 emu kill >/dev/null 2>&1
 say ""; say "## summary"
 [ "$FAILED" = "0" ] && say "all narrow checks passed" || say "some narrow checks failed"
