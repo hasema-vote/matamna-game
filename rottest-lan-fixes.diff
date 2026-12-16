@@ -1,19 +1,42 @@
 --- a/index.html
 +++ b/index.html
-@@ -663,8 +663,8 @@
+@@ -663,11 +663,11 @@
  <script src="character.js?v=30"></script>
  <script src="state.js?v=54"></script>
  <script src="peerjs.min.js"></script>
 -<script src="net.js?v=89"></script>
 -<script src="netsrv.js?v=64"></script>
-+<script src="net.js?v=91"></script>
-+<script src="netsrv.js?v=67"></script>
++<script src="net.js?v=92"></script>
++<script src="netsrv.js?v=68"></script>
  <script src="audio.js?v=56"></script>
  <script src="radio.js?v=6"></script>
- <script src="game.js?v=106"></script>
+-<script src="game.js?v=106"></script>
++<script src="game.js?v=107"></script>
+ <script src="settings-ui.js?v=2"></script>
+ <div id="hurtFlash"></div>
+ </body>
 --- a/net.js
 +++ b/net.js
-@@ -111,8 +111,8 @@
+@@ -68,7 +68,9 @@
+       remotes.p2 = { x: d.x, z: d.z, yaw: d.yaw, name: d.name, carrying: d.carrying, seen: Date.now() };
+       if (Net.onRemotePos) Net.onRemotePos('p2', remotes.p2);
+     } else if (d.k === 'act') {
+-      if (Net.onRemoteAction) Net.onRemoteAction(d.from || 'peer', d.type, d.data);
++      /* المعرّف ممكن يوصل من مسار مختلف — نرجّعه للمفتاح اللي اللعبة بتعرفه */
++      var actId = (d.from && remotes[d.from]) ? d.from : 'p2';
++      if (Net.onRemoteAction) Net.onRemoteAction(actId, d.type, d.data);
+     } else if (d.k === 'world') {
+       if (Net.applySnapshot) Net.applySnapshot(d.s);
+     } else if (d.k === 'hello') {
+@@ -83,6 +85,7 @@
+     conn = c;
+     c.on('open', function () {
+       setStatus('متصلين! يلا نطبخ');
++      try { Net.peerId = (peer && peer.id) || c.peer || Net.peerId; } catch (e) {}
+       if (role === 'client') { c.send({ k: 'hello' }); }
+       if (Net.onConnect) Net.onConnect(role);
+     });
+@@ -111,8 +114,8 @@
        var tries = 0;
        (function makeRoom() {
          tries++;
@@ -24,7 +47,7 @@
          if (peer) { try { peer.destroy(); } catch (e) {} }
          peer = new window.Peer('matamna-' + code, { debug: 0 });
          peer.on('open', function () {
-@@ -123,7 +123,12 @@
+@@ -123,7 +126,12 @@
          });
          peer.on('connection', wire);
          peer.on('error', function (e) {
@@ -38,7 +61,7 @@
            if (e && e.type === 'peer-unavailable') return;
            setStatus('مشكلة في الشبكة: ' + (e && e.type ? e.type : ''));
          });
-@@ -137,6 +142,21 @@
+@@ -137,6 +145,21 @@
      statusCb = cb;
      code = String(c || '').replace(/[^0-9]/g, '');
      if (code.length < 4) { setStatus('الكود ٤ أرقام'); return; }
@@ -60,7 +83,7 @@
      role = 'client'; Net.mode = 'client'; remotes = {};
      loadPeer(function (err) {
        if (err) { role = 'local'; Net.mode = 'local'; setStatus(err.message); return; }
-@@ -153,6 +173,7 @@
+@@ -153,6 +176,7 @@
          else setStatus('مشكلة في الشبكة: ' + (e && e.type ? e.type : ''));
        });
      });
@@ -68,6 +91,15 @@
    };
  
    /* لوبي: معرّف معروف بيقول كود الغرفة لأي حد بيدور عليها */
+@@ -378,6 +402,8 @@
+ 
+   Net.stop = function () {
+     if (roomTimer) { clearTimeout(roomTimer); roomTimer = null; }
++    try { if (Net.stopPoll) Net.stopPoll(); } catch (e) {}
++    try { if (window.MATAMNA_NET_RESET_ENTERED) window.MATAMNA_NET_RESET_ENTERED(); } catch (e) {}
+     try { if (conn) conn.send({ k: 'bye' }); } catch (e) {}
+     try { if (conn) conn.close(); } catch (e) {}
+     try { if (peer) peer.destroy(); } catch (e) {}
 --- a/netsrv.js
 +++ b/netsrv.js
 @@ -17,19 +17,36 @@
@@ -130,7 +162,20 @@
          if (known[ip]) { pushNotice({ kind: 'leave', name: g.name || 'الشيف' }); delete known[ip]; }
          delete guests[ip];
        }
-@@ -138,12 +155,12 @@
+@@ -128,6 +145,12 @@
+     if (!P) return;
+     var path = (req.path || '/').split('?')[0];
+     var method = (req.method || 'GET').toUpperCase();
++    /* تشخيص: هل الـWebView في الخلفية وقت الطلب؟ (تسجيل بس، مش بيغيّر أي حاجة) */
++    try {
++      Net.reqLog = Net.reqLog || [];
++      Net.reqLog.push({ t: Date.now(), path: path, hidden: !!document.hidden });
++      if (Net.reqLog.length > 200) Net.reqLog.splice(0, Net.reqLog.length - 200);
++    } catch (e) {}
+ 
+     if (method === 'OPTIONS') {
+       return P.respond({ requestId: req.requestId, status: 204, headers: CORS, bodyText: '' });
+@@ -138,39 +161,40 @@
        return jsonResp(req, { ok: true, name: pn ? ('مطعم ' + pn) : 'مطعم', port: port || 8080, code: Net.currentCode ? Net.currentCode() : '' });
      }
      if (path === '/state') {
@@ -145,7 +190,12 @@
        if (body.pos) guests[ip] = { x: body.pos.x, z: body.pos.z, yaw: body.pos.yaw, name: body.pos.name, seen: Date.now() };
        if (body.type === 'buy') {
          var nm = (guests[ip] && guests[ip].name) || (body.data && body.data.name) || 'الشيف';
-@@ -155,22 +172,23 @@
+         pushNotice({ kind: 'buy', name: nm, text: (body.data && body.data.text) || 'حاجة' });
+       }
+-      if (Net.onRemoteAction && body.type) Net.onRemoteAction(ip, body.type, body.data);
++      if (Net.onRemoteAction && body.type) Net.onRemoteAction(guestId(ip), body.type, body.data);
+       return jsonResp(req, { ok: true });
+     }
      if (path === '/pos' && method === 'POST') {
        var b2 = {};
        try { b2 = JSON.parse(req.bodyText || '{}'); } catch (e) {}
@@ -175,7 +225,17 @@
      Object.keys(gp).forEach(function (k) { if (k !== myGid) s.players[k] = gp[k]; });
      s.code = Net.localCode ? Net.localCode() : '';
      var qs = String(req.path || '').split('?')[1] || '';
-@@ -278,10 +296,12 @@
+@@ -263,6 +287,9 @@
+   Net.serverRunning = function () { return running; };
+ 
+   /* قفل السيرفر والإشعار بتاعه */
++  Net.stopPoll = function () {
++    if (Net.pollTimer) { try { clearInterval(Net.pollTimer); } catch (e) {} Net.pollTimer = null; }
++  };
+   Net.stopServer = function () {
+     var P = plugin();
+     if (!P || !running) return;
+@@ -278,10 +305,12 @@
      var base = host.indexOf('http') === 0 ? host : ('http://' + host);
      base = base.replace(/\/+$/, '');
      Net.mode = 'client';
@@ -189,7 +249,7 @@
        if (d && d.s) {
          if (!joinedOnce) {
            joinedOnce = true;
-@@ -295,24 +315,36 @@
+@@ -295,40 +324,62 @@
          if (d.s.noticeId) noticeSince = d.s.noticeId;
        }
      }
@@ -239,7 +299,12 @@
          lost = true;
          if (Net.onLost) { try { Net.onLost(); } catch (e) {} }
        }
-@@ -323,12 +355,21 @@
+     }
+-    setInterval(tick, 60);
++    if (Net.pollTimer) { try { clearInterval(Net.pollTimer); } catch (e) {} }
++    Net.pollTimer = setInterval(tick, 60);
+     tick();
+     Net.rtt = function () { return Net.lastRtt || 0; };
      Net.sendAct = function (type, data) {
        fetch(base + '/act', {
          method: 'POST', headers: { 'content-type': 'application/json' },
@@ -273,3 +338,29 @@
    var firstRun = false;
    (function boot() {
      for (var i = 0; i < SLOT_COUNT; i++) {
+@@ -2027,6 +2027,7 @@
+   var SCREENS = ['menu', 'slotsScreen', 'customize', 'settings', 'end', 'comp', 'inv', 'tutorial', 'radio', 'friendsScreen'];
+   function showScreen(id) {
+     SCREENS.forEach(function (s) { $(s).classList.toggle('hidden', s !== id); });
++    if (id === 'menu' && window.MATAMNA_NET_RESET_ENTERED) { try { window.MATAMNA_NET_RESET_ENTERED(); } catch (e) {} }
+     /* وانت في شاشة (منيو/إعدادات/…) كل حاجة بتاعة اللعب تتخبى */
+     document.body.classList.toggle('screen-open', !!id);
+   }
+@@ -3510,6 +3511,8 @@
+       if (type === 'radio_lock') { radioLock = { name: (data && data.name) || 'الشيف', t: Date.now() }; return; }
+       if (type === 'radio_unlock') { radioLock = null; return; }
+       var rp = window.MATAMNA_NET.remotes()[id];
++      /* الضيف ممكن يكون جاي من الشبكة المحلية (مفتاح g1/g2) مش من قناة الكود */
++      if (!rp && window.MATAMNA_NET.guestPlayers) rp = window.MATAMNA_NET.guestPlayers()[id];
+       if (!rp) return;
+       var sx = player.x, sz = player.z, sy = player.yaw;
+       player.x = rp.x; player.z = rp.z; player.yaw = rp.yaw;
+@@ -3543,6 +3546,8 @@
+     window.MATAMNA_NET_CODE = function (c) {
+       try { var a = document.getElementById('netAddr'); if (a && c) { a.textContent = 'كود الغرفة: ' + c; a.setAttribute('data-addr', c); } } catch (e) {}
+     };
++    /* علامة الدخول لازم تتشال مع أي خروج من اللعب، مش مع فقد الاتصال بس */
++    window.MATAMNA_NET_RESET_ENTERED = function () { window.MATAMNA_NET_ENTERED = false; };
+     window.MATAMNA_NET_ENTER_GAME = function (hostName) {
+       if (window.MATAMNA_NET_ENTERED) return;
+       window.MATAMNA_NET_ENTERED = true;
