@@ -26,3 +26,8 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - screenshot: `rottest-shots/1-before-update.png`
 - update install (rotation-signed): Success
 - **in-place update accepted**
+- **FAIL**: save marker after update =  (expected save-1797407304)
+- screenshot: `rottest-shots/2-after-update.png`
+
+## summary
+some narrow checks failed
