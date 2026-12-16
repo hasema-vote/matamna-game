@@ -77,3 +77,8 @@ code under test: net.js `c2f78ae29b4d6387` · netsrv.js `f73256caec41efae` · ga
 - screenshot: `lantest6-shots/8-host-after-guest-action.png`
 
 ## Visible proof on both screens
+- screenshot: `lantest6-shots/5-host-panel-with-guest.png`
+- screenshot: `lantest6-shots/6-host-in-game.png`
+- screenshot: `lantest6-shots/7-guest-in-game.png`
+
+## Reconnect: kill the guest app, reopen, join again
