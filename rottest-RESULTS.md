@@ -27,3 +27,12 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - tap name field at (1986,306), type TESTSAVE1, tap start at (1986,388)
 - screenshot: `rottest-shots/2-slot-screen.png`
 - slot screen: tap name field (1556,510), type TESTSAVE1, tap start-new (1305,510)
+- screenshot: `rottest-shots/3-after-new-save.png`
+- app_webview files: app_webview: Default pref_store variations_seed_new variations_stamp webview_data.lock  app_webview/Default: Cookies Cookies-journal GPUCache IndexedDB Local Storage QuotaManager QuotaManager-journal Web Data Web Data-journal blob_storage  
+- synthetic name `TESTSAVE1` found in app data right after the UI save: `0` (matamna_slot keys: `0`)
+- after cold restart (force-stop + relaunch): `0`
+- screenshot: `rottest-shots/4-after-cold-restart.png`
+- **STOP**: no verifiable save in app data, so retention cannot be classified
+
+## summary
+stopped before update: save not verifiable
