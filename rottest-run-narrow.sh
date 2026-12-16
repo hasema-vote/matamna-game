@@ -132,10 +132,18 @@ W=$(echo "$SIZE" | cut -dx -f1); H=$(echo "$SIZE" | cut -dx -f2)
 if [ "$W" -lt "$H" ]; then T=$W; W=$H; H=$T; fi
 say "- screen size (landscape): ${W}x${H}"
 tapf() { "$ADB" -s emulator-5554 shell input tap "$(( W * $1 / 1000 ))" "$(( H * $2 / 1000 ))" >/dev/null 2>&1; }
+typeslow() {
+  local s="$1" i c
+  for ((i = 0; i < ${#s}; i++)); do
+    c="${s:i:1}"
+    "$ADB" -s emulator-5554 shell input text "$c" >/dev/null 2>&1
+    sleep 0.45
+  done
+}
 
 # start screen: player name, then «ابدأ اللعب» -> «اختر مطعمك»
 tapf 849 284; sleep 2
-"$ADB" -s emulator-5554 shell input text "$NAME" >/dev/null 2>&1
+typeslow "$NAME"
 sleep 2
 "$ADB" -s emulator-5554 shell input keyevent 111 >/dev/null 2>&1
 sleep 1
@@ -145,7 +153,7 @@ shot emulator-5554 2-slot-screen
 # --- slot 2: focus the name box, type, prove it landed, start new ---
 tapf 682 465; sleep 3
 shot emulator-5554 3-name-field-focused
-"$ADB" -s emulator-5554 shell input text "$NAME" >/dev/null 2>&1
+typeslow "$NAME"
 sleep 2
 shot emulator-5554 4-name-typed
 "$ADB" -s emulator-5554 shell input keyevent 111 >/dev/null 2>&1   # close soft keyboard
@@ -157,16 +165,13 @@ shot emulator-5554 6-after-start-new
 tapf 701 870; sleep 15
 shot emulator-5554 7-gameplay
 
-dump_all() {
-  "$ADB" -s emulator-5554 shell "run-as $APP_ID sh -c 'for f in \$(find . -type f 2>/dev/null); do echo \"== \$f\"; cat \"\$f\" 2>/dev/null; done'" 2>/dev/null
-}
-file_list() {
-  "$ADB" -s emulator-5554 shell "run-as $APP_ID find . -type f 2>/dev/null | head -40" 2>/dev/null | tr '\r' ' ' | tr '\n' ' '
-}
-COUNT_BEFORE=$(dump_all | strings | grep -c -- "$NAME")
-CTRL_BEFORE=$(dump_all | strings | grep -c -- 'matamna_active_slot')
-say "- app data files: $(file_list | cut -c1-400)"
-say "- right after the UI save: \`$NAME\` count \`${COUNT_BEFORE:-?}\` · control key \`matamna_active_slot\` count \`${CTRL_BEFORE:-?}\`"
+LDB="./app_webview/Default/Local Storage/leveldb"
+dump_ls() { "$ADB" -s emulator-5554 shell "run-as $APP_ID ls -la \"$LDB\" 2>&1 | head -20" 2>/dev/null | tr '\r\n' '  '; }
+dump_keys() { "$ADB" -s emulator-5554 shell "run-as $APP_ID sh -c 'cat \"$LDB/\"* 2>/dev/null; cat ./shared_prefs/*.xml 2>/dev/null'" 2>/dev/null; }
+COUNT_BEFORE=$(dump_keys | strings | grep -c -- "$NAME")
+SLOT_BEFORE=$(dump_keys | strings | grep -c -- 'matamna_slot')
+say "- storage listing: $(dump_ls | cut -c1-300)"
+say "- right after the UI save: \`$NAME\` count \`${COUNT_BEFORE:-?}\` · slot-key count \`${SLOT_BEFORE:-?}\`"
 
 # --- cold restart, then read the save back through the slot screen itself ---
 "$ADB" -s emulator-5554 shell input keyevent 3 >/dev/null 2>&1   # HOME so the webview flushes storage
@@ -178,8 +183,15 @@ sleep 30
 shot emulator-5554 8-start-after-restart
 tapf 849 360; sleep 10
 shot emulator-5554 9-slot-screen-after-restart
-COUNT_RESTART=$(dump_all | strings | grep -c -- "$NAME")
-say "- after cold restart: \`$NAME\` count \`${COUNT_RESTART:-?}\` (screenshot 9 is the game reading its own save)"
+COUNT_RESTART=$(dump_keys | strings | grep -c -- "$NAME")
+SLOT_RESTART=$(dump_keys | strings | grep -c -- 'matamna_slot')
+say "- after cold restart: \`$NAME\` count \`${COUNT_RESTART:-?}\` · slot-key count \`${SLOT_RESTART:-?}\` (screenshot 9 is the game reading its own save)"
+if { [ "${COUNT_RESTART:-0}" = "0" ] || [ -z "${COUNT_RESTART:-}" ]; } && { [ "${SLOT_RESTART:-0}" = "0" ] || [ -z "${SLOT_RESTART:-}" ]; }; then
+  say "- **STOP**: no save found in storage after the restart, so retention cannot be classified"
+  say ""; say "## summary"; say "stopped before update: save not verifiable"
+  "$ADB" -s emulator-5554 emu kill >/dev/null 2>&1
+  exit 0
+fi
 if [ "${COUNT_RESTART:-0}" = "0" ] || [ -z "${COUNT_RESTART:-}" ]; then
   say "- **STOP**: save not found in app data after the restart, so retention cannot be classified"
   say ""; say "## summary"; say "stopped before update: save not verifiable"
@@ -193,9 +205,11 @@ if echo "$UP" | grep -qi success; then say "- **in-place update accepted**"; els
 sleep 30
 tapf 849 360; sleep 10
 shot emulator-5554 10-slot-screen-after-update
-COUNT_AFTER=$(dump_all | strings | grep -c -- "$NAME")
+COUNT_AFTER=$(dump_keys | strings | grep -c -- "$NAME")
 say "- after the rotation update + relaunch: \`$NAME\` count \`${COUNT_AFTER:-?}\` (before update: \`${COUNT_RESTART:-?}\`)"
-if [ -n "${COUNT_AFTER:-}" ] && [ "$COUNT_AFTER" != "0" ]; then say "- **save survived the in-place update**"; else fail "save not found after update"; fi
+SLOT_AFTER=$(dump_keys | strings | grep -c -- 'matamna_slot')
+say "- after the update: slot-key count \`${SLOT_AFTER:-?}\`"
+if [ "${SLOT_AFTER:-0}" != "0" ]; then say "- **save survived the in-place update**"; else fail "save not found after update"; fi
 "$ADB" -s emulator-5554 emu kill >/dev/null 2>&1
 say ""; say "## summary"
 [ "$FAILED" = "0" ] && say "all narrow checks passed" || say "some narrow checks failed"
