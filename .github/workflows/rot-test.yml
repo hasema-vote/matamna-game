@@ -5,8 +5,7 @@ name: rot-test
 # - generates its own disposable signing keys inside the job; no production key material
 # - publishes nothing: no release, no Pages, no APK artifact
 on:
-  push:
-    branches: [test/rot-check]
+  # dispatch only: narrow runs are finished, and pushes to this branch should not start them
   workflow_dispatch:
 
 permissions:
