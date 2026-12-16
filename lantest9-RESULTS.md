@@ -37,3 +37,12 @@ code under test: net.js `4cc7f20601111560` · netsrv.js `f6c74d51459fe6f1` · ga
 - bridged the host port to this runner: adb forward tcp:8080 tcp:8080 (the guest reaches it at 10.0.2.2:8080)
 
 ## Guest: the game's own discovery, then join
+- cdp returned nothing on emulator-5558 (err: cdp timeout on webview_devtools_remote_3200 )
+- guest discovery result: `- cdp returned nothing on emulator-5558 (err: cdp timeout on webview_devtools_remote_3200 )`
+- guest reach to `10.0.2.2:8080`: `"ok:{\"ok\":true,\"name\":\"مطعم الشيف\",\"port\":8080,\"code\":null}"`
+- guest state: `"{\"mode\":\"client\",\"joinHost\":\"الشيف\",\"connect\":null,\"rtt\":893}"`
+- guest state: `"{\"mode\":\"client\",\"joinHost\":\"الشيف\",\"connect\":null,\"rtt\":1476}"`
+- guest state: `"{\"mode\":\"client\",\"joinHost\":\"الشيف\",\"connect\":null,\"rtt\":993}"`
+- guest state: `"{\"mode\":\"client\",\"joinHost\":\"الشيف\",\"connect\":null,\"rtt\":605}"`
+- guest state: `"{\"mode\":\"client\",\"joinHost\":\"الشيف\",\"connect\":null,\"rtt\":1468}"`
+- guest state: `"{\"mode\":\"client\",\"joinHost\":\"الشيف\",\"connect\":null,\"rtt\":767}"`
