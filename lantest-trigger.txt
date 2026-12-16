@@ -1,1 +1,1 @@
-lan test run trigger 3
+lan test run trigger 4
