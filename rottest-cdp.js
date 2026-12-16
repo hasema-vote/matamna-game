@@ -17,25 +17,34 @@ function opt(name, def) {
 }
 
 const serial = opt('serial', 'emulator-5554');
+const ADB = process.env.ADB || 'adb';
 const expr = opt('expr-file') ? fs.readFileSync(opt('expr-file'), 'utf8') : opt('expr');
 const fwdPort = Number(opt('port', 0)) || 9000 + (Number(serial.replace(/\D/g, '')) % 100);
+const waitS = Number(opt('wait-s', 0)) || 60;   // how long to wait for the webview devtools socket
 if (!expr) { console.error('missing --expr'); process.exit(2); }
 
 function adb(...a) {
-  return execFileSync('adb', ['-s', serial, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  return execFileSync(ADB, ['-s', serial, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
 (async () => {
   let sock = '';
-  for (let i = 0; i < 40; i++) {
+  let lastErr = '';
+  let lastList = '';
+  for (let i = 0; i < Math.ceil(waitS / 1.5); i++) {
     try {
       const out = adb('shell', 'cat /proc/net/unix');
       const m = out.match(/webview_devtools_remote_\d+/g);
+      const d = out.split('\n').filter(l => /devtools|webview/i.test(l));
+      lastList = d.slice(0, 6).join(' | ').slice(0, 400);
       if (m && m.length) { sock = m[m.length - 1]; break; }
-    } catch (e) { /* device may still be starting */ }
+    } catch (e) { lastErr = 'adb(' + ADB + ') failed: ' + String(e && e.message || e).slice(0, 200); }
     await new Promise(r => setTimeout(r, 1500));
   }
-  if (!sock) { console.error('no webview devtools socket on ' + serial); process.exit(3); }
+  if (!sock) {
+    console.error('no webview devtools socket on ' + serial + ' | adbErr=' + (lastErr || 'none') + ' | listing=' + (lastList || 'empty'));
+    process.exit(3);
+  }
 
   try { adb('forward', '--remove', 'tcp:' + fwdPort); } catch (e) {}
   adb('forward', 'tcp:' + fwdPort, 'localabstract:' + sock);
