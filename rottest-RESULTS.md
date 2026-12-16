@@ -22,3 +22,7 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - boot_completed after ~45s: 1
 - **emulator booted** (API 30, headless)
 - install v1 (disposable key A): 0 · Install command complete in 1728 ms
+- wrote save marker: ``
+- screenshot: `rottest-shots/1-before-update.png`
+- update install (rotation-signed): Success
+- **in-place update accepted**
