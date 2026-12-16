@@ -17,3 +17,11 @@ code under test: net.js `cc53270c3979a267` · netsrv.js `ce4d117bf4c06bde` · ga
 ## Install and launch on both
 - install on emulator-5556: 0 · Install command complete in 466 ms
 - install on emulator-5558: 0 · Install command complete in 7968 ms
+- screenshot: `lantest-shots/1-host-start.png`
+- screenshot: `lantest-shots/2-guest-start.png`
+
+## Harness access to the running app (CDP)
+- emulator-5556 pidof: `6032` · debuggable: `    flags=[ DEBUGGABLE HAS_CODE ALLOW_CL`
+- emulator-5556 devtools sockets: `1` · webview entries: `0000000000000000: 00000002 00000000 00010000 0001 01 135813 @webview_devtools_remote_6032 0000000000000000: 00000002 00000000 00010000 0001 01 16973 @com.androi`
+- emulator-5558 pidof: `2808` · debuggable: `    flags=[ DEBUGGABLE HAS_CODE ALLOW_CL`
+- emulator-5558 devtools sockets: `1` · webview entries: `0000000000000000: 00000002 00000000 00010000 0001 01 17398 @com.android.internal.os.WebViewZygoteInit/8dd80e9a-f122-45fe-9919-bdc1d21d570e 0000000000000000: 000`
