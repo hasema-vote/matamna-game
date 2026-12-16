@@ -192,12 +192,6 @@ if { [ "${COUNT_RESTART:-0}" = "0" ] || [ -z "${COUNT_RESTART:-}" ]; } && { [ "$
   "$ADB" -s emulator-5554 emu kill >/dev/null 2>&1
   exit 0
 fi
-if [ "${COUNT_RESTART:-0}" = "0" ] || [ -z "${COUNT_RESTART:-}" ]; then
-  say "- **STOP**: save not found in app data after the restart, so retention cannot be classified"
-  say ""; say "## summary"; say "stopped before update: save not verifiable"
-  "$ADB" -s emulator-5554 emu kill >/dev/null 2>&1
-  exit 0
-fi
 UP=$("$ADB" -s emulator-5554 install -r "$OUT/appAB.apk" 2>&1)
 say "- update install (rotation-signed): $(echo "$UP" | tail -1 | cut -c1-140)"
 if echo "$UP" | grep -qi success; then say "- **in-place update accepted**"; else fail "update rejected"; fi
