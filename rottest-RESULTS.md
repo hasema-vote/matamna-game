@@ -28,3 +28,9 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - screenshot: `rottest-shots/2-after-start-tap.png`
 - app_webview files: app_webview: Default pref_store variations_seed_new variations_stamp webview_data.lock  app_webview/Default: Cookies Cookies-journal GPUCache IndexedDB Local Storage QuotaManager QuotaManager-journal Web Data Web Data-journal blob_storage  
 - synthetic name `TESTSAVE1` found in app data right after the UI save: `0`
+- after cold restart (force-stop + relaunch): `0`
+- screenshot: `rottest-shots/3-after-cold-restart.png`
+- **STOP**: no verifiable save in app data, so retention cannot be classified
+
+## summary
+stopped before update: save not verifiable
