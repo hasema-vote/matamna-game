@@ -13,7 +13,7 @@ ADB="$SDK/platform-tools/adb"
 [ -x "$ADB" ] || ADB="$(command -v adb || true)"
 export ANDROID_AVD_HOME="$HOME/.android/avd"
 mkdir -p "$ANDROID_AVD_HOME"
-OUT=lantest-out; SHOTS=lantest-shots; RES=lantest-RESULTS.md
+OUT="${OUT:-lantest-out}"; SHOTS="${SHOTS:-lantest-shots}"; RES="${RES:-lantest-RESULTS.md}"
 mkdir -p "$OUT" "$SHOTS"; : > "$RES"
 FAILED=0
 start_live_commit() {
