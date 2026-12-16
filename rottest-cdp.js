@@ -21,6 +21,7 @@ const ADB = process.env.ADB || 'adb';
 const expr = opt('expr-file') ? fs.readFileSync(opt('expr-file'), 'utf8') : opt('expr');
 const fwdPort = Number(opt('port', 0)) || 9000 + (Number(serial.replace(/\D/g, '')) % 100);
 const waitS = Number(opt('wait-s', 0)) || 60;   // how long to wait for the webview devtools socket
+const wantPid = String(opt('pid', '') || '').trim();  // prefer the socket owned by this process
 if (!expr) { console.error('missing --expr'); process.exit(2); }
 
 function adb(...a) {
@@ -34,7 +35,8 @@ function adb(...a) {
   for (let i = 0; i < Math.ceil(waitS / 1.5); i++) {
     try {
       const out = adb('shell', 'cat /proc/net/unix');
-      const m = out.match(/webview_devtools_remote_\d+/g);
+      let m = out.match(/webview_devtools_remote_\d+/g);
+      if (m && wantPid) { const exact = m.filter(x => x.endsWith('_' + wantPid)); if (exact.length) m = exact; }
       const d = out.split('\n').filter(l => /devtools|webview/i.test(l));
       lastList = d.slice(0, 6).join(' | ').slice(0, 400);
       if (m && m.length) { sock = m[m.length - 1]; break; }
