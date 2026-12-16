@@ -14,3 +14,8 @@ code under test: net.js `c2f78ae29b4d6387` · netsrv.js `f73256caec41efae` · ga
 - **emulator-5556 booted**
 - avd languard create exit: 0 · files: languard.avd languard.ini lanhost.avd lanhost.ini 
 - emulator -list-avds: `languard lanhost `
+- **emulator-5558 booted**
+
+## Install and launch on both
+- install on emulator-5556: 0 · Install command complete in 325 ms
+- install on emulator-5558: 0 · Install command complete in 6908 ms
