@@ -11,9 +11,23 @@ AVDM="$(ls -d "$SDK"/cmdline-tools/*/bin/avdmanager 2>/dev/null | head -1)"
 SDKM="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
 ADB="$SDK/platform-tools/adb"
 [ -x "$ADB" ] || ADB="$(command -v adb || true)"
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 OUT=lantest-out; SHOTS=lantest-shots; RES=lantest-RESULTS.md
 mkdir -p "$OUT" "$SHOTS"; : > "$RES"
 FAILED=0
+start_live_commit() {
+  [ -n "${GITHUB_ACTIONS:-}" ] || return 0
+  ( while true; do
+      sleep 45
+      git add -f "$RES" "$SHOTS" 2>/dev/null || true
+      git -c user.name=lantest -c user.email=lantest@users.noreply.github.com commit -qm "lan test live [skip ci]" 2>/dev/null && git push -q 2>/dev/null || true
+    done ) &
+  LIVE_PID=$!
+}
+stop_live_commit() { [ -n "${LIVE_PID:-}" ] && kill "$LIVE_PID" 2>/dev/null; }
+trap stop_live_commit EXIT
+start_live_commit
 
 say() { echo "$*" | tee -a "$RES"; }
 fail() { say "- **FAIL**: $*"; FAILED=1; }
@@ -30,8 +44,8 @@ ev() { # serial expr
 
 wait_boot() { # serial
   local s=$1
-  "$ADB" -s "$s" wait-for-device || return 1
-  for _ in $(seq 1 120); do
+  timeout 180 "$ADB" -s "$s" wait-for-device || { say "- **FAIL**: $s never appeared to adb"; return 1; }
+  for _ in $(seq 1 100); do
     [ "$("$ADB" -s "$s" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && {
       "$ADB" -s "$s" shell settings put global window_animation_scale 0 >/dev/null 2>&1
       "$ADB" -s "$s" shell settings put global transition_animation_scale 0 >/dev/null 2>&1
@@ -48,8 +62,14 @@ boot_avd() { # name image port
   local name=$1 image=$2 port=$3
   local log="/tmp/emu-$name.log"
   if [ ! -x "$EMU" ]; then say "- **FAIL**: emulator binary missing at $EMU"; return 1; fi
-  { echo no | "$AVDM" create avd -n "$name" -k "$image" -d pixel_5 --force; } >"/tmp/avd-$name.log" 2>&1
+  { echo no | "$AVDM" create avd -n "$name" -k "$image" -d pixel_5 -p "$ANDROID_AVD_HOME/$name.avd" --force; } >"/tmp/avd-$name.log" 2>&1
   say "- avd $name create exit: $? · files: $(ls "$ANDROID_AVD_HOME" 2>/dev/null | tr '\n' ' ')"
+  local listed; listed=$("$EMU" -list-avds 2>&1 | tr '\n' ' ')
+  say "- emulator -list-avds: \`$listed\`"
+  if ! echo "$listed" | grep -q "$name"; then
+    say "- **FAIL**: the emulator cannot see $name (create log: $(tr '\r\n' '  ' < "/tmp/avd-$name.log" | tail -2 | cut -c1-200))"
+    return 1
+  fi
   "$EMU" -avd "$name" -port "$port" -no-window -no-audio -no-boot-anim -no-snapshot \
     -gpu swiftshader_indirect -camera-back none -camera-front none -memory 2048 \
     -partition-size 2048 >"$log" 2>&1 &
