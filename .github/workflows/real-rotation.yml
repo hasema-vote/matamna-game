@@ -200,10 +200,12 @@ jobs:
           # A new-key-only build cannot carry a v1 (JAR) signature: the oldest signer in the
           # lineage is the old key, which we deliberately do not use here. v1 is only needed
           # below Android 7; the emulator is API 30 and the lineage is honoured from API 28.
+          # no --lineage here: apksigner needs the OLD key present to embed a lineage, which is
+          # the one thing this build must not use. The device already stores the lineage from
+          # appRot, so a new-key-only APK is accepted from API 28 up.
           "$BT/apksigner" sign --ks sig/matamna-new.jks --ks-key-alias "$NEW_ALIAS" \
             --ks-pass "pass:$NEW_STOREPASS" --key-pass "pass:$NEW_KEYPASS" \
             --v1-signing-enabled false \
-            --lineage sig/lineage-use.bin --rotation-min-sdk-version 28 \
             --out realrot-out/appNew.apk realrot-out/al-102.apk
           echo "=== app minSdk ==="
           grep -E "minSdkVersion|targetSdkVersion" android/variables.gradle android/app/build.gradle 2>/dev/null | head -4 || true
@@ -232,8 +234,12 @@ jobs:
           set +e
           git config user.name "rot-test"
           git config user.email "rot-test@users.noreply.github.com"
-          git add -f realrot-RESULTS.md realrot-shots sig/lineage-use.bin realrot-build.log 2>/dev/null
-          git commit -m "real-rotation evidence (run ${{ github.run_number }}) [skip ci]"
-          git push
+          ls -l realrot-build.log realrot-RESULTS.md 2>&1 | head -5
+          git add -f realrot-build.log realrot-RESULTS.md 2>&1 | head -5
+          git add -f realrot-shots 2>&1 | head -5
+          git add -f sig/lineage-use.bin 2>&1 | head -5
+          git status --short | head -20
+          git commit -m "real-rotation evidence (run ${{ github.run_number }}) [skip ci]"; echo "commit rc=$?"
+          git push; echo "push rc=$?"
           echo "--- emulator logs ---"
           tail -40 /tmp/emu-*.log 2>/dev/null | head -80
