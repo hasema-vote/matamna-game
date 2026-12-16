@@ -3546,6 +3546,10 @@
     window.MATAMNA_NET_CODE = function (c) {
       try { var a = document.getElementById('netAddr'); if (a && c) { a.textContent = 'كود الغرفة: ' + c; a.setAttribute('data-addr', c); } } catch (e) {}
     };
+    /* المضيف لسه بيفتح المطبخ — بدل ما الضيف يستنى من غير أي رسالة */
+    window.MATAMNA_NET.onWaiting = function () {
+      try { toast('صاحبك لسه بيفتح المطبخ… استنى شوية', 4, true); } catch (e) {}
+    };
     /* علامة الدخول لازم تتشال مع أي خروج من اللعب، مش مع فقد الاتصال بس */
     window.MATAMNA_NET_RESET_ENTERED = function () { window.MATAMNA_NET_ENTERED = false; };
     window.MATAMNA_NET_ENTER_GAME = function (hostName) {
