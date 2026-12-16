@@ -2027,6 +2027,7 @@
   var SCREENS = ['menu', 'slotsScreen', 'customize', 'settings', 'end', 'comp', 'inv', 'tutorial', 'radio', 'friendsScreen'];
   function showScreen(id) {
     SCREENS.forEach(function (s) { $(s).classList.toggle('hidden', s !== id); });
+    if (id === 'menu' && window.MATAMNA_NET_RESET_ENTERED) { try { window.MATAMNA_NET_RESET_ENTERED(); } catch (e) {} }
     /* وانت في شاشة (منيو/إعدادات/…) كل حاجة بتاعة اللعب تتخبى */
     document.body.classList.toggle('screen-open', !!id);
   }
@@ -3510,6 +3511,8 @@
       if (type === 'radio_lock') { radioLock = { name: (data && data.name) || 'الشيف', t: Date.now() }; return; }
       if (type === 'radio_unlock') { radioLock = null; return; }
       var rp = window.MATAMNA_NET.remotes()[id];
+      /* الضيف ممكن يكون جاي من الشبكة المحلية (مفتاح g1/g2) مش من قناة الكود */
+      if (!rp && window.MATAMNA_NET.guestPlayers) rp = window.MATAMNA_NET.guestPlayers()[id];
       if (!rp) return;
       var sx = player.x, sz = player.z, sy = player.yaw;
       player.x = rp.x; player.z = rp.z; player.yaw = rp.yaw;
@@ -3543,6 +3546,8 @@
     window.MATAMNA_NET_CODE = function (c) {
       try { var a = document.getElementById('netAddr'); if (a && c) { a.textContent = 'كود الغرفة: ' + c; a.setAttribute('data-addr', c); } } catch (e) {}
     };
+    /* علامة الدخول لازم تتشال مع أي خروج من اللعب، مش مع فقد الاتصال بس */
+    window.MATAMNA_NET_RESET_ENTERED = function () { window.MATAMNA_NET_ENTERED = false; };
     window.MATAMNA_NET_ENTER_GAME = function (hostName) {
       if (window.MATAMNA_NET_ENTERED) return;
       window.MATAMNA_NET_ENTERED = true;
