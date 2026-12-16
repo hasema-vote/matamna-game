@@ -21,7 +21,9 @@ start_live_commit() {
   ( while true; do
       sleep 45
       git add -f "$RES" "$SHOTS" 2>/dev/null || true
-      git -c user.name=lantest -c user.email=lantest@users.noreply.github.com commit -qm "lan test live [skip ci]" 2>/dev/null && git push -q 2>/dev/null || true
+      if git -c user.name=lantest -c user.email=lantest@users.noreply.github.com commit -qm "lan test live [skip ci]" 2>/dev/null; then
+        git push -q 2>/dev/null || { git -c user.name=lantest -c user.email=lantest@users.noreply.github.com pull --rebase --autostash -q 2>/dev/null; git push -q 2>/dev/null; } || true
+      fi
     done ) &
   LIVE_PID=$!
 }
