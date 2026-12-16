@@ -13,6 +13,9 @@ public class MainActivity extends BridgeActivity {
     registerPlugin(LanInfoPlugin.class);
     super.onCreate(savedInstanceState);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    /* TEST BRANCH ONLY: lets the harness drive and read the game over the devtools protocol.
+       This line must never go to main. */
+    try { android.webkit.WebView.setWebContentsDebuggingEnabled(true); } catch (Throwable t) {}
     applyImmersive();
   }
 
