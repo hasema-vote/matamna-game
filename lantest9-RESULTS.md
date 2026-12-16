@@ -79,3 +79,9 @@ code under test: net.js `4cc7f20601111560` · netsrv.js `f6c74d51459fe6f1` · ga
 
 ## Visible proof on both screens
 - screenshot: `lantest9-shots/5-host-panel-with-guest.png`
+- screenshot: `lantest9-shots/6-host-in-game.png`
+- screenshot: `lantest9-shots/7-guest-in-game.png`
+
+## Reconnect: kill the guest app, reopen, join again
+- guest after reconnect: `"{\"mode\":\"client\",\"rtt\":856,\"entered\":true}"` · host guests: `"1"`
+- guest after reconnect: `"{\"mode\":\"client\",\"rtt\":1557,\"entered\":true}"` · host guests: `"1"`
