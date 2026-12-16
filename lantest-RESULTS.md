@@ -34,3 +34,5 @@ code under test: net.js `cc53270c3979a267` · netsrv.js `ce4d117bf4c06bde` · ga
 - bridged the host port to this runner: adb forward tcp:8080 tcp:8080 (the guest reaches it at 10.0.2.2:8080)
 
 ## Guest: the game's own discovery, then join
+- cdp returned nothing on emulator-5558 (err: no webview devtools socket on emulator-5558 )
+- guest discovery result: `- cdp returned nothing on emulator-5558 (err: no webview devtools socket on emulator-5558 )`
