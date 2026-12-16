@@ -610,7 +610,10 @@
         if (Net.serverError && Net.serverError()) setTxt('netNote', 'السيرفر مش شغال: ' + Net.serverError());
         var gr = (Net.guestRtt && Net.guestRtt()) || 0;
         setTxt('netRtt', gr ? ('تأخير صاحبك: ' + gr + ' مللي') : 'التأخير: مفيش ضيف لسه');
-        var n = 0; try { n = Object.keys(Net.remotes() || {}).length; } catch (e) {}
+        var n = 0;
+        try { n = Object.keys(Net.remotes() || {}).length; } catch (e) {}
+        /* ضيوف الشبكة المحلية مش في خريطة الكود — لازم يتعدّوا كمان */
+        try { if (Net.guestPlayers) n += Object.keys(Net.guestPlayers() || {}).length; } catch (e) {}
         setTxt('netCount', n === 0 ? 'مفيش حد معاك لسه' : (n === 1 ? 'لاعب واحد متصل' : (n + ' لاعبين متصلين')));
       }
     }
