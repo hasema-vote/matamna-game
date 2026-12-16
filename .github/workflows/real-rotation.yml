@@ -148,6 +148,8 @@ jobs:
 
       - name: Build and sign the three APKs
         run: |
+          set +e
+          (
           set -e
           mkdir -p realrot-out
           BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
@@ -172,17 +174,19 @@ jobs:
             "$BT/zipalign" -f 4 "realrot-out/raw-$1.apk" "realrot-out/al-$1.apk" >/dev/null
             ls -l "realrot-out/al-$1.apk"
           }
+          echo "=== build v1 versionCode 100 ==="
           build 100 "3.9"
           "$BT/apksigner" sign --ks release.keystore --ks-key-alias matamna \
             --ks-pass "pass:$OLD_KEYPASS" --key-pass "pass:$OLD_KEYPASS" \
             --out realrot-out/appOld.apk realrot-out/al-100.apk
+          echo "=== rotate lineage ==="
           "$BT/apksigner" rotate --out sig/lineage-use.bin \
             --old-signer --ks release.keystore --ks-key-alias matamna \
               --ks-pass "pass:$OLD_KEYPASS" --key-pass "pass:$OLD_KEYPASS" \
             --new-signer --ks sig/matamna-new.jks --ks-key-alias "$NEW_ALIAS" \
-              --ks-pass "pass:$NEW_STOREPASS" --key-pass "pass:$NEW_KEYPASS" \
-            --rotation-min-sdk-version 28
+              --ks-pass "pass:$NEW_STOREPASS" --key-pass "pass:$NEW_KEYPASS"
           echo "lineage bytes: $(stat -c%s sig/lineage-use.bin)"
+          echo "=== build v2 versionCode 101 ==="
           build 101 "3.9"
           "$BT/apksigner" sign --ks release.keystore --ks-key-alias matamna \
             --ks-pass "pass:$OLD_KEYPASS" --key-pass "pass:$OLD_KEYPASS" \
@@ -190,6 +194,7 @@ jobs:
               --ks-pass "pass:$NEW_STOREPASS" --key-pass "pass:$NEW_KEYPASS" \
             --lineage sig/lineage-use.bin --rotation-min-sdk-version 28 \
             --out realrot-out/appRot.apk realrot-out/al-101.apk
+          echo "=== build v3 versionCode 102 ==="
           build 102 "3.9"
           "$BT/apksigner" sign --ks sig/matamna-new.jks --ks-key-alias "$NEW_ALIAS" \
             --ks-pass "pass:$NEW_STOREPASS" --key-pass "pass:$NEW_KEYPASS" \
@@ -202,6 +207,11 @@ jobs:
             "$BT/aapt" dump badging "realrot-out/$f.apk" 2>/dev/null | grep -m1 "package:" || true
           done
           ls -l realrot-out
+          ) > realrot-build.log 2>&1
+          rc=$?
+          echo "=== build log (tail) ==="
+          tail -70 realrot-build.log
+          exit $rc
 
       - name: Real rotation diagnostic (single emulator)
         timeout-minutes: 35
@@ -215,7 +225,7 @@ jobs:
           set +e
           git config user.name "rot-test"
           git config user.email "rot-test@users.noreply.github.com"
-          git add -f realrot-RESULTS.md realrot-shots sig/lineage-use.bin 2>/dev/null
+          git add -f realrot-RESULTS.md realrot-shots sig/lineage-use.bin realrot-build.log 2>/dev/null
           git commit -m "real-rotation evidence (run ${{ github.run_number }}) [skip ci]"
           git push
           echo "--- emulator logs ---"
