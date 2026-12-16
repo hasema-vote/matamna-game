@@ -1,1 +1,1 @@
-lan test run trigger 5 cdp fix
+lan test run trigger 6 own group
