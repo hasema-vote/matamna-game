@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: lantest-5
+  group: lantest-6
   cancel-in-progress: false
 
 jobs:
@@ -137,9 +137,9 @@ jobs:
       - name: Two-device LAN test (host + guest emulators)
         timeout-minutes: 40
         env:
-          OUT: lantest5-out
-          SHOTS: lantest5-shots
-          RES: lantest5-RESULTS.md
+          OUT: lantest6-out
+          SHOTS: lantest6-shots
+          RES: lantest6-RESULTS.md
         run: |
           timeout 2300 bash lantest-run.sh rottest-out/v1.apk
         continue-on-error: true
@@ -150,8 +150,8 @@ jobs:
           set +e
           git config user.name "rot-test"
           git config user.email "rot-test@users.noreply.github.com"
-          git add -f lantest5-RESULTS.md lantest5-shots 2>/dev/null
-          git commit -m "lantest5 evidence (run ${{ github.run_number }}) [skip ci]"
+          git add -f lantest6-RESULTS.md lantest6-shots 2>/dev/null
+          git commit -m "lantest6 evidence (run ${{ github.run_number }}) [skip ci]"
           for i in 1 2 3; do
             git push && break
             git pull --rebase --autostash -q || true
