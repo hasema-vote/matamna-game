@@ -128,6 +128,12 @@
     if (!P) return;
     var path = (req.path || '/').split('?')[0];
     var method = (req.method || 'GET').toUpperCase();
+    /* تشخيص: هل الـWebView في الخلفية وقت الطلب؟ (تسجيل بس، مش بيغيّر أي حاجة) */
+    try {
+      Net.reqLog = Net.reqLog || [];
+      Net.reqLog.push({ t: Date.now(), path: path, hidden: !!document.hidden });
+      if (Net.reqLog.length > 200) Net.reqLog.splice(0, Net.reqLog.length - 200);
+    } catch (e) {}
 
     if (method === 'OPTIONS') {
       return P.respond({ requestId: req.requestId, status: 204, headers: CORS, bodyText: '' });
@@ -149,7 +155,7 @@
         var nm = (guests[ip] && guests[ip].name) || (body.data && body.data.name) || 'الشيف';
         pushNotice({ kind: 'buy', name: nm, text: (body.data && body.data.text) || 'حاجة' });
       }
-      if (Net.onRemoteAction && body.type) Net.onRemoteAction(ip, body.type, body.data);
+      if (Net.onRemoteAction && body.type) Net.onRemoteAction(guestId(ip), body.type, body.data);
       return jsonResp(req, { ok: true });
     }
     if (path === '/pos' && method === 'POST') {
@@ -263,6 +269,9 @@
   Net.serverRunning = function () { return running; };
 
   /* قفل السيرفر والإشعار بتاعه */
+  Net.stopPoll = function () {
+    if (Net.pollTimer) { try { clearInterval(Net.pollTimer); } catch (e) {} Net.pollTimer = null; }
+  };
   Net.stopServer = function () {
     var P = plugin();
     if (!P || !running) return;
@@ -317,7 +326,8 @@
         if (Net.onLost) { try { Net.onLost(); } catch (e) {} }
       }
     }
-    setInterval(tick, 60);
+    if (Net.pollTimer) { try { clearInterval(Net.pollTimer); } catch (e) {} }
+    Net.pollTimer = setInterval(tick, 60);
     tick();
     Net.rtt = function () { return Net.lastRtt || 0; };
     Net.sendAct = function (type, data) {
