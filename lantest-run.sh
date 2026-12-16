@@ -36,7 +36,9 @@ fail() { say "- **FAIL**: $*"; FAILED=1; }
 shot() { "$ADB" -s "$1" exec-out screencap -p > "$SHOTS/$2.png" 2>/dev/null; say "- screenshot: \`$SHOTS/$2.png\`"; }
 ev() { # serial expr
   local out
-  out=$(ADB="$ADB" node rottest-cdp.js --serial "$1" --wait-s 25 --expr "$2" 2>/tmp/cdp.err)
+  local pid
+  pid=$("$ADB" -s "$1" shell pidof "$APP_ID" 2>/dev/null | tr -d '\r' | awk '{print $1}')
+  out=$(ADB="$ADB" node rottest-cdp.js --serial "$1" --wait-s 25 ${pid:+--pid "$pid"} --expr "$2" 2>/tmp/cdp.err)
   if [ -z "$out" ]; then
     say "- cdp returned nothing on $1 (err: $(tail -3 /tmp/cdp.err | tr '\n' ' ' | cut -c1-400))"
     return 1
@@ -231,7 +233,7 @@ say "## Reconnect: kill the guest app, reopen, join again"
 "$ADB" -s "$G" shell am force-stop "$APP_ID" >/dev/null 2>&1
 sleep 3
 "$ADB" -s "$G" shell am start -n "$APP_ID/$APP_ID.MainActivity" >/dev/null 2>&1
-sleep 20
+sleep 28
 ev "$G" "window.__joined=null; window.__joinHost=null; var o=window.MATAMNA_NET.onConnect; window.MATAMNA_NET.onConnect=function(r){ window.__joined=r; return o?o.apply(this,arguments):null }; var q=window.MATAMNA_NET.onJoinHost; window.MATAMNA_NET.onJoinHost=function(n){ window.__joinHost=String(n||''); return q?q.apply(this,arguments):null }; window.MATAMNA_NET.clientPoll('$target','الضيف'); 'again'" >/dev/null
 open2=0
 for _ in $(seq 1 15); do
