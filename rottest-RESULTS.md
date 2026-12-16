@@ -32,3 +32,10 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - screenshot: `rottest-shots/7-gameplay.png`
 - app data files: ./cache/WebView/Crashpad/settings.dat ./cache/WebView/Default/HTTP Cache/Code Cache/js/index ./cache/WebView/Default/HTTP Cache/Code Cache/js/index-dir/the-real-index ./cache/WebView/Default/HTTP Cache/Code Cache/js/5233b2badcc3725e_0 ./cache/WebView/Default/HTTP Cache/Code Cache/js/9bc84deec61acd0c_0 ./cache/WebView/Default/HTTP Cache/Code Cache/js/e27f68cc99f715bc_0 ./cache/WebView/Default/HTTP 
 - right after the UI save: `TESTSAVE1` count `0` · control key `matamna_active_slot` count `0`
+- screenshot: `rottest-shots/8-start-after-restart.png`
+- screenshot: `rottest-shots/9-slot-screen-after-restart.png`
+- after cold restart: `TESTSAVE1` count `0` (screenshot 9 is the game reading its own save)
+- **STOP**: save not found in app data after the restart, so retention cannot be classified
+
+## summary
+stopped before update: save not verifiable
