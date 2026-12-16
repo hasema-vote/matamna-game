@@ -7,3 +7,18 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 
 ## Phase 0 - disposable keys (in-runner only)
 - lineage: created · appA: ok · appAB: ok
+- sdkmanager exit: 0 · log bytes: 31835
+- emulator binary: present
+- image dir: /usr/local/lib/android/sdk/system-images/android-30/google_apis/x86_64
+
+## AVD location
+- HOME=`/home/runner` · ANDROID_AVD_HOME=`/home/runner/.android/avd` · ANDROID_SDK_HOME=`unset` · ANDROID_SDK_ROOT=`/usr/local/lib/android/sdk`
+- avd create exit: 0
+- create log: 
+- files in AVD home: narrow30.avd narrow30.ini 
+- emulator -list-avds: `narrow30 `
+- **emulator lists narrow30** — same effective environment, safe to boot
+- emulator started (pid 3319), log /tmp/emu.log
+- boot_completed after ~45s: 1
+- **emulator booted** (API 30, headless)
+- install v1 (disposable key A): 0 · Install command complete in 1889 ms
