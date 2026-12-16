@@ -26,3 +26,4 @@ code under test: net.js `cc53270c3979a267` · netsrv.js `ce4d117bf4c06bde` · ga
 - **FAIL**: CDP not usable on the host
 
 ## Host: get into the restaurant, then open it to the network
+- screenshot: `lantest-shots/3-host-gameplay.png`
