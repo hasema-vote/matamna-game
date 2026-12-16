@@ -234,12 +234,13 @@ say "## Reconnect: kill the guest app, reopen, join again"
 sleep 3
 "$ADB" -s "$G" shell am start -n "$APP_ID/$APP_ID.MainActivity" >/dev/null 2>&1
 sleep 28
-ev "$G" "window.__joined=null; window.__joinHost=null; var o=window.MATAMNA_NET.onConnect; window.MATAMNA_NET.onConnect=function(r){ window.__joined=r; return o?o.apply(this,arguments):null }; var q=window.MATAMNA_NET.onJoinHost; window.MATAMNA_NET.onJoinHost=function(n){ window.__joinHost=String(n||''); return q?q.apply(this,arguments):null }; window.MATAMNA_NET.clientPoll('$target','الضيف'); 'again'" >/dev/null
+ev "$G" "window.MATAMNA_NET.clientPoll('$target','الضيف'); 'again'" >/dev/null
 open2=0
 for _ in $(seq 1 15); do
-  st2=$(ev "$G" "JSON.stringify({mode:window.MATAMNA_NET.mode, joinHost:window.__joinHost||null, rtt:window.MATAMNA_NET.lastRtt||0})")
-  echo "$st2" | grep -q '"joinHost":"' && { open2=1; say "- guest after reconnect: \`$st2\`"; break; }
-  echo "$st2" | grep -q '"rtt":[1-9]' && { open2=1; say "- guest after reconnect: \`$st2\`"; break; }
+  st2=$(ev "$G" "JSON.stringify({mode:window.MATAMNA_NET.mode, rtt:window.MATAMNA_NET.lastRtt||0, entered:!!window.MATAMNA_NET_ENTERED})")
+  hst2=$(ev "$H" "String(Object.keys(window.MATAMNA_NET.guestPlayers ? window.MATAMNA_NET.guestPlayers() : {}).length)")
+  say "- guest after reconnect: \`$st2\` · host guests: \`$hst2\`"
+  echo "$st2" | grep -q '"rtt":[1-9]' && echo "$hst2" | grep -q '[1-9]' && { open2=1; break; }
   sleep 2
 done
 [ "$open2" = "1" ] && say "- **reconnect worked**" || fail "reconnect failed"
