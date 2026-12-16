@@ -72,3 +72,13 @@ code under test: net.js `c2f78ae29b4d6387` · netsrv.js `f73256caec41efae` · ga
 
 ## A guest action actually runs on the host
 - host stains before the guest acts: `"1"`
+- host stains after the guest acted: `"0"`
+- **the guest's action changed the host's world (the stain was cleaned by the guest's tap)**
+- screenshot: `lantest7-shots/8-host-after-guest-action.png`
+
+## Visible proof on both screens
+- screenshot: `lantest7-shots/5-host-panel-with-guest.png`
+- screenshot: `lantest7-shots/6-host-in-game.png`
+- screenshot: `lantest7-shots/7-guest-in-game.png`
+
+## Reconnect: kill the guest app, reopen, join again
