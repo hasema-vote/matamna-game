@@ -1,11 +1,10 @@
 /*
  * Evaluate JS inside a running Android WebView over the Chrome DevTools Protocol.
- * No npm dependencies: uses node's built-in fetch and WebSocket, and the adb CLI.
+ * Tries every devtools socket on the device (the one owned by --pid first), so a
+ * force-stopped and relaunched app still answers even if an old socket lingers.
  *
- *   node cdp.js --serial emulator-5554 --expr "localStorage.getItem('k')"
- *   node cdp.js --serial emulator-5554 --expr-file /tmp/probe.js
- *
- * Prints the evaluated value as JSON on stdout. Exits non-zero on failure.
+ *   node rottest-cdp.js --serial emulator-5554 --expr "document.title"
+ *   node rottest-cdp.js --serial emulator-5554 --pid 1234 --expr-file /tmp/probe.js
  */
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -17,59 +16,44 @@ function opt(name, def) {
 }
 
 const serial = opt('serial', 'emulator-5554');
-const ADB = process.env.ADB || 'adb';
 const expr = opt('expr-file') ? fs.readFileSync(opt('expr-file'), 'utf8') : opt('expr');
-const fwdPort = Number(opt('port', 0)) || 9000 + (Number(serial.replace(/\D/g, '')) % 100);
-const waitS = Number(opt('wait-s', 0)) || 60;   // how long to wait for the webview devtools socket
-const wantPid = String(opt('pid', '') || '').trim();  // prefer the socket owned by this process
+const wantPid = String(opt('pid', '') || '').trim();
+const waitS = Number(opt('wait-s', 0)) || 60;
 if (!expr) { console.error('missing --expr'); process.exit(2); }
 
+const ADB = process.env.ADB || 'adb';
 function adb(...a) {
   return execFileSync(ADB, ['-s', serial, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
-(async () => {
-  let sock = '';
-  let lastErr = '';
-  let lastList = '';
-  for (let i = 0; i < Math.ceil(waitS / 1.5); i++) {
-    try {
-      const out = adb('shell', 'cat /proc/net/unix');
-      let m = out.match(/webview_devtools_remote_\d+/g);
-      if (m && wantPid) { const exact = m.filter(x => x.endsWith('_' + wantPid)); if (exact.length) m = exact; }
-      const d = out.split('\n').filter(l => /devtools|webview/i.test(l));
-      lastList = d.slice(0, 6).join(' | ').slice(0, 400);
-      if (m && m.length) { sock = m[m.length - 1]; break; }
-    } catch (e) { lastErr = 'adb(' + ADB + ') failed: ' + String(e && e.message || e).slice(0, 200); }
-    await new Promise(r => setTimeout(r, 1500));
-  }
-  if (!sock) {
-    console.error('no webview devtools socket on ' + serial + ' | adbErr=' + (lastErr || 'none') + ' | listing=' + (lastList || 'empty'));
-    process.exit(3);
-  }
+async function sockets() {
+  const out = adb('shell', 'cat /proc/net/unix');
+  const all = out.match(/webview_devtools_remote_\d+/g) || [];
+  const uniq = [...new Set(all)];
+  const mine = wantPid ? uniq.filter(s => s.endsWith('_' + wantPid)) : [];
+  return [...mine, ...uniq.filter(s => !mine.includes(s))];
+}
 
-  try { adb('forward', '--remove', 'tcp:' + fwdPort); } catch (e) {}
-  adb('forward', 'tcp:' + fwdPort, 'localabstract:' + sock);
-
+async function evalOn(sock, port) {
+  try { adb('forward', '--remove', 'tcp:' + port); } catch (e) {}
+  adb('forward', 'tcp:' + port, 'localabstract:' + sock);
   let targets = null;
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 8; i++) {
     try {
-      const r = await fetch('http://127.0.0.1:' + fwdPort + '/json');
+      const r = await fetch('http://127.0.0.1:' + port + '/json');
       targets = await r.json();
       if (Array.isArray(targets) && targets.length) break;
     } catch (e) {}
-    await new Promise(r => setTimeout(r, 700));
+    await new Promise(r => setTimeout(r, 400));
   }
-  if (!Array.isArray(targets) || !targets.length) { console.error('no devtools targets'); process.exit(4); }
+  if (!Array.isArray(targets) || !targets.length) return { err: 'no targets on ' + sock };
   const page = targets.find(t => t.type === 'page' && /localhost|capacitor|index\.html/i.test(t.url || '')) ||
                targets.find(t => t.type === 'page') || targets[0];
-
   const ws = new WebSocket(page.webSocketDebuggerUrl);
-  const result = await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('cdp timeout')), 30000);
+  const res = await new Promise((resolve) => {
+    const timer = setTimeout(() => resolve({ err: 'cdp timeout on ' + sock }), 15000);
     ws.onopen = () => ws.send(JSON.stringify({
-      id: 1,
-      method: 'Runtime.evaluate',
+      id: 1, method: 'Runtime.evaluate',
       params: { expression: expr, awaitPromise: true, returnByValue: true, allowUnsafeEvalBlockedByCSP: true }
     }));
     ws.onmessage = ev => {
@@ -77,14 +61,33 @@ function adb(...a) {
       if (msg.id !== 1) return;
       clearTimeout(timer);
       if (msg.result && msg.result.exceptionDetails) {
-        resolve({ __error: (msg.result.exceptionDetails.exception || {}).description || msg.result.exceptionDetails.text });
+        resolve({ err: 'eval threw: ' + String((msg.result.exceptionDetails.exception || {}).description || msg.result.exceptionDetails.text).slice(0, 160) });
       } else {
-        resolve(msg.result && msg.result.result ? msg.result.result.value : null);
+        resolve({ value: msg.result && msg.result.result ? msg.result.result.value : null });
       }
       try { ws.close(); } catch (e) {}
     };
-    ws.onerror = e => { clearTimeout(timer); reject(new Error('ws error')); };
+    ws.onerror = () => { clearTimeout(timer); resolve({ err: 'ws error on ' + sock }); };
   });
-  console.log(JSON.stringify(result));
-  try { adb('forward', '--remove', 'tcp:' + fwdPort); } catch (e) {}
+  try { adb('forward', '--remove', 'tcp:' + port); } catch (e) {}
+  return res;
+}
+
+(async () => {
+  const port = 9000 + (Number(serial.replace(/\D/g, '')) % 100);
+  const deadline = Date.now() + waitS * 1000;
+  let lastErr = 'no webview devtools socket on ' + serial;
+  while (Date.now() < deadline) {
+    let list = [];
+    try { list = await sockets(); } catch (e) { lastErr = 'adb(' + ADB + ') failed: ' + String(e && e.message || e).slice(0, 160); }
+    for (const sock of list) {
+      const r = await evalOn(sock, port);
+      if (!('err' in r)) { console.log(JSON.stringify(r.value)); return; }
+      lastErr = r.err;
+    }
+    if (!list.length) lastErr = 'no webview devtools socket on ' + serial + ' (adb ok)';
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  console.error(lastErr);
+  process.exit(3);
 })().catch(e => { console.error(String(e && e.message || e)); process.exit(5); });
