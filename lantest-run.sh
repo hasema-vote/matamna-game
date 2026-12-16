@@ -34,9 +34,9 @@ fail() { say "- **FAIL**: $*"; FAILED=1; }
 shot() { "$ADB" -s "$1" exec-out screencap -p > "$SHOTS/$2.png" 2>/dev/null; say "- screenshot: \`$SHOTS/$2.png\`"; }
 ev() { # serial expr
   local out
-  out=$(node rottest-cdp.js --serial "$1" --wait-s 25 --expr "$2" 2>/tmp/cdp.err)
+  out=$(ADB="$ADB" node rottest-cdp.js --serial "$1" --wait-s 25 --expr "$2" 2>/tmp/cdp.err)
   if [ -z "$out" ]; then
-    say "- cdp returned nothing on $1 (err: $(tail -2 /tmp/cdp.err | tr '\n' ' ' | cut -c1-200))"
+    say "- cdp returned nothing on $1 (err: $(tail -3 /tmp/cdp.err | tr '\n' ' ' | cut -c1-400))"
     return 1
   fi
   echo "$out"
