@@ -91,7 +91,59 @@
    };
  
    /* لوبي: معرّف معروف بيقول كود الغرفة لأي حد بيدور عليها */
-@@ -378,6 +402,8 @@
+@@ -248,18 +272,30 @@
+       if (!cands.length) { cb([], 'nogw'); return; }
+       var found = [], idx = 0, active = 0, done = false;
+       function finish() { if (done) return; done = true; cb(found, 'ok'); }
++      /* آخر غرفة اشتغلت: بنجربها الأول عشان اللقاء يبقى سريع على واي فاي بطيء */
++      var lastRoom = '';
++      try { lastRoom = localStorage.getItem('matamna_last_room') || ''; } catch (e) {}
+       function worker() {
+         if (done) return;
+         if (idx >= cands.length) { if (!active) finish(); return; }
+         var h = cands[idx++]; active++;
+-        probeName(h + ':' + LP, 650).then(function (nm) {
++        probeName(h + ':' + LP, 1200).then(function (nm) {
+           active--;
+-          if (nm) { for (var z = 0; z < found.length; z++) if (found[z].addr === h + ':' + LP) return; found.push({ name: nm, addr: h + ':' + LP }); }
++          if (nm) {
++            for (var z = 0; z < found.length; z++) if (found[z].addr === h + ':' + LP) return;
++            found.push({ name: nm, addr: h + ':' + LP });
++            try { localStorage.setItem('matamna_last_room', h + ':' + LP); } catch (e) {}
++          }
+           if (idx >= cands.length && !active) finish(); else worker();
+         });
+       }
++      if (lastRoom && lastRoom !== (gw + ':' + LP)) {
++        probeName(lastRoom, 1500).then(function (nm) {
++          if (nm) { found.push({ name: nm, addr: lastRoom }); finish(); }
++        });
++      }
+       for (var k = 0; k < 24; k++) worker();
+-      setTimeout(finish, 9000);
++      setTimeout(finish, 16000);
+     }).catch(function (e) { cb([], e && e.message === 'bridge' ? 'bridge' : 'error'); });
+   };
+ 
+@@ -296,7 +332,7 @@
+         if (done || found) return;
+         if (idx >= cands.length) { if (!active) finish(); return; }
+         var h = cands[idx++]; active++;
+-        probePing(h + ':' + LP, 650).then(function (ok) {
++        probePing(h + ':' + LP, 1200).then(function (ok) {
+           active--;
+           if (ok && !found) { found = h; finish(); return; }
+           if (idx >= cands.length && !active) finish();
+@@ -305,7 +341,7 @@
+       }
+       var active = 0;
+       for (var k = 0; k < 24; k++) worker();
+-      setTimeout(function () { if (!found) finish(); }, 9000);
++      setTimeout(function () { if (!found) finish(); }, 16000);
+     }).catch(function (e) { cb(null, e && e.message === 'bridge' ? 'bridge' : 'error'); });
+   };
+ 
+@@ -378,6 +414,8 @@
  
    Net.stop = function () {
      if (roomTimer) { clearTimeout(roomTimer); roomTimer = null; }
@@ -100,6 +152,18 @@
      try { if (conn) conn.send({ k: 'bye' }); } catch (e) {}
      try { if (conn) conn.close(); } catch (e) {}
      try { if (peer) peer.destroy(); } catch (e) {}
+@@ -605,7 +643,10 @@
+         if (Net.serverError && Net.serverError()) setTxt('netNote', 'السيرفر مش شغال: ' + Net.serverError());
+         var gr = (Net.guestRtt && Net.guestRtt()) || 0;
+         setTxt('netRtt', gr ? ('تأخير صاحبك: ' + gr + ' مللي') : 'التأخير: مفيش ضيف لسه');
+-        var n = 0; try { n = Object.keys(Net.remotes() || {}).length; } catch (e) {}
++        var n = 0;
++        try { n = Object.keys(Net.remotes() || {}).length; } catch (e) {}
++        /* ضيوف الشبكة المحلية مش في خريطة الكود — لازم يتعدّوا كمان */
++        try { if (Net.guestPlayers) n += Object.keys(Net.guestPlayers() || {}).length; } catch (e) {}
+         setTxt('netCount', n === 0 ? 'مفيش حد معاك لسه' : (n === 1 ? 'لاعب واحد متصل' : (n + ' لاعبين متصلين')));
+       }
+     }
 --- a/netsrv.js
 +++ b/netsrv.js
 @@ -17,19 +17,36 @@
@@ -225,7 +289,23 @@
      Object.keys(gp).forEach(function (k) { if (k !== myGid) s.players[k] = gp[k]; });
      s.code = Net.localCode ? Net.localCode() : '';
      var qs = String(req.path || '').split('?')[1] || '';
-@@ -263,6 +287,9 @@
+@@ -237,7 +261,14 @@
+           return /^192\.168\./.test(ip) || /^10\./.test(ip) || /^172\.(1[6-9]|2\d|3[01])\./.test(ip);
+         }
+         var lan = raw.filter(isLan);
+-        urls = lan.length ? lan : [];
++        /* لو العنوان مش من النطاقات المتعارف عليها، منقولش "مفيش شبكة" — نعرض العنوان الحقيقي */
++        var usable = raw.filter(function (u) {
++          var m2 = String(u || '').match(/https?:\/\/(\d+\.\d+\.\d+\.\d+)/);
++          if (!m2) return false;
++          var ip2 = m2[1];
++          return !/^127\./.test(ip2) && ip2 !== '0.0.0.0';
++        });
++        urls = lan.length ? lan : usable;
+         if (!urls.length) {
+           /* مفيش شبكة → نقولها بصراحة بدل ما نعرض عنوان غلط */
+           cb && cb('الجهاز مش على شبكة واي فاي ولا هوت سبوت — استخدم كود الغرفة الأونلاين', []);
+@@ -263,6 +294,9 @@
    Net.serverRunning = function () { return running; };
  
    /* قفل السيرفر والإشعار بتاعه */
@@ -235,22 +315,39 @@
    Net.stopServer = function () {
      var P = plugin();
      if (!P || !running) return;
-@@ -278,10 +305,12 @@
+@@ -277,12 +311,20 @@
+   Net.clientPoll = function (host, name) {
      var base = host.indexOf('http') === 0 ? host : ('http://' + host);
      base = base.replace(/\/+$/, '');
++    /* عنوان من غير بورت معناه البورت الافتراضي بتاع اللعبة، مش 80 */
++    if (!/^https?:\/\/[^\/]+:\d+/.test(base)) {
++      base = base.replace(/^(https?:\/\/[^\/]+)$/, '$1:' + (window.__LAN_PORT || 8080));
++    }
      Net.mode = 'client';
 +    if (!Net.cid) Net.cid = 'k' + Math.random().toString(36).slice(2, 10);
      var lastOk = Date.now(), lost = false, joinedOnce = false, noticeSince = 0, busy = false;
++    var nullSince = 0, warned = false;
 +    var failStreak = 0;
      Net.lastRtt = 0;
      function handle(d) {
 -      lastOk = Date.now();
 +      lastOk = Date.now(); failStreak = 0;
        if (d && d.s) {
++        nullSince = 0; warned = false;
          if (!joinedOnce) {
            joinedOnce = true;
-@@ -295,40 +324,62 @@
+           var hn = (d.s.players && d.s.players.host && d.s.players.host.name) || 'صاحبك';
+@@ -293,86 +335,75 @@
+           d.s.notices.forEach(function (n) { try { Net.onNotice(n); } catch (e) {} });
+         }
          if (d.s.noticeId) noticeSince = d.s.noticeId;
++      } else {
++        /* رد سليم بس مفيش عالم لسه — المضيف لسه بيفتح اللعب */
++        if (!nullSince) nullSince = Date.now();
++        else if (!warned && Date.now() - nullSince > 4000) {
++          warned = true;
++          if (Net.onWaiting) { try { Net.onWaiting(); } catch (e) {} }
++        }
        }
      }
 -    /* لفة واحدة: نبعت مكاننا ونستقبل اللقطة في نفس الرد */
@@ -327,6 +424,50 @@
    /* ---------- اكتشاف السيرفرات على الشبكة المحلية ----------
       بنجرب أشهر عناوين الراوتر/الهوت سبوت على بورت اللعبة.
       في المتصفح ممكن المتصفح يمنع الطلبات دي (HTTPS → HTTP)، فبنسجل كده
+      وبنقول للمستخدم يستخدم الإدخال اليدوي. جوه التطبيق غالبًا بيشتغل. */
+-  var SCAN_HOSTS = [];
+-  (function () {
+-    var subs = ['192.168.0.', '192.168.1.', '192.168.43.', '192.168.4.', '10.0.0.'];
+-    var last = [1, 2, 3, 4, 5, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110];
+-    for (var i = 0; i < subs.length; i++)
+-      for (var j = 0; j < last.length; j++)
+-        SCAN_HOSTS.push(subs[i] + last[j] + ':8080');
+-  })();
+-
+-  function probe(host, ms) {
+-    return new Promise(function (resolve) {
+-      var done = false;
+-      var ctl = null;
+-      try { ctl = new AbortController(); } catch (e) {}
+-      var timer = setTimeout(function () { if (!done) { done = true; try { ctl && ctl.abort(); } catch (e) {} resolve(null); } }, ms || 900);
+-      fetch('http://' + host + '/ping', { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+-        .then(function (r) { return r.ok ? r.json() : null; })
+-        .then(function (j) {
+-          if (done) return; done = true; clearTimeout(timer);
+-          resolve(j && j.ok ? { host: host, name: j.name || 'مطعم' } : null);
+-        })
+-        .catch(function () { if (done) return; done = true; clearTimeout(timer); resolve(null); });
+-    });
+-  }
+-
+-  /* بيرجع { list: [...], blocked: true/false } */
+-  Net.scan = function (onFound, onDone) {
+-    var found = [], blocked = 0, tried = 0, finished = 0;
+-    var total = SCAN_HOSTS.length;
+-    return new Promise(function (resolve) {
+-      SCAN_HOSTS.forEach(function (h) {
+-        probe(h, 1100).then(function (r) {
+-          finished++;
+-          if (r) { found.push(r); if (onFound) onFound(r); }
+-          if (finished === total) resolve({ list: found, blocked: blocked === total });
+-        });
+-      });
+-    });
+-  };
+-
+   Net.joinHost = function (host) { return Net.clientPoll(host, 'الشيف'); };
+ 
+   /* لو اللعبة اتفتحت من رابط المضيف، نبقى عميل تلقائي */
 --- a/game.js
 +++ b/game.js
 @@ -94,7 +94,7 @@
@@ -355,10 +496,14 @@
        if (!rp) return;
        var sx = player.x, sz = player.z, sy = player.yaw;
        player.x = rp.x; player.z = rp.z; player.yaw = rp.yaw;
-@@ -3543,8 +3546,11 @@
+@@ -3543,8 +3546,15 @@
      window.MATAMNA_NET_CODE = function (c) {
        try { var a = document.getElementById('netAddr'); if (a && c) { a.textContent = 'كود الغرفة: ' + c; a.setAttribute('data-addr', c); } } catch (e) {}
      };
++    /* المضيف لسه بيفتح المطبخ — بدل ما الضيف يستنى من غير أي رسالة */
++    window.MATAMNA_NET.onWaiting = function () {
++      try { toast('صاحبك لسه بيفتح المطبخ… استنى شوية', 4, true); } catch (e) {}
++    };
 +    /* علامة الدخول لازم تتشال مع أي خروج من اللعب، مش مع فقد الاتصال بس */
 +    window.MATAMNA_NET_RESET_ENTERED = function () { window.MATAMNA_NET_ENTERED = false; };
      window.MATAMNA_NET_ENTER_GAME = function (hostName) {
@@ -367,7 +512,7 @@
        window.MATAMNA_NET_ENTERED = true;
        try { window.MATAMNA_NET_HIDE(); } catch (e) {}
        try { if (window.AUDIO && window.AUDIO.unlock) window.AUDIO.unlock(); } catch (e) {}
-@@ -3552,7 +3558,16 @@
+@@ -3552,7 +3562,16 @@
        try { hideAllScreens(); } catch (e) {}
        try { document.body.classList.remove('screen-open'); } catch (e) {}
        try { hudEl.classList.remove('hidden'); } catch (e) {}
