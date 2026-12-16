@@ -36,3 +36,17 @@ code under test: net.js `cc53270c3979a267` · netsrv.js `ce4d117bf4c06bde` · ga
 - bridged the host port to this runner: adb forward tcp:8080 tcp:8080 (the guest reaches it at 10.0.2.2:8080)
 
 ## Guest: the game's own discovery, then join
+- guest discovery result: `"{\"why\":\"ok\",\"list\":[]}"`
+- guest reach to `10.0.2.2:8080`: `"ok:{\"ok\":true,\"name\":\"مطعم الشيف\",\"port\":8080,\"code\":null}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":0}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":1333}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":508}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":1943}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":904}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":600}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":502}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":1009}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":557}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":663}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":653}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":553}"`
