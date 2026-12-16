@@ -41,3 +41,8 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - **save survived the rotation update**
 - update 2 (new key only): Install command complete in 175 ms
 - **update 2 accepted in place**
+- screenshot: `realrot-shots/11-slot-after-newkey-update.png`
+- after update 2: slot-key count `3`
+- **save survived the new-key-only update**
+
+## summary
