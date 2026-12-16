@@ -21,3 +21,5 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - boot_completed after ~60s: 1
 - **emulator booted** (API 30, headless)
 - install old-key build: 0 · Install command complete in 1619 ms
+- screenshot: `realrot-shots/1-start-screen.png`
+- screen size (landscape): 2340x1080
