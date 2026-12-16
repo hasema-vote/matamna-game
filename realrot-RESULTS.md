@@ -27,3 +27,7 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - screenshot: `realrot-shots/3-name-field-focused.png`
 - screenshot: `realrot-shots/4-name-typed.png`
 - screenshot: `realrot-shots/5-name-ready.png`
+- screenshot: `realrot-shots/6-after-start-new.png`
+- screenshot: `realrot-shots/7-gameplay.png`
+- storage listing: total 52 drwx------ 2 u0_a167 u0_a167 4096 2026-12-16 10:30 . drwx------ 3 u0_a167 u0_a167 4096 2026-12-16 10:30 .. -rw------- 1 u0_a167 u0_a167 1627 2026-12-16 10:32 000003.log -rw------- 1 u0_a167 u0_a167   16 2026-12-16 10:30 CURRENT -rw------- 1 u0_a167 u0_a167    0 2026-12-16 10:30 LOCK -rw----
+- right after the UI save: `TESTSAVE1` count `0` · slot-key count `3`
