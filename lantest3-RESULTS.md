@@ -29,3 +29,10 @@ code under test: net.js `cc53270c3979a267` · netsrv.js `ce4d117bf4c06bde` · ga
 - **CDP works** on the host
 
 ## Host: get into the restaurant, then open it to the network
+- screenshot: `lantest3-shots/3-host-gameplay.png`
+- host startServer: `"{\"err\":null,\"urls\":[\"http://10.0.2.16:8080\",\"http://10.0.2.15:8080\"]}"`
+- host address: `none`
+- **FAIL**: host did not report a LAN address
+- bridged the host port to this runner: adb forward tcp:8080 tcp:8080 (the guest reaches it at 10.0.2.2:8080)
+
+## Guest: the game's own discovery, then join
