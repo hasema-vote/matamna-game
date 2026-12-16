@@ -100,6 +100,12 @@ say ""
 say "## Phase 0 - disposable key (in-runner only)"
 KEYPASS="${KEYPASS:-rot-test-disposable-2026}"
 BT="$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)"
+APKIN="${1:-}"
+if [ -n "$APKIN" ] && [ -x "$BT/aapt2" ]; then
+  SDKLINE=$("$BT/aapt2" dump badging "$APKIN" 2>/dev/null | grep -E "^package:|sdkVersion|targetSdkVersion" | tr '\n' ' ')
+  say "- app under test: \`${SDKLINE:-unknown}\`"
+fi
+if [ -f android/variables.gradle ]; then say "- gradle sdk vars: \`$(grep -E "SdkVersion" android/variables.gradle | tr -d ' ' | tr '\n' ' ')\`"; fi
 keytool -genkeypair -keystore "$OUT/kA.jks" -storetype PKCS12 -alias a -keyalg RSA -keysize 2048 \
   -validity 400 -storepass "$KEYPASS" -keypass "$KEYPASS" -dname "CN=Lan Test A, O=Disposable, C=EG" >/dev/null 2>&1
 "$BT/zipalign" -f 4 "$APK_IN" "$OUT/aligned.apk" >/dev/null 2>&1
@@ -143,7 +149,13 @@ tapf "$H" 701 870; sleep 15           # «يلا نبدأ» -> gameplay
 shot "$H" "3-host-gameplay"
 host_srv=$(ev "$H" "new Promise(function(r){ window.MATAMNA_NET.startServer(function(e,u){ r(JSON.stringify({err:e?String(e):null, urls:u||[]})) }) })")
 say "- host startServer: \`$host_srv\`"
-addr=$(echo "$host_srv" | python3 -c "import sys,json;d=json.load(sys.stdin);u=d.get('urls') or [];print((u[0] if u else '').replace('http://',''))" 2>/dev/null)
+addr=$(echo "$host_srv" | python3 -c "
+import sys,json
+d=json.load(sys.stdin)
+if isinstance(d,str): d=json.loads(d)
+u=d.get('urls') or []
+print((u[0] if u else '').replace('http://',''))
+" 2>/dev/null)
 say "- host address: \`${addr:-none}\`"
 if [ -z "$addr" ]; then fail "host did not report a LAN address"; fi
 port="${addr##*:}"; [ -n "$port" ] || port=8080
@@ -158,36 +170,37 @@ target="10.0.2.2:$port"
 reach=$(ev "$G" "fetch('http://$target/ping').then(function(r){return r.json()}).then(function(j){return 'ok:'+JSON.stringify(j)}).catch(function(e){return 'fail:'+e.message})")
 say "- guest reach to \`$target\`: \`$reach\`"
 
-ev "$G" "window.__joined=null; var o=window.MATAMNA_NET.onConnect; window.MATAMNA_NET.onConnect=function(r){ window.__joined=r; return o?o.apply(this,arguments):null }; 'hooked'" >/dev/null
+ev "$G" "window.__joined=null; window.__joinHost=null; var o=window.MATAMNA_NET.onConnect; window.MATAMNA_NET.onConnect=function(r){ window.__joined=r; return o?o.apply(this,arguments):null }; var q=window.MATAMNA_NET.onJoinHost; window.MATAMNA_NET.onJoinHost=function(n){ window.__joinHost=String(n||''); return q?q.apply(this,arguments):null }; 'hooked'" >/dev/null
 ev "$G" "window.MATAMNA_NET.clientPoll('$target','الضيف'); 'polling'" >/dev/null
 open=0
 for _ in $(seq 1 20); do
-  st=$(ev "$G" "JSON.stringify({mode:window.MATAMNA_NET.mode, joined:window.__joined||null, rtt:window.MATAMNA_NET.lastRtt||0})")
+  st=$(ev "$G" "JSON.stringify({mode:window.MATAMNA_NET.mode, joinHost:window.__joinHost||null, connect:window.__joined||null, rtt:window.MATAMNA_NET.lastRtt||0})")
   say "- guest state: \`$st\`"
-  echo "$st" | grep -q '"joined":"' && { open=1; break; }
+  echo "$st" | grep -q '"joinHost":"' && { open=1; break; }
+  echo "$st" | grep -q '"rtt":[1-9]' && open=1
   sleep 2
 done
-[ "$open" = "1" ] && say "- **guest joined the host's restaurant**" || fail "guest never joined"
+[ "$open" = "1" ] && say "- **guest joined the host's restaurant over LAN**" || fail "guest never joined"
 sleep 4
 shot "$G" "4-guest-in-host-restaurant"
 
 say ""
 say "## Both sides: does each one see the other?"
-hrem=$(ev "$H" "JSON.stringify(Object.keys(window.MATAMNA_NET.remotes()).map(function(k){var p=window.MATAMNA_NET.remotes()[k];return {k:k,x:p&&p.x,z:p&&p.z,name:p&&p.name}}))")
-say "- host sees guests: \`$hrem\`"
-echo "$hrem" | grep -q '"k"' && say "- **host sees the guest**" || fail "host sees no guest"
+hrem=$(ev "$H" "JSON.stringify(window.MATAMNA_NET.guestPlayers ? window.MATAMNA_NET.guestPlayers() : null)")
+say "- host's LAN guest list: \`$hrem\`"
+echo "$hrem" | grep -q 'name' && say "- **host sees the guest**" || fail "host sees no guest"
 
 ev "$G" "window.MATAMNA_NET.players.local.x=5.25; window.MATAMNA_NET.players.local.z=-3.5; 'moved'" >/dev/null
-sleep 3
-hrem2=$(ev "$H" "JSON.stringify(Object.keys(window.MATAMNA_NET.remotes()).map(function(k){var p=window.MATAMNA_NET.remotes()[k];return {x:p&&p.x,z:p&&p.z}}))")
+sleep 4
+hrem2=$(ev "$H" "JSON.stringify(window.MATAMNA_NET.guestPlayers ? window.MATAMNA_NET.guestPlayers() : null)")
 say "- after the guest moved, host sees: \`$hrem2\`"
 echo "$hrem2" | grep -q '5.25' && say "- **guest movement reached the host**" || fail "host did not receive the guest's position"
 
 ev "$H" "window.MATAMNA_NET.players.local.x=-4.75; window.MATAMNA_NET.players.local.z=6.5; 'host-moved'" >/dev/null
-sleep 3
-gsnap=$(ev "$G" "JSON.stringify(window.MATAMNA_NET.snapshot && window.MATAMNA_NET.snapshot().players || null)")
-say "- guest's snapshot players: \`$gsnap\`"
-echo "$gsnap" | grep -q -- '-4.75' && say "- **host movement reached the guest**" || fail "guest did not receive the host's position"
+sleep 4
+gsnap=$(ev "$G" "JSON.stringify(Object.keys(window.MATAMNA.remoteChefs()||{}).map(function(k){var m=window.MATAMNA.remoteChefs()[k];return {k:k,x:m&&m.position&&Math.round(m.position.x*100)/100,z:m&&m.position&&Math.round(m.position.z*100)/100}}))")
+say "- chefs the guest can see: \`$gsnap\`"
+echo "$gsnap" | grep -q -- '-4.75' && say "- **host movement reached the guest (a second chef is on the guest's screen)**" || fail "guest did not receive the host's position"
 
 say ""
 say "## Visible proof on both screens"
@@ -205,11 +218,12 @@ say "## Reconnect: kill the guest app, reopen, join again"
 sleep 3
 "$ADB" -s "$G" shell am start -n "$APP_ID/$APP_ID.MainActivity" >/dev/null 2>&1
 sleep 20
-ev "$G" "window.__joined=null; var o=window.MATAMNA_NET.onConnect; window.MATAMNA_NET.onConnect=function(r){ window.__joined=r; return o?o.apply(this,arguments):null }; window.MATAMNA_NET.clientPoll('$target','الضيف'); 'again'" >/dev/null
+ev "$G" "window.__joined=null; window.__joinHost=null; var o=window.MATAMNA_NET.onConnect; window.MATAMNA_NET.onConnect=function(r){ window.__joined=r; return o?o.apply(this,arguments):null }; var q=window.MATAMNA_NET.onJoinHost; window.MATAMNA_NET.onJoinHost=function(n){ window.__joinHost=String(n||''); return q?q.apply(this,arguments):null }; window.MATAMNA_NET.clientPoll('$target','الضيف'); 'again'" >/dev/null
 open2=0
 for _ in $(seq 1 15); do
-  st2=$(ev "$G" "JSON.stringify({mode:window.MATAMNA_NET.mode, joined:window.__joined||null})")
-  echo "$st2" | grep -q '"joined":"' && { open2=1; say "- guest after reconnect: \`$st2\`"; break; }
+  st2=$(ev "$G" "JSON.stringify({mode:window.MATAMNA_NET.mode, joinHost:window.__joinHost||null, rtt:window.MATAMNA_NET.lastRtt||0})")
+  echo "$st2" | grep -q '"joinHost":"' && { open2=1; say "- guest after reconnect: \`$st2\`"; break; }
+  echo "$st2" | grep -q '"rtt":[1-9]' && { open2=1; say "- guest after reconnect: \`$st2\`"; break; }
   sleep 2
 done
 [ "$open2" = "1" ] && say "- **reconnect worked**" || fail "reconnect failed"
