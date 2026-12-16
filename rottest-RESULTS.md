@@ -24,3 +24,7 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - install v1 (disposable key A): 0 · Install command complete in 590 ms
 - screenshot: `rottest-shots/1-start-screen.png`
 - screen size (landscape): 2340x1080
+- screenshot: `rottest-shots/2-slot-screen.png`
+- screenshot: `rottest-shots/3-name-field-focused.png`
+- screenshot: `rottest-shots/4-name-typed.png`
+- screenshot: `rottest-shots/5-name-ready.png`
