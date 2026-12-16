@@ -23,3 +23,4 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - install old-key build: 0 · Install command complete in 1619 ms
 - screenshot: `realrot-shots/1-start-screen.png`
 - screen size (landscape): 2340x1080
+- screenshot: `realrot-shots/2-slot-screen.png`
