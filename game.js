@@ -3550,6 +3550,7 @@
     window.MATAMNA_NET_RESET_ENTERED = function () { window.MATAMNA_NET_ENTERED = false; };
     window.MATAMNA_NET_ENTER_GAME = function (hostName) {
       if (window.MATAMNA_NET_ENTERED) return;
+      /* العلامة بتتثبت بعد ما الدخول ينجح — لو اللعب وقع بنشيلها ونقول للمستخدم */
       window.MATAMNA_NET_ENTERED = true;
       try { window.MATAMNA_NET_HIDE(); } catch (e) {}
       try { if (window.AUDIO && window.AUDIO.unlock) window.AUDIO.unlock(); } catch (e) {}
@@ -3557,7 +3558,16 @@
       try { hideAllScreens(); } catch (e) {}
       try { document.body.classList.remove('screen-open'); } catch (e) {}
       try { hudEl.classList.remove('hidden'); } catch (e) {}
-      try { startGame(); } catch (e) {}
+      try {
+        startGame();
+      } catch (e) {
+        /* الدخول فشل: نشيل العلامة عشان المحاولة الجاية تشتغل، ونقول للمستخدم */
+        window.MATAMNA_NET_ENTERED = false;
+        if (window.console) console.error('enterGame failed', e);
+        try { toast('مش قادر أدخل اللعب — جرب تاني', 4, true); } catch (e2) {}
+        try { showScreen('menu'); } catch (e3) {}
+        return;
+      }
       try {
         if ($('helpBtn')) $('helpBtn').classList.remove('hidden');
         if ($('setBtn')) $('setBtn').classList.remove('hidden');
