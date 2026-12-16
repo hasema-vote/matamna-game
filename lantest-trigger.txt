@@ -1,1 +1,1 @@
-lan test run trigger 14 reconnect assertion
+lan test run trigger 15 retry after boot flake
