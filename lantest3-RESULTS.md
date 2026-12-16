@@ -7,3 +7,8 @@ code under test: net.js `cc53270c3979a267` · netsrv.js `ce4d117bf4c06bde` · ga
 
 ## Phase 0 - disposable key (in-runner only)
 - signed with a disposable key: 4466666 bytes · sha256 786f13d50c34c8b5c042b04f90f8261e
+- avd lanhost create exit: 0 · files: lanhost.avd lanhost.ini 
+- emulator -list-avds: `lanhost `
+- **emulator-5556 booted**
+- avd languard create exit: 0 · files: languard.avd languard.ini lanhost.avd lanhost.ini 
+- emulator -list-avds: `languard lanhost `
