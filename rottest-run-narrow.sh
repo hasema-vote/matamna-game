@@ -129,61 +129,59 @@ NAME="TESTSAVE1"
 SIZE=$("$ADB" -s emulator-5554 shell wm size 2>/dev/null | tr -d '\r' | awk -F': ' '{print $2}' | head -1)
 W=$(echo "$SIZE" | cut -dx -f1); H=$(echo "$SIZE" | cut -dx -f2)
 [ -n "$W" ] && [ -n "$H" ] || { W=1080; H=2340; }
-# landscape: the long side is width on screen
 if [ "$W" -lt "$H" ]; then T=$W; W=$H; H=$T; fi
 say "- screen size (landscape): ${W}x${H}"
-FX=$(( W * 849 / 1000 )); FY=$(( H * 284 / 1000 ))
-BX=$(( W * 849 / 1000 )); BY=$(( H * 360 / 1000 ))
-say "- tap name field at (${FX},${FY}), type ${NAME}, tap start at (${BX},${BY})"
-"$ADB" -s emulator-5554 shell input tap "$FX" "$FY" >/dev/null 2>&1
-sleep 2
-"$ADB" -s emulator-5554 shell input text "$NAME" >/dev/null 2>&1
-sleep 2
-"$ADB" -s emulator-5554 shell input keyevent 111 >/dev/null 2>&1   # ESC: close soft keyboard
-sleep 1
-"$ADB" -s emulator-5554 shell input tap "$BX" "$BY" >/dev/null 2>&1
-sleep 8
-shot emulator-5554 2-slot-screen
+tapf() { "$ADB" -s emulator-5554 shell input tap "$(( W * $1 / 1000 ))" "$(( H * $2 / 1000 ))" >/dev/null 2>&1; }
 
-# --- pick save slot 2, give it a synthetic name, start new ---
-SX=$(( W * 665 / 1000 )); SY=$(( H * 473 / 1000 ))      # slot 2 name field
-NX=$(( W * 558 / 1000 )); NY=$(( H * 473 / 1000 ))      # slot 2 "ابدأ جديد"
-say "- slot screen: tap name field (${SX},${SY}), type ${NAME}, tap start-new (${NX},${NY})"
-"$ADB" -s emulator-5554 shell input tap "$SX" "$SY" >/dev/null 2>&1
-sleep 2
+# start screen: player name, then «ابدأ اللعب» -> «اختر مطعمك»
+tapf 849 284; sleep 2
 "$ADB" -s emulator-5554 shell input text "$NAME" >/dev/null 2>&1
 sleep 2
 "$ADB" -s emulator-5554 shell input keyevent 111 >/dev/null 2>&1
 sleep 1
-"$ADB" -s emulator-5554 shell input tap "$NX" "$NY" >/dev/null 2>&1
-sleep 10
-shot emulator-5554 3-after-new-save
+tapf 849 360; sleep 8
+shot emulator-5554 2-slot-screen
 
-save_grep() {
-  "$ADB" -s emulator-5554 exec-out run-as "$APP_ID" sh -c 'for f in $(find app_webview -type f 2>/dev/null); do cat "$f"; done' 2>/dev/null | strings | grep -c -- "$NAME"
-}
-slot_grep() {
-  "$ADB" -s emulator-5554 exec-out run-as "$APP_ID" sh -c 'for f in $(find app_webview -type f 2>/dev/null); do cat "$f"; done' 2>/dev/null | strings | grep -c -- 'matamna_slot'
-}
-app_files() {
-  "$ADB" -s emulator-5554 shell "run-as $APP_ID ls -R app_webview 2>&1 | head -20" 2>/dev/null | tr '\r' ' ' | tr '\n' ' '
-}
-COUNT_BEFORE=$(save_grep)
-say "- app_webview files: $(app_files | cut -c1-240)"
-say "- synthetic name \`$NAME\` found in app data right after the UI save: \`${COUNT_BEFORE:-?}\` (matamna_slot keys: \`$(slot_grep)\`)"
+# --- slot 2: focus the name box, type, prove it landed, start new ---
+tapf 682 465; sleep 3
+shot emulator-5554 3-name-field-focused
+"$ADB" -s emulator-5554 shell input text "$NAME" >/dev/null 2>&1
+sleep 2
+shot emulator-5554 4-name-typed
+"$ADB" -s emulator-5554 shell input keyevent 111 >/dev/null 2>&1   # close soft keyboard
+sleep 1
+shot emulator-5554 5-name-ready
+tapf 573 465; sleep 8                                              # «ابدأ جديد» on slot 2
+shot emulator-5554 6-after-start-new
+# tutorial screen -> actually start the game so it writes the save
+tapf 701 870; sleep 15
+shot emulator-5554 7-gameplay
 
-# --- cold restart, then confirm the save is still there BEFORE any update ---
+dump_all() {
+  "$ADB" -s emulator-5554 shell "run-as $APP_ID sh -c 'for f in \$(find . -type f 2>/dev/null); do echo \"== \$f\"; cat \"\$f\" 2>/dev/null; done'" 2>/dev/null
+}
+file_list() {
+  "$ADB" -s emulator-5554 shell "run-as $APP_ID find . -type f 2>/dev/null | head -40" 2>/dev/null | tr '\r' ' ' | tr '\n' ' '
+}
+COUNT_BEFORE=$(dump_all | strings | grep -c -- "$NAME")
+CTRL_BEFORE=$(dump_all | strings | grep -c -- 'matamna_active_slot')
+say "- app data files: $(file_list | cut -c1-400)"
+say "- right after the UI save: \`$NAME\` count \`${COUNT_BEFORE:-?}\` · control key \`matamna_active_slot\` count \`${CTRL_BEFORE:-?}\`"
+
+# --- cold restart, then read the save back through the slot screen itself ---
 "$ADB" -s emulator-5554 shell input keyevent 3 >/dev/null 2>&1   # HOME so the webview flushes storage
 sleep 4
 "$ADB" -s emulator-5554 shell am force-stop "$APP_ID" >/dev/null 2>&1
 sleep 3
 "$ADB" -s emulator-5554 shell am start -n "$APP_ID/$APP_ID.MainActivity" >/dev/null 2>&1
-sleep 10
-COUNT_RESTART=$(save_grep)
-say "- after cold restart (force-stop + relaunch): \`${COUNT_RESTART:-?}\`"
-shot emulator-5554 4-after-cold-restart
+sleep 30
+shot emulator-5554 8-start-after-restart
+tapf 849 360; sleep 10
+shot emulator-5554 9-slot-screen-after-restart
+COUNT_RESTART=$(dump_all | strings | grep -c -- "$NAME")
+say "- after cold restart: \`$NAME\` count \`${COUNT_RESTART:-?}\` (screenshot 9 is the game reading its own save)"
 if [ "${COUNT_RESTART:-0}" = "0" ] || [ -z "${COUNT_RESTART:-}" ]; then
-  say "- **STOP**: no verifiable save in app data, so retention cannot be classified"
+  say "- **STOP**: save not found in app data after the restart, so retention cannot be classified"
   say ""; say "## summary"; say "stopped before update: save not verifiable"
   "$ADB" -s emulator-5554 emu kill >/dev/null 2>&1
   exit 0
@@ -192,12 +190,12 @@ UP=$("$ADB" -s emulator-5554 install -r "$OUT/appAB.apk" 2>&1)
 say "- update install (rotation-signed): $(echo "$UP" | tail -1 | cut -c1-140)"
 if echo "$UP" | grep -qi success; then say "- **in-place update accepted**"; else fail "update rejected"; fi
 "$ADB" -s emulator-5554 shell am start -n "$APP_ID/$APP_ID.MainActivity" >/dev/null 2>&1
-sleep 8
-sleep 10
-COUNT_AFTER=$(save_grep)
-say "- after the rotation update + relaunch: synthetic name count \`${COUNT_AFTER:-?}\` (before update: \`${COUNT_RESTART:-?}\`)"
+sleep 30
+tapf 849 360; sleep 10
+shot emulator-5554 10-slot-screen-after-update
+COUNT_AFTER=$(dump_all | strings | grep -c -- "$NAME")
+say "- after the rotation update + relaunch: \`$NAME\` count \`${COUNT_AFTER:-?}\` (before update: \`${COUNT_RESTART:-?}\`)"
 if [ -n "${COUNT_AFTER:-}" ] && [ "$COUNT_AFTER" != "0" ]; then say "- **save survived the in-place update**"; else fail "save not found after update"; fi
-shot emulator-5554 5-after-update
 "$ADB" -s emulator-5554 emu kill >/dev/null 2>&1
 say ""; say "## summary"
 [ "$FAILED" = "0" ] && say "all narrow checks passed" || say "some narrow checks failed"
