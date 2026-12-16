@@ -75,3 +75,8 @@ code under test: net.js `cc53270c3979a267` · netsrv.js `ce4d117bf4c06bde` · ga
 - screenshot: `lantest3-shots/7-guest-in-game.png`
 
 ## Reconnect: kill the guest app, reopen, join again
+- **FAIL**: reconnect failed
+- screenshot: `lantest3-shots/8-guest-reconnected.png`
+
+## summary
+two-device LAN test had failures
