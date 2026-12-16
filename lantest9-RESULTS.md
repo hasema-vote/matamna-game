@@ -11,3 +11,6 @@ code under test: net.js `4cc7f20601111560` · netsrv.js `f6c74d51459fe6f1` · ga
 - signed with a disposable key: 4466666 bytes · sha256 15d670a590a73f0587e1ba3713ea4b89
 - avd lanhost create exit: 0 · files: lanhost.avd lanhost.ini 
 - emulator -list-avds: `lanhost `
+- **emulator-5556 booted**
+- avd languard create exit: 0 · files: languard.avd languard.ini lanhost.avd lanhost.ini 
+- emulator -list-avds: `languard lanhost `
