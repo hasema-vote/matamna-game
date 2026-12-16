@@ -3,3 +3,11 @@
 run: 13 · commit: 07dad1df1b925a451d6669e03b93822f1fd6f8b4
 code under test: net.js `4cc7f20601111560` · netsrv.js `f6c74d51459fe6f1` · game.js `9dab8f6ad4e3637b`
 - kvm: crw-rw-rw- 1 root kvm 10, 232 Dec 16 23:39 /dev/kvm
+- sdkmanager exit: 0 · image: /usr/local/lib/android/sdk/system-images/android-30/google_apis/x86_64
+
+## Phase 0 - disposable key (in-runner only)
+- app under test: `package: name='com.hasema.rottest' versionCode='1' versionName='rot1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15' targetSdkVersion:'35' `
+- gradle sdk vars: `minSdkVersion=23 compileSdkVersion=35 targetSdkVersion=35 `
+- signed with a disposable key: 4466666 bytes · sha256 15d670a590a73f0587e1ba3713ea4b89
+- avd lanhost create exit: 0 · files: lanhost.avd lanhost.ini 
+- emulator -list-avds: `lanhost `
