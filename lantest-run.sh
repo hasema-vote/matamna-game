@@ -79,7 +79,7 @@ boot_avd() { # name image port
 }
 
 tapf() { # serial xpermille ypermille
-  "$ADB" -s "$1" shell input tap "$(( W * $2 / 1000 ))" "$(( H * $3 / 1000 ))" >/dev/null 2>&1
+  "$ADB" -s "$1" shell input tap "$(( SW * $2 / 1000 ))" "$(( SH * $3 / 1000 ))" >/dev/null 2>&1
 }
 
 say "# two-device LAN test (host + guest on one runner)"
@@ -111,7 +111,7 @@ boot_avd lanhost "system-images;android-30;google_apis;x86_64" 5556 || { say "";
 boot_avd languard "system-images;android-30;google_apis;x86_64" 5558 || { say ""; say "## summary"; say "stopped: guest emulator did not boot"; exit 0; }
 H=emulator-5556; G=emulator-5558
 
-W=2340; H=1080
+SW=2340; SH=1080
 say ""
 say "## Install and launch on both"
 for S in "$H" "$G"; do
@@ -124,7 +124,11 @@ shot "$H" "1-host-start"
 shot "$G" "2-guest-start"
 
 say ""
-say "## Does the app expose its WebView to the harness (CDP)?"
+say "## Harness access to the running app (CDP)"
+for S in "$H" "$G"; do
+  say "- $S pidof: \`$("$ADB" -s "$S" shell pidof "$APP_ID" 2>/dev/null | tr -d '\r')\` · debuggable: \`$("$ADB" -s "$S" shell dumpsys package "$APP_ID" 2>/dev/null | grep -m1 -i debuggable | tr -d '\r' | cut -c1-40)\`"
+  say "- $S devtools sockets: \`$("$ADB" -s "$S" shell cat /proc/net/unix 2>/dev/null | grep -c devtools)\` · webview entries: \`$("$ADB" -s "$S" shell cat /proc/net/unix 2>/dev/null | grep -i webview | head -2 | tr '\n' ' ' | cut -c1-160)\`"
+done
 cdp_probe=$(ev "$H" "document.title + ' | ' + (typeof window.MATAMNA_NET)")
 say "- host probe: \`$cdp_probe\`"
 if echo "$cdp_probe" | grep -q "MATAMNA\|object"; then say "- **CDP works** on the host"; else fail "CDP not usable on the host"; fi
