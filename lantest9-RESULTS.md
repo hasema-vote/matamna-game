@@ -96,3 +96,10 @@ code under test: net.js `4cc7f20601111560` · netsrv.js `f6c74d51459fe6f1` · ga
 - guest after reconnect: `"{\"mode\":\"client\",\"rtt\":458,\"entered\":true}"` · host guests: `"1"`
 - guest after reconnect: `"{\"mode\":\"client\",\"rtt\":558,\"entered\":true}"` · host guests: `"1"`
 - guest after reconnect: `"{\"mode\":\"client\",\"rtt\":787,\"entered\":true}"` · host guests: `"1"`
+- guest after reconnect: `"{\"mode\":\"client\",\"rtt\":728,\"entered\":true}"` · host guests: `"1"`
+- guest after reconnect: `"{\"mode\":\"client\",\"rtt\":479,\"entered\":true}"` · host guests: `"1"`
+- **FAIL**: reconnect failed
+- screenshot: `lantest9-shots/8-guest-reconnected.png`
+
+## summary
+two-device LAN test had failures
