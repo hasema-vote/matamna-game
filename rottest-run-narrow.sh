@@ -65,9 +65,29 @@ say "- sdkmanager exit: $? · log bytes: $(stat -c%s /tmp/sdk.log 2>/dev/null)"
 say "- emulator binary: $([ -x "$EMU" ] && echo present || echo MISSING)"
 say "- image dir: $(ls -d "$SDK"/system-images/android-30/google_apis/x86_64 2>/dev/null || echo MISSING)"
 
-# --- 2. boot ONE emulator, hard cap 8 minutes ---
-{ echo no | "$AVDM" create avd -n narrow30 -k "system-images;android-30;google_apis;x86_64" -d pixel_5 --force; } >/tmp/avd.log 2>&1
-say "- avd create exit: $? · $(tr '\n' ' ' < /tmp/avd.log | cut -c1-200)"
+# --- 2. create the AVD in ONE explicit directory the emulator also uses ---
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+say ""
+say "## AVD location"
+say "- HOME=\`$HOME\` · ANDROID_AVD_HOME=\`$ANDROID_AVD_HOME\` · ANDROID_SDK_HOME=\`${ANDROID_SDK_HOME:-unset}\` · ANDROID_SDK_ROOT=\`${ANDROID_SDK_ROOT:-unset}\`"
+{ echo no | "$AVDM" create avd -n narrow30 -k "system-images;android-30;google_apis;x86_64" -d pixel_5 -p "$ANDROID_AVD_HOME/narrow30.avd" --force; } >/tmp/avd.log 2>&1
+CREATE_RC=$?
+say "- avd create exit: $CREATE_RC"
+say "- create log: $(tr '\r\n' '  ' < /tmp/avd.log | grep -viE 'loading local repository|^\s*\[|^$' | tail -3 | cut -c1-300)"
+say "- files in AVD home: $(ls "$ANDROID_AVD_HOME" 2>/dev/null | tr '\n' ' ')"
+LIST=$("$EMU" -list-avds 2>&1 | tr '\n' ' ')
+say "- emulator -list-avds: \`$LIST\`"
+if ! echo "$LIST" | grep -q 'narrow30'; then
+  say "- **FAIL**: emulator cannot see the AVD we just created (list-avds above)"
+  AVDLIST=$("$AVDM" list avd 2>&1 | tr '\n' ' ')
+  say "- avdmanager list avd: ${AVDLIST:0:300}"
+  say ""; say "## summary"; say "stopped before boot: AVD not visible to the emulator"
+  exit 0
+fi
+say "- **emulator lists narrow30** — same effective environment, safe to boot"
+
+# --- 3. boot ONE emulator, hard cap 8 minutes ---
 "$EMU" -avd narrow30 -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
   -gpu swiftshader_indirect -camera-back none -camera-front none -memory 2048 \
   >/tmp/emu.log 2>&1 &
