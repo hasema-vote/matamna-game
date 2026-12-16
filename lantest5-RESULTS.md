@@ -19,3 +19,15 @@ code under test: net.js `c2f78ae29b4d6387` · netsrv.js `f73256caec41efae` · ga
 ## Install and launch on both
 - install on emulator-5556: 0 · Install command complete in 325 ms
 - install on emulator-5558: 0 · Install command complete in 6908 ms
+- screenshot: `lantest5-shots/1-host-start.png`
+- screenshot: `lantest5-shots/2-guest-start.png`
+
+## Harness access to the running app (CDP)
+- emulator-5556 pidof: `5407` · debuggable: `    flags=[ DEBUGGABLE HAS_CODE ALLOW_CL`
+- emulator-5556 devtools sockets: `1` · webview entries: `0000000000000000: 00000002 00000000 00010000 0001 01 112561 @webview_devtools_remote_5407 0000000000000000: 00000002 00000000 00010000 0001 01 16019 @com.androi`
+- emulator-5558 pidof: `2843` · debuggable: `    flags=[ DEBUGGABLE HAS_CODE ALLOW_CL`
+- emulator-5558 devtools sockets: `1` · webview entries: `0000000000000000: 00000002 00000000 00010000 0001 01 43627 @webview_devtools_remote_2843 0000000000000000: 00000002 00000000 00010000 0001 01 17706 @com.android`
+- host probe: `"مطعمنا | object"`
+- **CDP works** on the host
+
+## Host: get into the restaurant, then open it to the network
