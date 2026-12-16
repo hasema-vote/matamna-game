@@ -1,0 +1,217 @@
+name: real-rotation
+
+# Real Matamna rotation test. Test branch only, workflow_dispatch only.
+# - builds the real package (com.hasema.matamna) from this branch
+# - v1 signed with the OLD (exposed) key = what a player already has installed
+# - v2 signed with OLD + NEW plus the proof-of-rotation lineage = the migration build
+# - v3 signed with the NEW key alone = proof the lineage carries forward
+# - the new key is decrypted in-runner from signing/matamna-signing.enc.b64 with the
+#   repo secret NEW_KEY_PASS; nothing is printed and no APK is published
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: real-rotation
+  cancel-in-progress: false
+
+jobs:
+  rot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      OLD_KEYPASS: Matamna2026!
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm || echo "::warning::no /dev/kvm"
+          nproc; free -m | head -2; df -h / | tail -1
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Decrypt the new signing key in-runner
+        env:
+          NEW_KEY_PASS: ${{ secrets.NEW_KEY_PASS }}
+        run: |
+          set -e
+          if [ -z "${NEW_KEY_PASS:-}" ]; then echo "::error::NEW_KEY_PASS secret is missing"; exit 1; fi
+          mkdir -p sig
+          python3 - <<'EOF'
+          import base64, re, pathlib
+          raw = pathlib.Path('signing/matamna-signing.enc.b64').read_text()
+          def sect(name):
+              m = re.search(r'#' + name + r'\n(.*?)(?=\n#|\Z)', raw, re.S)
+              if not m:
+                  raise SystemExit('missing section ' + name)
+              return ''.join(m.group(1).split())
+          for name, out in [('MATAMNA-KEYSTORE-B64', 'sig/ks.enc'),
+                            ('MATAMNA-LINEAGE-B64', 'sig/lin.enc'),
+                            ('MATAMNA-CREDS-B64', 'sig/creds.enc')]:
+              pathlib.Path(out).write_bytes(base64.b64decode(sect(name)))
+          print('sections decoded')
+          EOF
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in sig/ks.enc -out sig/matamna-new.jks -pass env:NEW_KEY_PASS
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in sig/lin.enc -out sig/lineage.bin -pass env:NEW_KEY_PASS
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in sig/creds.enc -out sig/creds.json -pass env:NEW_KEY_PASS
+          python3 - <<'EOF'
+          import json, os
+          c = json.load(open('sig/creds.json'))
+          with open(os.environ['GITHUB_ENV'], 'a') as f:
+              f.write('NEW_ALIAS=%s\n' % c['alias'])
+              f.write('NEW_STOREPASS=%s\n' % c['storePassword'])
+              f.write('NEW_KEYPASS=%s\n' % c['keyPassword'])
+          print('new key ready: keystore bytes', os.path.getsize('sig/matamna-new.jks'),
+                'lineage bytes', os.path.getsize('sig/lineage.bin'))
+          EOF
+          keytool -list -keystore sig/matamna-new.jks -storepass "$NEW_STOREPASS" 2>/dev/null | head -6 || true
+
+      - name: Apply icon assets patch
+        run: |
+          if [ -f android-res.patch ]; then git apply android-res.patch && echo "icon patch applied"; else echo "no icon patch on this branch"; fi
+          ls -la android-res 2>/dev/null | head || true
+
+      - name: Prepare web dir
+        run: |
+          mkdir -p www
+          cp index.html www/
+          for f in game.js net.js netsrv.js radio.js audio.js state.js character.js dishes.js furniture.js settings-ui.js peerjs.min.js; do
+            if [ -f "$f" ]; then cp "$f" www/; else echo "::error::missing $f"; exit 1; fi
+          done
+          curl -sL -o www/three.min.js https://unpkg.com/three@0.150.1/build/three.min.js
+          SZ=$(stat -c%s www/three.min.js); echo "three.min.js = $SZ bytes"
+          if [ "$SZ" -lt 400000 ]; then echo "::error::three.min.js failed to download"; exit 1; fi
+          python3 - <<'EOF'
+          import re, os
+          p = 'www/index.html'
+          s = open(p, encoding='utf-8').read()
+          stamp = os.environ.get('GITHUB_RUN_NUMBER', '0')
+          s = re.sub(r'\?v=(\d+)', lambda m: '?v=%s.%s' % (m.group(1), stamp), s)
+          open(p, 'w', encoding='utf-8').write(s)
+          print('cache-bust stamp', stamp)
+          EOF
+
+      - name: Capacitor android project (real package id)
+        run: |
+          npm install --no-audit --no-fund --legacy-peer-deps
+          grep -m1 appId capacitor.config.json
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+
+      - name: Patch android project (same edits as the real build)
+        run: |
+          python3 - <<'EOF'
+          import re, os, glob, shutil
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p, encoding='utf-8').read()
+          if 'usesCleartextTraffic' not in s:
+              s = s.replace('<application', '<application android:usesCleartextTraffic="true" android:hardwareAccelerated="true"', 1)
+          if 'networkSecurityConfig' not in s:
+              s = s.replace('android:usesCleartextTraffic="true"', 'android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml/network_security_config"', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          os.makedirs('android/app/src/main/res/xml', exist_ok=True)
+          shutil.copy('android-extra/network_security_config.xml', 'android/app/src/main/res/xml/network_security_config.xml')
+          m = glob.glob('android/app/src/main/java/**/MainActivity.java', recursive=True)
+          if not m:
+              print('::error::MainActivity.java not found'); raise SystemExit(1)
+          shutil.copy('android-extra/MainActivity.java', m[0])
+          shutil.copy('android-extra/LanInfoPlugin.java', os.path.join(os.path.dirname(m[0]), 'LanInfoPlugin.java'))
+          s = open(p, encoding='utf-8').read()
+          if 'screenOrientation' not in s:
+              s = s.replace('<activity', '<activity android:screenOrientation="sensorLandscape"', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          print('patched', m[0])
+          print(re.findall(r'applicationId[^\n]*', open('android/app/build.gradle', encoding='utf-8').read())[:2])
+          EOF
+          if [ -d android-res ]; then cp -R android-res/. android/app/src/main/res/ && echo "icons in place"; fi
+
+      - name: Build and sign the three APKs
+        run: |
+          set -e
+          mkdir -p realrot-out
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          echo "build-tools: $BT"
+          base64 -d release.keystore.b64 > release.keystore
+          setversion() {
+            python3 - "$1" "$2" <<'EOF'
+          import re, sys
+          vc, vn = sys.argv[1], sys.argv[2]
+          p = 'android/app/build.gradle'
+          s = open(p, encoding='utf-8').read()
+          s = re.sub(r'versionCode\s+\d+', 'versionCode ' + vc, s, count=1)
+          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "' + vn + '"', s, count=1)
+          open(p, 'w', encoding='utf-8').write(s)
+          print([l.strip() for l in s.splitlines() if 'version' in l][:3])
+          EOF
+          }
+          build() {
+            setversion "$1" "$2"
+            (cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon)
+            cp android/app/build/outputs/apk/debug/app-debug.apk "realrot-out/raw-$1.apk"
+            "$BT/zipalign" -f 4 "realrot-out/raw-$1.apk" "realrot-out/al-$1.apk" >/dev/null
+            ls -l "realrot-out/al-$1.apk"
+          }
+          build 100 "3.9"
+          "$BT/apksigner" sign --ks release.keystore --ks-key-alias matamna \
+            --ks-pass "pass:$OLD_KEYPASS" --key-pass "pass:$OLD_KEYPASS" \
+            --out realrot-out/appOld.apk realrot-out/al-100.apk
+          "$BT/apksigner" rotate --out sig/lineage-use.bin \
+            --old-signer --ks release.keystore --ks-key-alias matamna \
+              --ks-pass "pass:$OLD_KEYPASS" --key-pass "pass:$OLD_KEYPASS" \
+            --new-signer --ks sig/matamna-new.jks --ks-key-alias "$NEW_ALIAS" \
+              --ks-pass "pass:$NEW_STOREPASS" --key-pass "pass:$NEW_KEYPASS" \
+            --rotation-min-sdk-version 28
+          echo "lineage bytes: $(stat -c%s sig/lineage-use.bin)"
+          build 101 "3.9"
+          "$BT/apksigner" sign --ks release.keystore --ks-key-alias matamna \
+            --ks-pass "pass:$OLD_KEYPASS" --key-pass "pass:$OLD_KEYPASS" \
+            --next-signer --ks sig/matamna-new.jks --ks-key-alias "$NEW_ALIAS" \
+              --ks-pass "pass:$NEW_STOREPASS" --key-pass "pass:$NEW_KEYPASS" \
+            --lineage sig/lineage-use.bin --rotation-min-sdk-version 28 \
+            --out realrot-out/appRot.apk realrot-out/al-101.apk
+          build 102 "3.9"
+          "$BT/apksigner" sign --ks sig/matamna-new.jks --ks-key-alias "$NEW_ALIAS" \
+            --ks-pass "pass:$NEW_STOREPASS" --key-pass "pass:$NEW_KEYPASS" \
+            --lineage sig/lineage-use.bin --rotation-min-sdk-version 28 \
+            --out realrot-out/appNew.apk realrot-out/al-102.apk
+          echo "--- certificates ---"
+          for f in appOld appRot appNew; do
+            echo "== $f"
+            "$BT/apksigner" verify --print-certs "realrot-out/$f.apk" | grep -i "Signer #1 certificate SHA-256\|Signer #2 certificate SHA-256\|Number of signers" || true
+            "$BT/aapt" dump badging "realrot-out/$f.apk" 2>/dev/null | grep -m1 "package:" || true
+          done
+          ls -l realrot-out
+
+      - name: Real rotation diagnostic (single emulator)
+        timeout-minutes: 35
+        run: |
+          timeout 1900 bash realrot-run.sh realrot-out/appOld.apk realrot-out/appRot.apk realrot-out/appNew.apk
+        continue-on-error: true
+
+      - name: Publish evidence on the test branch
+        if: always()
+        run: |
+          set +e
+          git config user.name "rot-test"
+          git config user.email "rot-test@users.noreply.github.com"
+          git add -f realrot-RESULTS.md realrot-shots sig/lineage-use.bin 2>/dev/null
+          git commit -m "real-rotation evidence (run ${{ github.run_number }}) [skip ci]"
+          git push
+          echo "--- emulator logs ---"
+          tail -40 /tmp/emu-*.log 2>/dev/null | head -80
