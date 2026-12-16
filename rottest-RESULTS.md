@@ -26,3 +26,9 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - screen size (landscape): 2340x1080
 - screenshot: `rottest-shots/2-slot-screen.png`
 - screenshot: `rottest-shots/3-name-field-focused.png`
+- screenshot: `rottest-shots/4-name-typed.png`
+- screenshot: `rottest-shots/5-name-ready.png`
+- screenshot: `rottest-shots/6-after-start-new.png`
+- screenshot: `rottest-shots/7-gameplay.png`
+- storage listing: total 52 drwx------ 2 u0_a167 u0_a167 4096 2026-12-16 09:03 . drwx------ 3 u0_a167 u0_a167 4096 2026-12-16 09:03 .. -rw------- 1 u0_a167 u0_a167 1572 2026-12-16 09:05 000003.log -rw------- 1 u0_a167 u0_a167   16 2026-12-16 09:03 CURRENT -rw------- 1 u0_a167 u0_a167    0 2026-12-16 09:03 LOCK -rw----
+- right after the UI save: `TESTSAVE1` count `0` · slot-key count `3`
