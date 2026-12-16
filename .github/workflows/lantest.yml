@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: lantest
+  group: lantest-2
   cancel-in-progress: false
 
 jobs:
@@ -135,9 +135,13 @@ jobs:
           ls -l rottest-out
 
       - name: Two-device LAN test (host + guest emulators)
-        timeout-minutes: 45
+        timeout-minutes: 40
+        env:
+          OUT: lantest2-out
+          SHOTS: lantest2-shots
+          RES: lantest2-RESULTS.md
         run: |
-          timeout 2600 bash lantest-run.sh rottest-out/v1.apk
+          timeout 2300 bash lantest-run.sh rottest-out/v1.apk
         continue-on-error: true
 
       - name: Publish evidence on the test branch
@@ -146,8 +150,8 @@ jobs:
           set +e
           git config user.name "rot-test"
           git config user.email "rot-test@users.noreply.github.com"
-          git add -f lantest-RESULTS.md lantest-shots 2>/dev/null
-          git commit -m "lantest evidence (run ${{ github.run_number }}) [skip ci]"
+          git add -f lantest2-RESULTS.md lantest2-shots 2>/dev/null
+          git commit -m "lantest2 evidence (run ${{ github.run_number }}) [skip ci]"
           git push
           echo "--- emulator logs ---"
           tail -40 /tmp/emu-*.log 2>/dev/null | head -80
