@@ -85,3 +85,14 @@ code under test: net.js `4cc7f20601111560` · netsrv.js `f6c74d51459fe6f1` · ga
 ## Reconnect: kill the guest app, reopen, join again
 - guest after reconnect: `"{\"mode\":\"client\",\"rtt\":856,\"entered\":true}"` · host guests: `"1"`
 - guest after reconnect: `"{\"mode\":\"client\",\"rtt\":1557,\"entered\":true}"` · host guests: `"1"`
+- guest after reconnect: `"{\"mode\":\"client\",\"rtt\":637,\"entered\":true}"` · host guests: `"1"`
+- guest after reconnect: `"{\"mode\":\"client\",\"rtt\":729,\"entered\":true}"` · host guests: `"1"`
+- guest after reconnect: `"{\"mode\":\"client\",\"rtt\":582,\"entered\":true}"` · host guests: `"1"`
+- guest after reconnect: `"{\"mode\":\"client\",\"rtt\":630,\"entered\":true}"` · host guests: `"1"`
+- guest after reconnect: `"{\"mode\":\"client\",\"rtt\":615,\"entered\":true}"` · host guests: `"1"`
+- guest after reconnect: `"{\"mode\":\"client\",\"rtt\":617,\"entered\":true}"` · host guests: `"1"`
+- guest after reconnect: `"{\"mode\":\"client\",\"rtt\":595,\"entered\":true}"` · host guests: `"1"`
+- guest after reconnect: `"{\"mode\":\"client\",\"rtt\":638,\"entered\":true}"` · host guests: `"1"`
+- guest after reconnect: `"{\"mode\":\"client\",\"rtt\":458,\"entered\":true}"` · host guests: `"1"`
+- guest after reconnect: `"{\"mode\":\"client\",\"rtt\":558,\"entered\":true}"` · host guests: `"1"`
+- guest after reconnect: `"{\"mode\":\"client\",\"rtt\":787,\"entered\":true}"` · host guests: `"1"`
