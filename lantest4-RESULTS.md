@@ -58,3 +58,21 @@ code under test: net.js `cc53270c3979a267` · netsrv.js `ce4d117bf4c06bde` · ga
 - guest state: `"{\"mode\":\"client\",\"joinHost\":\"الشيف\",\"connect\":null,\"rtt\":783}"`
 - guest state: `"{\"mode\":\"client\",\"joinHost\":\"الشيف\",\"connect\":null,\"rtt\":1137}"`
 - guest state: `"{\"mode\":\"client\",\"joinHost\":\"الشيف\",\"connect\":null,\"rtt\":955}"`
+- guest state: `"{\"mode\":\"client\",\"joinHost\":\"الشيف\",\"connect\":null,\"rtt\":860}"`
+- **FAIL**: guest never joined
+- screenshot: `lantest4-shots/4-guest-in-host-restaurant.png`
+
+## Both sides: does each one see the other?
+- host's LAN guest list: `"{\"g1\":{\"x\":0,\"z\":-3.6,\"yaw\":3.14,\"name\":\"الشيف\"}}"`
+- **host sees the guest**
+- after the guest moved, host sees: `"{\"g1\":{\"x\":0,\"z\":-3.6,\"yaw\":3.14,\"name\":\"الشيف\"}}"`
+- **FAIL**: host did not receive the guest's position
+- chefs the guest can see: `"[{\"k\":\"host\",\"x\":0,\"z\":-3.6}]"`
+- **FAIL**: guest did not receive the host's position
+
+## Visible proof on both screens
+- screenshot: `lantest4-shots/5-host-panel-with-guest.png`
+- screenshot: `lantest4-shots/6-host-in-game.png`
+- screenshot: `lantest4-shots/7-guest-in-game.png`
+
+## Reconnect: kill the guest app, reopen, join again
