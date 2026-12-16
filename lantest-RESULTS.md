@@ -17,3 +17,7 @@ code under test: net.js `cc53270c3979a267` · netsrv.js `ce4d117bf4c06bde` · ga
 ## Install and launch on both
 - install on 1080: 1 · adb: device '1080' not found
 - install on emulator-5558: 0 · Install command complete in 3240 ms
+- screenshot: `lantest-shots/1-host-start.png`
+- screenshot: `lantest-shots/2-guest-start.png`
+
+## Does the app expose its WebView to the harness (CDP)?
