@@ -1,0 +1,243 @@
+name: relcand
+
+# Release candidate, built from main's game content, dual-signed with the old key plus the
+# new key and the rotation lineage. Nothing is published: no release, no Pages, no public
+# download. The APK is uploaded as a workflow artifact only, and its hash is reported.
+on:
+  push:
+    paths:
+      - relcand-trigger.txt
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: relcand
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      OLD_KEYPASS: Matamna2026!
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm || echo "::warning::no /dev/kvm"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Use main's game content
+        run: |
+          set -e
+          git fetch --depth=1 origin main
+          git checkout origin/main -- \
+            index.html game.js net.js netsrv.js radio.js audio.js state.js character.js \
+            dishes.js furniture.js settings-ui.js peerjs.min.js capacitor.config.json \
+            package.json package-lock.json android-extra android-res.patch android-res 2>/dev/null || true
+          echo "content from main:"
+          for f in index.html game.js net.js netsrv.js state.js; do echo "  $f $(sha256sum "$f" | cut -c1-16)"; done
+          git log -1 --format='main commit: %H %ci' origin/main
+
+      - name: Decrypt the new signing key in-runner
+        env:
+          NEW_KEY_PASS: ${{ secrets.NEW_KEY_PASS }}
+        run: |
+          set -e
+          if [ -z "${NEW_KEY_PASS:-}" ]; then echo "::error::NEW_KEY_PASS secret is missing"; exit 1; fi
+          mkdir -p sig
+          python3 - <<'EOF'
+          import base64, re, pathlib
+          raw = pathlib.Path('signing/matamna-signing.enc.b64').read_text()
+          def sect(name):
+              m = re.search(r'#' + name + r'\n(.*?)(?=\n#|\Z)', raw, re.S)
+              if not m:
+                  raise SystemExit('missing section ' + name)
+              return ''.join(m.group(1).split())
+          for name, out in [('MATAMNA-KEYSTORE-B64', 'sig/ks.enc'),
+                            ('MATAMNA-LINEAGE-B64', 'sig/lin.enc'),
+                            ('MATAMNA-CREDS-B64', 'sig/creds.enc')]:
+              pathlib.Path(out).write_bytes(base64.b64decode(sect(name)))
+          print('sections decoded')
+          EOF
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in sig/ks.enc -out sig/matamna-new.jks -pass env:NEW_KEY_PASS
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in sig/lin.enc -out sig/lineage.bin -pass env:NEW_KEY_PASS
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in sig/creds.enc -out sig/creds.json -pass env:NEW_KEY_PASS
+          python3 - <<'EOF'
+          import json, os
+          c = json.load(open('sig/creds.json'))
+          with open(os.environ['GITHUB_ENV'], 'a') as f:
+              f.write('NEW_ALIAS=%s\n' % c['alias'])
+              f.write('NEW_STOREPASS=%s\n' % c['storePassword'])
+              f.write('NEW_KEYPASS=%s\n' % c['keyPassword'])
+          print('new key ready, keystore bytes', os.path.getsize('sig/matamna-new.jks'))
+          EOF
+
+      - name: Prepare web dir
+        run: |
+          mkdir -p www
+          cp index.html www/
+          for f in game.js net.js netsrv.js radio.js audio.js state.js character.js dishes.js furniture.js settings-ui.js peerjs.min.js; do
+            if [ -f "$f" ]; then cp "$f" www/; else echo "::error::missing $f"; exit 1; fi
+          done
+          curl -sL -o www/three.min.js https://unpkg.com/three@0.150.1/build/three.min.js
+          SZ=$(stat -c%s www/three.min.js); echo "three.min.js = $SZ bytes"
+          if [ "$SZ" -lt 400000 ]; then echo "::error::three.min.js failed to download"; exit 1; fi
+          python3 - <<'EOF'
+          import re, os
+          p = 'www/index.html'
+          s = open(p, encoding='utf-8').read()
+          stamp = os.environ.get('GITHUB_RUN_NUMBER', '0')
+          s = re.sub(r'\?v=(\d+)', lambda m: '?v=%s.%s' % (m.group(1), stamp), s)
+          open(p, 'w', encoding='utf-8').write(s)
+          print('cache-bust stamp', stamp)
+          EOF
+
+      - name: Capacitor android project (real package id)
+        run: |
+          npm install --no-audit --no-fund --legacy-peer-deps
+          grep -m1 appId capacitor.config.json
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+
+      - name: Patch android project (same edits as the real build)
+        run: |
+          python3 - <<'EOF'
+          import re, os, glob, shutil
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p, encoding='utf-8').read()
+          if 'usesCleartextTraffic' not in s:
+              s = s.replace('<application', '<application android:usesCleartextTraffic="true" android:hardwareAccelerated="true"', 1)
+          if 'networkSecurityConfig' not in s:
+              s = s.replace('android:usesCleartextTraffic="true"', 'android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml/network_security_config"', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          os.makedirs('android/app/src/main/res/xml', exist_ok=True)
+          shutil.copy('android-extra/network_security_config.xml', 'android/app/src/main/res/xml/network_security_config.xml')
+          st = glob.glob('android/app/src/main/res/values/styles.xml')
+          if st:
+              x = open(st[0], encoding='utf-8').read()
+              if 'windowFullscreen' not in x:
+                  add = '    <item name="android:windowFullscreen">true</item>\n    <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>\n  </style>'
+                  x = x.replace('</style>', add, 1)
+              open(st[0], 'w', encoding='utf-8').write(x)
+          m = glob.glob('android/app/src/main/java/**/MainActivity.java', recursive=True)
+          if not m:
+              print('::error::MainActivity.java not found'); raise SystemExit(1)
+          shutil.copy('android-extra/MainActivity.java', m[0])
+          shutil.copy('android-extra/LanInfoPlugin.java', os.path.join(os.path.dirname(m[0]), 'LanInfoPlugin.java'))
+          s = open(p, encoding='utf-8').read()
+          if 'screenOrientation' not in s:
+              s = s.replace('<activity', '<activity android:screenOrientation="sensorLandscape"', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          print('patched', m[0])
+          EOF
+          if [ -d android-res ]; then cp -R android-res/. android/app/src/main/res/ && echo "icons in place"; fi
+
+      - name: Build and sign the release candidate
+        run: |
+          set +e
+          (
+          set -e
+          mkdir -p relcand-out
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          echo "build-tools: $BT"
+          base64 -d release.keystore.b64 > release.keystore
+          echo "old keystore bytes: $(stat -c%s release.keystore)"
+
+          echo "=== download the published 3.9 that players have ==="
+          curl -sL -o relcand-out/base.apk "https://github.com/hasema-vote/matamna-game/releases/download/v41/matamna.apk"
+          ls -l relcand-out/base.apk
+          "$BT/aapt" dump badging relcand-out/base.apk | grep -m1 "^package:"
+          BASE_VC=$("$BT/aapt" dump badging relcand-out/base.apk | grep -m1 "^package:" | grep -o "versionCode='[0-9]*'" | tr -dc '0-9')
+          echo "installed base versionCode: $BASE_VC"
+          NEW_VC=$((BASE_VC + 1))
+          echo "release candidate versionCode: $NEW_VC"
+
+          echo "=== build release candidate ==="
+          python3 - "$NEW_VC" <<'EOF'
+          import re, sys
+          vc = sys.argv[1]
+          p = 'android/app/build.gradle'
+          s = open(p, encoding='utf-8').read()
+          s = re.sub(r'versionCode\s+\d+', 'versionCode ' + vc, s, count=1)
+          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "3.9"', s, count=1)
+          open(p, 'w', encoding='utf-8').write(s)
+          print([l.strip() for l in s.splitlines() if 'version' in l][:3])
+          EOF
+          (cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon)
+          cp android/app/build/outputs/apk/debug/app-debug.apk relcand-out/raw.apk
+          "$BT/zipalign" -f 4 relcand-out/raw.apk relcand-out/aligned.apk
+          ls -l relcand-out/aligned.apk
+
+          echo "=== rotate lineage old -> new ==="
+          "$BT/apksigner" rotate --out sig/lineage-use.bin \
+            --old-signer --ks release.keystore --ks-key-alias matamna \
+              --ks-pass "pass:$OLD_KEYPASS" --key-pass "pass:$OLD_KEYPASS" \
+            --new-signer --ks sig/matamna-new.jks --ks-key-alias "$NEW_ALIAS" \
+              --ks-pass "pass:$NEW_STOREPASS" --key-pass "pass:$NEW_KEYPASS"
+          echo "lineage bytes: $(stat -c%s sig/lineage-use.bin)"
+
+          echo "=== dual-sign: old key + new key with lineage (works on every supported Android) ==="
+          "$BT/apksigner" sign --ks release.keystore --ks-key-alias matamna \
+            --ks-pass "pass:$OLD_KEYPASS" --key-pass "pass:$OLD_KEYPASS" \
+            --next-signer --ks sig/matamna-new.jks --ks-key-alias "$NEW_ALIAS" \
+              --ks-pass "pass:$NEW_STOREPASS" --key-pass "pass:$NEW_KEYPASS" \
+            --lineage sig/lineage-use.bin --rotation-min-sdk-version 28 \
+            --out "relcand-out/matamna-$NEW_VC.apk" relcand-out/aligned.apk
+          echo "=== artifact ==="
+          ls -l "relcand-out/matamna-$NEW_VC.apk"
+          sha256sum "relcand-out/matamna-$NEW_VC.apk"
+          stat -c "size bytes: %s" "relcand-out/matamna-$NEW_VC.apk"
+          "$BT/apksigner" verify --print-certs "relcand-out/matamna-$NEW_VC.apk" | grep -iE "signer|sha-256" | head -8
+          "$BT/aapt" dump badging "relcand-out/matamna-$NEW_VC.apk" | grep -m1 "^package:"
+          echo "NEW_VC=$NEW_VC" >> "$GITHUB_ENV"
+          ) > relcand-build.log 2>&1
+          rc=$?
+          echo "=== build log (tail) ==="
+          tail -60 relcand-build.log
+          exit $rc
+
+      - name: Release candidate on the emulator
+        timeout-minutes: 35
+        run: |
+          timeout 1900 bash relcand-run.sh relcand-out/base.apk "relcand-out/matamna-${NEW_VC}.apk"
+        continue-on-error: true
+
+      - name: Keep the candidate as a workflow artifact (not a release, no public link)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: matamna-release-candidate-${{ github.run_number }}
+          path: relcand-out/matamna-*.apk
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Publish evidence on the test branch
+        if: always()
+        run: |
+          set +e
+          git config user.name "rot-test"
+          git config user.email "rot-test@users.noreply.github.com"
+          ls -l relcand-build.log relcand-RESULTS.md 2>&1 | head -5
+          git add -f relcand-build.log relcand-RESULTS.md 2>&1 | head -5
+          git add -f relcand-shots 2>&1 | head -5
+          git status --short | head -20
+          git commit -m "relcand evidence (run ${{ github.run_number }}) [skip ci]"; echo "commit rc=$?"
+          git push; echo "push rc=$?"
