@@ -32,3 +32,10 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - screenshot: `rottest-shots/7-gameplay.png`
 - storage listing: total 52 drwx------ 2 u0_a167 u0_a167 4096 2026-12-16 08:49 . drwx------ 3 u0_a167 u0_a167 4096 2026-12-16 08:49 .. -rw------- 1 u0_a167 u0_a167 1627 2026-12-16 08:51 000003.log -rw------- 1 u0_a167 u0_a167   16 2026-12-16 08:49 CURRENT -rw------- 1 u0_a167 u0_a167    0 2026-12-16 08:49 LOCK -rw----
 - right after the UI save: `TESTSAVE1` count `0` · slot-key count `3`
+- screenshot: `rottest-shots/8-start-after-restart.png`
+- screenshot: `rottest-shots/9-slot-screen-after-restart.png`
+- after cold restart: `TESTSAVE1` count `0` · slot-key count `3` (screenshot 9 is the game reading its own save)
+- **STOP**: save not found in app data after the restart, so retention cannot be classified
+
+## summary
+stopped before update: save not verifiable
