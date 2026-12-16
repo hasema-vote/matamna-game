@@ -251,18 +251,30 @@
       if (!cands.length) { cb([], 'nogw'); return; }
       var found = [], idx = 0, active = 0, done = false;
       function finish() { if (done) return; done = true; cb(found, 'ok'); }
+      /* آخر غرفة اشتغلت: بنجربها الأول عشان اللقاء يبقى سريع على واي فاي بطيء */
+      var lastRoom = '';
+      try { lastRoom = localStorage.getItem('matamna_last_room') || ''; } catch (e) {}
       function worker() {
         if (done) return;
         if (idx >= cands.length) { if (!active) finish(); return; }
         var h = cands[idx++]; active++;
-        probeName(h + ':' + LP, 650).then(function (nm) {
+        probeName(h + ':' + LP, 1200).then(function (nm) {
           active--;
-          if (nm) { for (var z = 0; z < found.length; z++) if (found[z].addr === h + ':' + LP) return; found.push({ name: nm, addr: h + ':' + LP }); }
+          if (nm) {
+            for (var z = 0; z < found.length; z++) if (found[z].addr === h + ':' + LP) return;
+            found.push({ name: nm, addr: h + ':' + LP });
+            try { localStorage.setItem('matamna_last_room', h + ':' + LP); } catch (e) {}
+          }
           if (idx >= cands.length && !active) finish(); else worker();
         });
       }
+      if (lastRoom && lastRoom !== (gw + ':' + LP)) {
+        probeName(lastRoom, 1500).then(function (nm) {
+          if (nm) { found.push({ name: nm, addr: lastRoom }); finish(); }
+        });
+      }
       for (var k = 0; k < 24; k++) worker();
-      setTimeout(finish, 9000);
+      setTimeout(finish, 16000);
     }).catch(function (e) { cb([], e && e.message === 'bridge' ? 'bridge' : 'error'); });
   };
 
@@ -299,7 +311,7 @@
         if (done || found) return;
         if (idx >= cands.length) { if (!active) finish(); return; }
         var h = cands[idx++]; active++;
-        probePing(h + ':' + LP, 650).then(function (ok) {
+        probePing(h + ':' + LP, 1200).then(function (ok) {
           active--;
           if (ok && !found) { found = h; finish(); return; }
           if (idx >= cands.length && !active) finish();
@@ -308,7 +320,7 @@
       }
       var active = 0;
       for (var k = 0; k < 24; k++) worker();
-      setTimeout(function () { if (!found) finish(); }, 9000);
+      setTimeout(function () { if (!found) finish(); }, 16000);
     }).catch(function (e) { cb(null, e && e.message === 'bridge' ? 'bridge' : 'error'); });
   };
 
