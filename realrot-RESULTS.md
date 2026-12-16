@@ -36,3 +36,8 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - after cold restart on the old-key build: `TESTSAVE1` count `0` · slot-key count `3`
 - update 1 (old + new with rotation lineage): Success
 - **update 1 accepted in place**
+- screenshot: `realrot-shots/10-slot-after-rotation-update.png`
+- after update 1: slot-key count `3`
+- **save survived the rotation update**
+- update 2 (new key only): Install command complete in 175 ms
+- **update 2 accepted in place**
