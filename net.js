@@ -68,7 +68,9 @@
       remotes.p2 = { x: d.x, z: d.z, yaw: d.yaw, name: d.name, carrying: d.carrying, seen: Date.now() };
       if (Net.onRemotePos) Net.onRemotePos('p2', remotes.p2);
     } else if (d.k === 'act') {
-      if (Net.onRemoteAction) Net.onRemoteAction(d.from || 'peer', d.type, d.data);
+      /* المعرّف ممكن يوصل من مسار مختلف — نرجّعه للمفتاح اللي اللعبة بتعرفه */
+      var actId = (d.from && remotes[d.from]) ? d.from : 'p2';
+      if (Net.onRemoteAction) Net.onRemoteAction(actId, d.type, d.data);
     } else if (d.k === 'world') {
       if (Net.applySnapshot) Net.applySnapshot(d.s);
     } else if (d.k === 'hello') {
@@ -83,6 +85,7 @@
     conn = c;
     c.on('open', function () {
       setStatus('متصلين! يلا نطبخ');
+      try { Net.peerId = (peer && peer.id) || c.peer || Net.peerId; } catch (e) {}
       if (role === 'client') { c.send({ k: 'hello' }); }
       if (Net.onConnect) Net.onConnect(role);
     });
@@ -378,6 +381,8 @@
 
   Net.stop = function () {
     if (roomTimer) { clearTimeout(roomTimer); roomTimer = null; }
+    try { if (Net.stopPoll) Net.stopPoll(); } catch (e) {}
+    try { if (window.MATAMNA_NET_RESET_ENTERED) window.MATAMNA_NET_RESET_ENTERED(); } catch (e) {}
     try { if (conn) conn.send({ k: 'bye' }); } catch (e) {}
     try { if (conn) conn.close(); } catch (e) {}
     try { if (peer) peer.destroy(); } catch (e) {}
