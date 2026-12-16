@@ -190,17 +190,31 @@ hrem=$(ev "$H" "JSON.stringify(window.MATAMNA_NET.guestPlayers ? window.MATAMNA_
 say "- host's LAN guest list: \`$hrem\`"
 echo "$hrem" | grep -q 'name' && say "- **host sees the guest**" || fail "host sees no guest"
 
-ev "$G" "window.MATAMNA_NET.players.local.x=5.25; window.MATAMNA_NET.players.local.z=-3.5; 'moved'" >/dev/null
+ev "$G" "window.MATAMNA.player.x=5.25; window.MATAMNA.player.z=-3.5; 'moved'" >/dev/null
 sleep 4
 hrem2=$(ev "$H" "JSON.stringify(window.MATAMNA_NET.guestPlayers ? window.MATAMNA_NET.guestPlayers() : null)")
 say "- after the guest moved, host sees: \`$hrem2\`"
 echo "$hrem2" | grep -q '5.25' && say "- **guest movement reached the host**" || fail "host did not receive the guest's position"
 
-ev "$H" "window.MATAMNA_NET.players.local.x=-4.75; window.MATAMNA_NET.players.local.z=6.5; 'host-moved'" >/dev/null
+ev "$H" "window.MATAMNA.player.x=-4.75; window.MATAMNA.player.z=6.5; 'host-moved'" >/dev/null
 sleep 4
 gsnap=$(ev "$G" "JSON.stringify(Object.keys(window.MATAMNA.remoteChefs()||{}).map(function(k){var m=window.MATAMNA.remoteChefs()[k];return {k:k,x:m&&m.position&&Math.round(m.position.x*100)/100,z:m&&m.position&&Math.round(m.position.z*100)/100}}))")
 say "- chefs the guest can see: \`$gsnap\`"
 echo "$gsnap" | grep -q -- '-4.75' && say "- **host movement reached the guest (a second chef is on the guest's screen)**" || fail "guest did not receive the host's position"
+
+say ""
+say "## A guest action actually runs on the host"
+ev "$H" "window.MATAMNA.stainTest(5.25,-3.5); 'stain'" >/dev/null
+sleep 1
+n1=$(ev "$H" "String((window.MATAMNA.stains()||[]).length)")
+say "- host stains before the guest acts: \`$n1\`"
+ev "$G" "window.MATAMNA_NET.sendAct('tap', null); 'sent'" >/dev/null
+sleep 3
+n2=$(ev "$H" "String((window.MATAMNA.stains()||[]).length)")
+say "- host stains after the guest acted: \`$n2\`"
+a=$(echo "$n1" | tr -dc '0-9'); b=$(echo "$n2" | tr -dc '0-9')
+if [ "${a:-0}" -gt "${b:-0}" ]; then say "- **the guest's action changed the host's world (the stain was cleaned by the guest's tap)**"; else fail "guest action did not reach the host"; fi
+shot "$H" "8-host-after-guest-action"
 
 say ""
 say "## Visible proof on both screens"
