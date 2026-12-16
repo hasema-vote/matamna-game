@@ -50,3 +50,23 @@ code under test: net.js `cc53270c3979a267` · netsrv.js `ce4d117bf4c06bde` · ga
 - guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":663}"`
 - guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":653}"`
 - guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":553}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":634}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":648}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":863}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":488}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":899}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":690}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":733}"`
+- guest state: `"{\"mode\":\"client\",\"joined\":null,\"rtt\":623}"`
+- **FAIL**: guest never joined
+- screenshot: `lantest3-shots/4-guest-in-host-restaurant.png`
+
+## Both sides: does each one see the other?
+- host sees guests: `"[]"`
+- **FAIL**: host sees no guest
+- after the guest moved, host sees: `"[]"`
+- **FAIL**: host did not receive the guest's position
+- guest's snapshot players: `"{\"local\":{\"x\":0,\"z\":-3.6,\"yaw\":3.14,\"name\":\"الشيف\",\"color\":\"#f6f3ea\",\"carrying\":null}}"`
+- **FAIL**: guest did not receive the host's position
+
+## Visible proof on both screens
