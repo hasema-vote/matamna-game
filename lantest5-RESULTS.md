@@ -31,3 +31,15 @@ code under test: net.js `c2f78ae29b4d6387` · netsrv.js `f73256caec41efae` · ga
 - **CDP works** on the host
 
 ## Host: get into the restaurant, then open it to the network
+- screenshot: `lantest5-shots/3-host-gameplay.png`
+- host startServer: `"{\"err\":null,\"urls\":[\"http://10.0.2.16:8080\",\"http://10.0.2.15:8080\"]}"`
+- host address: `10.0.2.16:8080`
+- bridged the host port to this runner: adb forward tcp:8080 tcp:8080 (the guest reaches it at 10.0.2.2:8080)
+
+## Guest: the game's own discovery, then join
+- guest discovery result: `"{\"why\":\"ok\",\"list\":[{\"name\":\"مطعم الشيف\",\"addr\":\"10.0.2.2:8080\"},{\"name\":\"مطعم الشيف\",\"addr\":\"10.0.2.16:8080\"}]}"`
+- guest reach to `10.0.2.2:8080`: `"ok:{\"ok\":true,\"name\":\"مطعم الشيف\",\"port\":8080,\"code\":null}"`
+- guest state: `"{\"mode\":\"client\",\"joinHost\":\"الشيف\",\"connect\":null,\"rtt\":364}"`
+- guest state: `"{\"mode\":\"client\",\"joinHost\":\"الشيف\",\"connect\":null,\"rtt\":364}"`
+- guest state: `"{\"mode\":\"client\",\"joinHost\":\"الشيف\",\"connect\":null,\"rtt\":404}"`
+- guest state: `"{\"mode\":\"client\",\"joinHost\":\"الشيف\",\"connect\":null,\"rtt\":502}"`
