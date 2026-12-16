@@ -22,3 +22,9 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - boot_completed after ~45s: 1
 - **emulator booted** (API 30, headless)
 - install v1 (disposable key A): 0 · Install command complete in 1889 ms
+- screenshot: `rottest-shots/1-start-screen.png`
+- screen size (landscape): 2340x1080
+- tap name field at (1986,306), type TESTSAVE1, tap start at (1986,388)
+- screenshot: `rottest-shots/2-after-start-tap.png`
+- app_webview files: app_webview: Default pref_store variations_seed_new variations_stamp webview_data.lock  app_webview/Default: Cookies Cookies-journal GPUCache IndexedDB Local Storage QuotaManager QuotaManager-journal Web Data Web Data-journal blob_storage  
+- synthetic name `TESTSAVE1` found in app data right after the UI save: `0`
