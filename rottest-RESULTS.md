@@ -25,3 +25,5 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - screenshot: `rottest-shots/1-start-screen.png`
 - screen size (landscape): 2340x1080
 - tap name field at (1986,306), type TESTSAVE1, tap start at (1986,388)
+- screenshot: `rottest-shots/2-slot-screen.png`
+- slot screen: tap name field (1556,510), type TESTSAVE1, tap start-new (1305,510)
