@@ -37,3 +37,10 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - after cold restart: `TESTSAVE1` count `0` · slot-key count `3` (screenshot 9 is the game reading its own save)
 - update install (rotation-signed): Success
 - **in-place update accepted**
+- screenshot: `rottest-shots/10-slot-screen-after-update.png`
+- after the rotation update + relaunch: `TESTSAVE1` count `0` (before update: `0`)
+- after the update: slot-key count `3`
+- **save survived the in-place update**
+
+## summary
+all narrow checks passed
