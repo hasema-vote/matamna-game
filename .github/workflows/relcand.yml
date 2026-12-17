@@ -26,6 +26,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Apply icon assets patch
+        run: |
+          set -e
+          git apply android-res.patch
+          ls -la android-res | head
+          test -f android-res/mipmap-xxxhdpi/ic_launcher.png || { echo "::error::icon assets missing after patch"; exit 1; }
+          echo "icon assets unpacked"
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -44,17 +52,28 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Use main's game content
+      - name: Use main's game content (strict)
         run: |
-          set -e
+          set -euo pipefail
           git fetch --depth=1 origin main
-          git checkout origin/main -- \
-            index.html game.js net.js netsrv.js radio.js audio.js state.js character.js \
-            dishes.js furniture.js settings-ui.js peerjs.min.js capacitor.config.json \
-            package.json package-lock.json android-extra android-res.patch android-res 2>/dev/null || true
-          echo "content from main:"
-          for f in index.html game.js net.js netsrv.js state.js; do echo "  $f $(sha256sum "$f" | cut -c1-16)"; done
-          git log -1 --format='main commit: %H %ci' origin/main
+          echo "main commit: $(git rev-parse origin/main)"
+          for f in index.html game.js net.js netsrv.js radio.js audio.js state.js character.js \
+                   dishes.js furniture.js settings-ui.js peerjs.min.js capacitor.config.json \
+                   package.json package-lock.json android-res.patch; do
+            git checkout origin/main -- "$f"
+          done
+          git checkout origin/main -- android-extra
+          echo "content from main, checked against origin/main:"
+          for f in index.html game.js net.js netsrv.js state.js radio.js audio.js; do
+            a=$(sha256sum "$f" | cut -d' ' -f1)
+            b=$(git show "origin/main:$f" | sha256sum | cut -d' ' -f1)
+            if [ "$a" != "$b" ]; then echo "::error::$f is not the copy from origin/main"; exit 1; fi
+            echo "  $f $a ok"
+          done
+          grep -q 'Net.stopPoll' netsrv.js || { echo "::error::netsrv.js has no stopPoll - this is not the fixed LAN code"; exit 1; }
+          grep -q 'guestPlayers()\[id\]' game.js || { echo "::error::game.js has no LAN guest action routing"; exit 1; }
+          grep -q 'matamna_last_room' net.js || { echo "::error::net.js has no scan changes"; exit 1; }
+          echo "the LAN work is present in the files that will be built"
 
       - name: Decrypt the new signing key in-runner
         env:
@@ -148,7 +167,10 @@ jobs:
           open(p, 'w', encoding='utf-8').write(s)
           print('patched', m[0])
           EOF
-          if [ -d android-res ]; then cp -R android-res/. android/app/src/main/res/ && echo "icons in place"; fi
+          if [ ! -d android-res ]; then echo "::error::android-res missing - icons would fall back to the Capacitor placeholder"; exit 1; fi
+          cp -R android-res/. android/app/src/main/res/
+          ls -l android/app/src/main/res/mipmap-xxxhdpi | head -5
+          echo "icons in place"
 
       - name: Build and sign the release candidate
         run: |
@@ -167,8 +189,8 @@ jobs:
           "$BT/aapt" dump badging relcand-out/base.apk | grep -m1 "^package:"
           BASE_VC=$("$BT/aapt" dump badging relcand-out/base.apk | grep -m1 "^package:" | grep -o "versionCode='[0-9]*'" | tr -dc '0-9')
           echo "installed base versionCode: $BASE_VC"
-          NEW_VC=$((BASE_VC + 2))
-          if [ "$NEW_VC" -le 122 ]; then echo "::error::versionCode $NEW_VC is not above 122"; exit 1; fi
+          NEW_VC=$((BASE_VC + 3))
+          if [ "$NEW_VC" -le 123 ]; then echo "::error::versionCode $NEW_VC is not above 123"; exit 1; fi
           echo "release candidate versionCode: $NEW_VC (must be above the 122 already on the phone)"
 
           echo "=== build release candidate ==="
@@ -178,7 +200,7 @@ jobs:
           p = 'android/app/build.gradle'
           s = open(p, encoding='utf-8').read()
           s = re.sub(r'versionCode\s+\d+', 'versionCode ' + vc, s, count=1)
-          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "3.9.1"', s, count=1)
+          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "3.9.2"', s, count=1)
           open(p, 'w', encoding='utf-8').write(s)
           print([l.strip() for l in s.splitlines() if 'version' in l][:3])
           EOF
@@ -202,7 +224,19 @@ jobs:
               --ks-pass "pass:$NEW_STOREPASS" --key-pass "pass:$NEW_KEYPASS" \
             --lineage sig/lineage-use.bin --rotation-min-sdk-version 28 \
             --out "relcand-out/matamna-$NEW_VC.apk" relcand-out/aligned.apk
-          echo "=== artifact ==="
+          echo "=== launcher icons in the signed APK versus the published build ==="
+          for f in res/mipmap-xxxhdpi-v4/ic_launcher.png res/mipmap-xxhdpi-v4/ic_launcher.png res/mipmap-xhdpi-v4/ic_launcher.png res/mipmap-anydpi-v26/ic_launcher.xml; do
+            a=$(unzip -p relcand-out/base.apk "$f" | sha256sum | cut -d' ' -f1)
+            b=$(unzip -p "relcand-out/matamna-$NEW_VC.apk" "$f" | sha256sum | cut -d' ' -f1)
+            if [ "$a" != "$b" ]; then echo "::error::icon $f differs from the published build ($a vs $b)"; exit 1; fi
+            echo "  icon $f matches the published build"
+          done
+          echo "=== web assets in the signed APK ==="
+          for f in assets/public/game.js assets/public/net.js assets/public/netsrv.js; do
+            echo "  $f $(unzip -p "relcand-out/matamna-$NEW_VC.apk" "$f" | sha256sum | cut -c1-16)"
+          done
+          unzip -p "relcand-out/matamna-$NEW_VC.apk" assets/public/netsrv.js | grep -q 'Net.stopPoll' || { echo "::error::the signed APK does not contain the LAN fixes"; exit 1; }
+          echo "=== artifact ===
           ls -l "relcand-out/matamna-$NEW_VC.apk"
           sha256sum "relcand-out/matamna-$NEW_VC.apk"
           stat -c "size bytes: %s" "relcand-out/matamna-$NEW_VC.apk"
