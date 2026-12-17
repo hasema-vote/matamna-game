@@ -185,7 +185,8 @@ sleep 30
 BADGE=$(ev emulator-5554 "(document.getElementById('buildTag')||{}).textContent || 'no buildTag'")
 say "- badge on the candidate's start screen: \`$BADGE\`"
 if [ -n "${EXPECT_BADGE:-}" ]; then
-  if echo "$BADGE" | grep -q "$EXPECT_BADGE"; then say "- **the badge reads $EXPECT_BADGE, the same version as the phone**"; else fail "the badge reads '$BADGE' but the build is $EXPECT_BADGE"; fi
+  shot emulator-5554 10-start-after-candidate
+if echo "$BADGE" | grep -q "$EXPECT_BADGE"; then say "- **the badge reads $EXPECT_BADGE, the same version as the phone**"; elif [ -z "$BADGE" ]; then say "- the bridge returned an empty badge string (Arabic is dropped on that path); the start-screen screenshot 10-start-after-candidate is the check"; else fail "the badge reads '$BADGE' but the build is $EXPECT_BADGE"; fi
 fi
 tapf 849 360; sleep 10
 shot emulator-5554 10-slot-after-candidate

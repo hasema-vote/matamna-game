@@ -24,6 +24,7 @@ mkdir -p "$OUT" "$SHOTS" "$SHOTS/walk" "$OUT/js"; : > "$RES"
 FAILED=0
 
 say() { echo "$*" | tee -a "$RES"; }
+unesc() { printf '%s' "$1" | sed 's/\\"/"/g'; }
 fail() { say "- **FAIL**: $*"; FAILED=1; }
 shot() { "$ADB" -s "$1" exec-out screencap -p > "$SHOTS/$2.png" 2>/dev/null; say "- screenshot: \`$SHOTS/$2.png\`"; }
 
@@ -184,10 +185,43 @@ face() { # serial targetX targetZ
 }
 say "- host looking at the guest: \`$(face "$H" 0 2.0)\`"
 say "- guest looking at the host: \`$(face "$G" 0 5.2)\`"
+tagprobe() { ev "$1" "(function(){var t=document.querySelector('.tag.ptag'); if(!t) return 'no tag element'; var cs=getComputedStyle(t); return JSON.stringify({text:t.textContent,display:cs.display,opacity:cs.opacity,left:cs.left,top:cs.top,font:cs.fontSize});})()"; }
+HTAG=$(tagprobe "$H")
+GTAG=$(tagprobe "$G")
+say "- the host's tag element: \`$(unesc "$HTAG")\`"
+say "- the guest's tag element: \`$(unesc "$GTAG")\`"
 sleep 2
 shot "$H" "3-host-sees-guest-name"
 shot "$G" "4-guest-sees-host-name"
 
+say ""
+say "## where the guest can actually walk"
+gpos() { ev "$G" "(function(){var p=window.MATAMNA.player; return JSON.stringify({x:+p.x.toFixed(2),z:+p.z.toFixed(2)});})()"; }
+press() {
+ if [ "$2" = "down" ]; then
+ ev "$G" "(function(){window.dispatchEvent(new KeyboardEvent('keydown',{key:'$1'})); document.dispatchEvent(new KeyboardEvent('keydown',{key:'$1'})); return 'down';})()" >/dev/null
+ else
+ ev "$G" "(function(){window.dispatchEvent(new KeyboardEvent('keyup',{key:'$1'})); document.dispatchEvent(new KeyboardEvent('keyup',{key:'$1'})); return 'up';})()" >/dev/null
+ fi
+}
+try_spot() {
+ ev "$G" "(function(){var p=window.MATAMNA.player; p.x=$1; p.z=$2; return 'placed';})()" >/dev/null
+ sleep 1
+ local b a
+ b=$(unesc "$(gpos)")
+ press a down
+ sleep 1.4
+ press a up
+ a=$(unesc "$(gpos)")
+ say "- spot $1,$2: before \`$b\` after \`$a\`"
+ [ "$b" != "$a" ] && return 0
+ return 1
+}
+WALKSPOT=""
+for sp in "0 0" "2.5 0" "-2.5 0" "0 3.5" "0 -2.5" "4 2"; do
+ if try_spot $sp; then WALKSPOT="$sp"; break; fi
+done
+[ -n "$WALKSPOT" ] && say "- **the guest walks, at spot $WALKSPOT**" || fail "the guest did not move on any spot: key input or collision"
 say ""
 say "## B. walking on real key input"
 chef() { ev "$H" "(function(){var r=window.MATAMNA.remoteChefs(); var k=Object.keys(r)[0]; if(!k) return 'no chef'; var u=r[k].userData; return JSON.stringify({legs:(u.legs||[]).map(function(x){return +x.rotation.x.toFixed(3)}), arms:(u.arms||[]).map(function(x){return +x.rotation.x.toFixed(3)}), walk:+(u.walkAmt||0).toFixed(2), y:+r[k].position.y.toFixed(3)});})()"; }
@@ -210,6 +244,10 @@ walk_burst a 6
 walk_burst d 6
 walk_burst a 4
 say "- captured $((n-1)) frames from the host's screen while the guest walked"
+GPNOW=$(gpos)
+say "- the guest's own position now: \`$(unesc "$GPNOW")\`"
+HOSTSEES=$(ev "$H" "(function(){var r=window.MATAMNA.remoteChefs(); var k=Object.keys(r)[0]; if(!k) return 'no chef'; return JSON.stringify({x:+r[k].position.x.toFixed(2),z:+r[k].position.z.toFixed(2)});})()")
+say "- the host's copy of the guest now: \`$(unesc "$HOSTSEES")\`"
 
 say ""
 say "## C. both avatars on the same spot: nothing may float"
@@ -217,7 +255,8 @@ ev "$G" "(function(){var p=window.MATAMNA.player; p.x=0; p.z=5.2; return 'guest 
 sleep 3
 vis=$(ev "$H" "JSON.stringify(Object.keys(window.MATAMNA.remoteChefs()).map(function(k){return {id:k, visible: window.MATAMNA.remoteChefs()[k].visible};}))")
 say "- the host's view of the guest when they stand together: \`$vis\`"
-echo "$vis" | grep -q '"visible":false' && say "- **the guest's avatar is hidden when the camera is inside it**" || fail "the avatar is still drawn inside the camera"
+visU=$(unesc "$vis")
+echo "$visU" | grep -q '"visible":false' && say "- **the guest's avatar is hidden when the camera is inside it**" || fail "the avatar is still drawn inside the camera"
 shot "$H" "6-same-spot-nothing-floating"
 ev "$G" "(function(){var p=window.MATAMNA.player; p.x=1.7; p.z=4.4; return 'guest stepped aside';})()" >/dev/null
 sleep 3
