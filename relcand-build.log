@@ -1,7 +1,7 @@
 build-tools: /usr/local/lib/android/sdk/build-tools/37.0.0
 old keystore bytes: 2698
 === download the published 3.9 that players have ===
--rw-r--r-- 1 runner runner 4425718 Dec 17 08:00 relcand-out/base.apk
+-rw-r--r-- 1 runner runner 4425718 Dec 17 08:06 relcand-out/base.apk
 package: name='com.hasema.matamna' versionCode='121' versionName='3.8' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
 installed base versionCode: 121
 release candidate versionCode: 123 (must be above the 122 already on the phone)
@@ -22,182 +22,423 @@ For more details see https://docs.gradle.org/8.11.1/release-notes.html
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
 
-> Configure project :app
-WARNING: Using flatDir should be avoided because it doesn't support any meta-data formats.
+FAILURE: Build failed with an exception.
 
-> Configure project :capacitor-cordova-android-plugins
-WARNING: Using flatDir should be avoided because it doesn't support any meta-data formats.
+* What went wrong:
+A problem occurred configuring root project 'android'.
+> Could not resolve all artifacts for configuration 'classpath'.
+   > Could not find org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.20.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk8/1.9.20/kotlin-stdlib-jdk8-1.9.20.pom
+       - https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk8/1.9.20/kotlin-stdlib-jdk8-1.9.20.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:gradle-settings-api:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdk-common:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:repository:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:aaptcompiler:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.analytics-library:shared:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.lint:lint-model:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > androidx.databinding:databinding-compiler-common:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-test-plugin-host-emulator-control-proto:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-test-plugin-host-retention-proto:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:builder:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:builder-model:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:gradle-api:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdk-common:31.7.2 > com.android.tools:common:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:builder:8.7.2 > com.android.tools.analytics-library:tracker:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:builder:8.7.2 > com.android.tools.build:manifest-merger:31.7.2
+   > Could not find org.apache.httpcomponents:httpmime:4.5.6.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/apache/httpcomponents/httpmime/4.5.6/httpmime-4.5.6.pom
+       - https://repo.maven.apache.org/maven2/org/apache/httpcomponents/httpmime/4.5.6/httpmime-4.5.6.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdklib:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.analytics-library:crash:31.7.2
+   > Could not find commons-io:commons-io:2.13.0.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/commons-io/commons-io/2.13.0/commons-io-2.13.0.pom
+       - https://repo.maven.apache.org/maven2/commons-io/commons-io/2.13.0/commons-io-2.13.0.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > androidx.databinding:databinding-compiler-common:8.7.2
+   > Could not find org.ow2.asm:asm:9.6.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/ow2/asm/asm/9.6/asm-9.6.pom
+       - https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.6/asm-9.6.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.lint:lint-typedef-remover:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:gradle-api:8.7.2
+   > Could not find org.ow2.asm:asm-analysis:9.6.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/ow2/asm/asm-analysis/9.6/asm-analysis-9.6.pom
+       - https://repo.maven.apache.org/maven2/org/ow2/asm/asm-analysis/9.6/asm-analysis-9.6.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+   > Could not find org.ow2.asm:asm-commons:9.6.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/ow2/asm/asm-commons/9.6/asm-commons-9.6.pom
+       - https://repo.maven.apache.org/maven2/org/ow2/asm/asm-commons/9.6/asm-commons-9.6.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:builder:8.7.2
+   > Could not find org.ow2.asm:asm-util:9.6.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/ow2/asm/asm-util/9.6/asm-util-9.6.pom
+       - https://repo.maven.apache.org/maven2/org/ow2/asm/asm-util/9.6/asm-util-9.6.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+   > Could not find org.bouncycastle:bcpkix-jdk18on:1.77.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/bouncycastle/bcpkix-jdk18on/1.77/bcpkix-jdk18on-1.77.pom
+       - https://repo.maven.apache.org/maven2/org/bouncycastle/bcpkix-jdk18on/1.77/bcpkix-jdk18on-1.77.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdk-common:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:builder:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:builder:8.7.2 > com.android.tools.build:apkzlib:8.7.2
+   > Could not find org.glassfish.jaxb:jaxb-runtime:2.3.2.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/glassfish/jaxb/jaxb-runtime/2.3.2/jaxb-runtime-2.3.2.pom
+       - https://repo.maven.apache.org/maven2/org/glassfish/jaxb/jaxb-runtime/2.3.2/jaxb-runtime-2.3.2.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdk-common:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdklib:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:repository:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > androidx.databinding:databinding-compiler-common:8.7.2
+   > Could not find net.sf.jopt-simple:jopt-simple:4.9.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/net/sf/jopt-simple/jopt-simple/4.9/jopt-simple-4.9.pom
+       - https://repo.maven.apache.org/maven2/net/sf/jopt-simple/jopt-simple/4.9/jopt-simple-4.9.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+   > Could not find com.squareup:javapoet:1.10.0.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/com/squareup/javapoet/1.10.0/javapoet-1.10.0.pom
+       - https://repo.maven.apache.org/maven2/com/squareup/javapoet/1.10.0/javapoet-1.10.0.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > androidx.databinding:databinding-compiler-common:8.7.2
+   > Could not find com.google.protobuf:protobuf-java:3.22.3.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/com/google/protobuf/protobuf-java/3.22.3/protobuf-java-3.22.3.pom
+       - https://repo.maven.apache.org/maven2/com/google/protobuf/protobuf-java/3.22.3/protobuf-java-3.22.3.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdk-common:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.ddms:ddmlib:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:aapt2-proto:8.7.2-12006047
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:aaptcompiler:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-device-provider-ddmlib-proto:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-device-provider-gradle-proto:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-device-provider-profile-proto:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-test-plugin-host-additional-test-output-proto:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-test-plugin-host-coverage-proto:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-test-plugin-host-emulator-control-proto:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-test-plugin-host-logcat-proto:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-test-plugin-host-apk-installer-proto:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-test-plugin-host-retention-proto:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-test-plugin-result-listener-gradle-proto:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:bundletool:1.17.1
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.analytics-library:shared:31.7.2 > com.android.tools.analytics-library:protos:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:builder:8.7.2 > com.android.tools.analytics-library:tracker:31.7.2
+   > Could not find com.google.protobuf:protobuf-java-util:3.22.3.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/com/google/protobuf/protobuf-java-util/3.22.3/protobuf-java-util-3.22.3.pom
+       - https://repo.maven.apache.org/maven2/com/google/protobuf/protobuf-java-util/3.22.3/protobuf-java-util-3.22.3.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:bundletool:1.17.1
+   > Could not find com.google.code.gson:gson:2.10.1.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom
+       - https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdk-common:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdklib:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.analytics-library:shared:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > androidx.databinding:databinding-compiler-common:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-test-plugin-result-listener-gradle-proto:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:builder:8.7.2 > com.android.tools.build:manifest-merger:31.7.2
+   > Could not find io.grpc:grpc-core:1.57.0.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/io/grpc/grpc-core/1.57.0/grpc-core-1.57.0.pom
+       - https://repo.maven.apache.org/maven2/io/grpc/grpc-core/1.57.0/grpc-core-1.57.0.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-test-plugin-result-listener-gradle-proto:31.7.2
+   > Could not find io.grpc:grpc-netty:1.57.0.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/io/grpc/grpc-netty/1.57.0/grpc-netty-1.57.0.pom
+       - https://repo.maven.apache.org/maven2/io/grpc/grpc-netty/1.57.0/grpc-netty-1.57.0.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-test-plugin-result-listener-gradle-proto:31.7.2
+   > Could not find io.grpc:grpc-protobuf:1.57.0.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/io/grpc/grpc-protobuf/1.57.0/grpc-protobuf-1.57.0.pom
+       - https://repo.maven.apache.org/maven2/io/grpc/grpc-protobuf/1.57.0/grpc-protobuf-1.57.0.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-test-plugin-result-listener-gradle-proto:31.7.2
+   > Could not find io.grpc:grpc-stub:1.57.0.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/io/grpc/grpc-stub/1.57.0/grpc-stub-1.57.0.pom
+       - https://repo.maven.apache.org/maven2/io/grpc/grpc-stub/1.57.0/grpc-stub-1.57.0.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-test-plugin-result-listener-gradle-proto:31.7.2
+   > Could not find com.google.crypto.tink:tink:1.7.0.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/com/google/crypto/tink/tink/1.7.0/tink-1.7.0.pom
+       - https://repo.maven.apache.org/maven2/com/google/crypto/tink/tink/1.7.0/tink-1.7.0.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+   > Could not find com.google.flatbuffers:flatbuffers-java:1.12.0.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/com/google/flatbuffers/flatbuffers-java/1.12.0/flatbuffers-java-1.12.0.pom
+       - https://repo.maven.apache.org/maven2/com/google/flatbuffers/flatbuffers-java/1.12.0/flatbuffers-java-1.12.0.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+   > Could not find org.tensorflow:tensorflow-lite-metadata:0.1.0-rc2.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/tensorflow/tensorflow-lite-metadata/0.1.0-rc2/tensorflow-lite-metadata-0.1.0-rc2.pom
+       - https://repo.maven.apache.org/maven2/org/tensorflow/tensorflow-lite-metadata/0.1.0-rc2/tensorflow-lite-metadata-0.1.0-rc2.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2
+   > Could not find com.google.code.gson:gson:2.10.1.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom
+       - https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom
+     Required by:
+         root project : > com.google.gms:google-services:4.4.2
+   > Could not find com.google.guava:guava:32.0.1-jre.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/com/google/guava/guava/32.0.1-jre/guava-32.0.1-jre.pom
+       - https://repo.maven.apache.org/maven2/com/google/guava/guava/32.0.1-jre/guava-32.0.1-jre.pom
+     Required by:
+         root project : > com.google.gms:google-services:4.4.2
+         root project : > com.google.gms:google-services:4.4.2 > com.google.android.gms:strict-version-matcher-plugin:1.2.4
+   > Could not find org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.20.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk8/1.9.20/kotlin-stdlib-jdk8-1.9.20.pom
+       - https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk8/1.9.20/kotlin-stdlib-jdk8-1.9.20.pom
+     Required by:
+         root project : > com.google.gms:google-services:4.4.2
+   > Could not find com.google.guava:guava:32.0.1-jre.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/com/google/guava/guava/32.0.1-jre/guava-32.0.1-jre.pom
+       - https://repo.maven.apache.org/maven2/com/google/guava/guava/32.0.1-jre/guava-32.0.1-jre.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdk-common:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:aaptcompiler:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.analytics-library:crash:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.analytics-library:shared:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.lint:lint-typedef-remover:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > androidx.databinding:databinding-compiler-common:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:builder-test-api:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-test-plugin-result-listener-gradle-proto:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:bundletool:1.17.1
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:gradle-api:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdk-common:31.7.2 > com.android.tools:common:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:builder:8.7.2 > com.android.tools.analytics-library:tracker:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:builder:8.7.2 > com.android.tools.build:apkzlib:8.7.2
+   > Could not find javax.inject:javax.inject:1.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/javax/inject/javax.inject/1/javax.inject-1.pom
+       - https://repo.maven.apache.org/maven2/javax/inject/javax.inject/1/javax.inject-1.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdk-common:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:bundletool:1.17.1
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:builder:8.7.2
+   > Could not find net.sf.kxml:kxml2:2.3.0.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/net/sf/kxml/kxml2/2.3.0/kxml2-2.3.0.pom
+       - https://repo.maven.apache.org/maven2/net/sf/kxml/kxml2/2.3.0/kxml2-2.3.0.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdk-common:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.ddms:ddmlib:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.lint:lint-model:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.layoutlib:layoutlib-api:31.7.2
+   > Could not find org.bouncycastle:bcprov-jdk18on:1.77.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/bouncycastle/bcprov-jdk18on/1.77/bcprov-jdk18on-1.77.pom
+       - https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/1.77/bcprov-jdk18on-1.77.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdk-common:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:builder:8.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:builder:8.7.2 > com.android.tools.build:apkzlib:8.7.2
+   > Could not find org.jetbrains.intellij.deps:trove4j:1.0.20200330.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/jetbrains/intellij/deps/trove4j/1.0.20200330/trove4j-1.0.20200330.pom
+       - https://repo.maven.apache.org/maven2/org/jetbrains/intellij/deps/trove4j/1.0.20200330/trove4j-1.0.20200330.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdk-common:31.7.2
+   > Could not find org.jetbrains.kotlin:kotlin-reflect:1.9.20.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/jetbrains/kotlin/kotlin-reflect/1.9.20/kotlin-reflect-1.9.20.pom
+       - https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-reflect/1.9.20/kotlin-reflect-1.9.20.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdk-common:31.7.2
+   > Could not find org.apache.commons:commons-compress:1.21.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/apache/commons/commons-compress/1.21/commons-compress-1.21.pom
+       - https://repo.maven.apache.org/maven2/org/apache/commons/commons-compress/1.21/commons-compress-1.21.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdklib:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:repository:31.7.2
+   > Could not find org.apache.httpcomponents:httpcore:4.4.16.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/apache/httpcomponents/httpcore/4.4.16/httpcore-4.4.16.pom
+       - https://repo.maven.apache.org/maven2/org/apache/httpcomponents/httpcore/4.4.16/httpcore-4.4.16.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdklib:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.analytics-library:crash:31.7.2
+   > Could not find com.google.jimfs:jimfs:1.1.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/com/google/jimfs/jimfs/1.1/jimfs-1.1.pom
+       - https://repo.maven.apache.org/maven2/com/google/jimfs/jimfs/1.1/jimfs-1.1.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:repository:31.7.2
+   > Could not find com.sun.activation:javax.activation:1.2.0.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/com/sun/activation/javax.activation/1.2.0/javax.activation-1.2.0.pom
+       - https://repo.maven.apache.org/maven2/com/sun/activation/javax.activation/1.2.0/javax.activation-1.2.0.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:repository:31.7.2
+   > Could not find org.jetbrains:annotations:23.0.0.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0.pom
+       - https://repo.maven.apache.org/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.ddms:ddmlib:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.layoutlib:layoutlib-api:31.7.2
+   > Could not find org.apache.httpcomponents:httpclient:4.5.14.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/apache/httpcomponents/httpclient/4.5.14/httpclient-4.5.14.pom
+       - https://repo.maven.apache.org/maven2/org/apache/httpcomponents/httpclient/4.5.14/httpclient-4.5.14.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.analytics-library:crash:31.7.2
+   > Could not find net.java.dev.jna:jna-platform:5.6.0.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/net/java/dev/jna/jna-platform/5.6.0/jna-platform-5.6.0.pom
+       - https://repo.maven.apache.org/maven2/net/java/dev/jna/jna-platform/5.6.0/jna-platform-5.6.0.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.analytics-library:shared:31.7.2
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools:sdk-common:31.7.2 > com.android.tools:common:31.7.2
+   > Could not find com.googlecode.juniversalchardet:juniversalchardet:1.0.3.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/com/googlecode/juniversalchardet/juniversalchardet/1.0.3/juniversalchardet-1.0.3.pom
+       - https://repo.maven.apache.org/maven2/com/googlecode/juniversalchardet/juniversalchardet/1.0.3/juniversalchardet-1.0.3.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > androidx.databinding:databinding-compiler-common:8.7.2
+   > Could not find javax.annotation:javax.annotation-api:1.3.2.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/javax/annotation/javax.annotation-api/1.3.2/javax.annotation-api-1.3.2.pom
+       - https://repo.maven.apache.org/maven2/javax/annotation/javax.annotation-api/1.3.2/javax.annotation-api-1.3.2.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.utp:android-test-plugin-result-listener-gradle-proto:31.7.2
+   > Could not find com.google.auto.value:auto-value-annotations:1.6.2.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/com/google/auto/value/auto-value-annotations/1.6.2/auto-value-annotations-1.6.2.pom
+       - https://repo.maven.apache.org/maven2/com/google/auto/value/auto-value-annotations/1.6.2/auto-value-annotations-1.6.2.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:bundletool:1.17.1
+   > Could not find com.google.errorprone:error_prone_annotations:2.3.1.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/com/google/errorprone/error_prone_annotations/2.3.1/error_prone_annotations-2.3.1.pom
+       - https://repo.maven.apache.org/maven2/com/google/errorprone/error_prone_annotations/2.3.1/error_prone_annotations-2.3.1.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:bundletool:1.17.1
+   > Could not find com.google.dagger:dagger:2.28.3.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/com/google/dagger/dagger/2.28.3/dagger-2.28.3.pom
+       - https://repo.maven.apache.org/maven2/com/google/dagger/dagger/2.28.3/dagger-2.28.3.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:bundletool:1.17.1
+   > Could not find org.bitbucket.b_c:jose4j:0.9.5.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/bitbucket/b_c/jose4j/0.9.5/jose4j-0.9.5.pom
+       - https://repo.maven.apache.org/maven2/org/bitbucket/b_c/jose4j/0.9.5/jose4j-0.9.5.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:bundletool:1.17.1
+   > Could not find org.slf4j:slf4j-api:1.7.30.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/slf4j/slf4j-api/1.7.30/slf4j-api-1.7.30.pom
+       - https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/1.7.30/slf4j-api-1.7.30.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:bundletool:1.17.1
+   > Could not find com.google.code.gson:gson:2.10.1.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom
+       - https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build.jetifier:jetifier-core:1.0.0-beta10
+   > Could not find org.jetbrains.kotlin:kotlin-stdlib:1.3.71.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.3.71/kotlin-stdlib-1.3.71.pom
+       - https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.3.71/kotlin-stdlib-1.3.71.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build.jetifier:jetifier-core:1.0.0-beta10
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build.jetifier:jetifier-processor:1.0.0-beta10
+   > Could not find org.ow2.asm:asm:9.6.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/ow2/asm/asm/9.6/asm-9.6.pom
+       - https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.6/asm-9.6.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build.jetifier:jetifier-processor:1.0.0-beta10
+   > Could not find org.ow2.asm:asm-util:9.6.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/ow2/asm/asm-util/9.6/asm-util-9.6.pom
+       - https://repo.maven.apache.org/maven2/org/ow2/asm/asm-util/9.6/asm-util-9.6.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build.jetifier:jetifier-processor:1.0.0-beta10
+   > Could not find org.ow2.asm:asm-commons:9.6.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/ow2/asm/asm-commons/9.6/asm-commons-9.6.pom
+       - https://repo.maven.apache.org/maven2/org/ow2/asm/asm-commons/9.6/asm-commons-9.6.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build.jetifier:jetifier-processor:1.0.0-beta10
+   > Could not find org.jdom:jdom2:2.0.6.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/jdom/jdom2/2.0.6/jdom2-2.0.6.pom
+       - https://repo.maven.apache.org/maven2/org/jdom/jdom2/2.0.6/jdom2-2.0.6.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build.jetifier:jetifier-processor:1.0.0-beta10
+   > Could not find commons-codec:commons-codec:1.10.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/commons-codec/commons-codec/1.10/commons-codec-1.10.pom
+       - https://repo.maven.apache.org/maven2/commons-codec/commons-codec/1.10/commons-codec-1.10.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:builder:8.7.2
+   > Could not find com.squareup:javawriter:2.5.0.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom
+       - https://repo.maven.apache.org/maven2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom
+     Required by:
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:builder:8.7.2
+   > Could not find com.google.code.findbugs:jsr305:3.0.2.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom
+       - https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom
+     Required by:
+         root project : > com.google.gms:google-services:4.4.2 > com.google.android.gms:strict-version-matcher-plugin:1.2.4
+         root project : > com.android.tools.build:gradle:8.7.2 > com.android.tools.build:builder:8.7.2 > com.android.tools.build:apkzlib:8.7.2
+   > Could not find org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.20.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk8/1.9.20/kotlin-stdlib-jdk8-1.9.20.pom
+       - https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk8/1.9.20/kotlin-stdlib-jdk8-1.9.20.pom
+     Required by:
+         root project : > com.google.gms:google-services:4.4.2 > com.google.android.gms:strict-version-matcher-plugin:1.2.4
 
-> Task :app:preBuild UP-TO-DATE
-> Task :app:preDebugBuild UP-TO-DATE
-> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
-> Task :app:javaPreCompileDebug
-> Task :cantoo-capacitor-http-server:preBuild UP-TO-DATE
-> Task :cantoo-capacitor-http-server:preDebugBuild UP-TO-DATE
-> Task :capacitor-android:preBuild UP-TO-DATE
-> Task :capacitor-android:preDebugBuild UP-TO-DATE
-> Task :cantoo-capacitor-http-server:writeDebugAarMetadata
-> Task :capacitor-android:writeDebugAarMetadata
-> Task :capacitor-cordova-android-plugins:preBuild UP-TO-DATE
-> Task :capacitor-cordova-android-plugins:preDebugBuild UP-TO-DATE
-> Task :capacitor-cordova-android-plugins:writeDebugAarMetadata
-> Task :app:generateDebugResValues
-> Task :cantoo-capacitor-http-server:generateDebugResValues
-> Task :app:checkDebugAarMetadata
-> Task :cantoo-capacitor-http-server:generateDebugResources
-> Task :cantoo-capacitor-http-server:packageDebugResources
-> Task :capacitor-android:generateDebugResValues
-> Task :capacitor-android:generateDebugResources
-> Task :capacitor-android:packageDebugResources
-> Task :capacitor-cordova-android-plugins:generateDebugResValues
-> Task :capacitor-cordova-android-plugins:generateDebugResources
-> Task :capacitor-cordova-android-plugins:packageDebugResources
-> Task :app:mapDebugSourceSetPaths
-> Task :app:generateDebugResources
-> Task :app:packageDebugResources
-> Task :app:mergeDebugResources
-> Task :app:createDebugCompatibleScreenManifests
-> Task :app:extractDeepLinksDebug
-> Task :cantoo-capacitor-http-server:extractDeepLinksDebug
-> Task :capacitor-android:extractDeepLinksDebug
-> Task :capacitor-cordova-android-plugins:extractDeepLinksDebug
-> Task :app:parseDebugLocalResources
-> Task :capacitor-android:processDebugManifest
-> Task :cantoo-capacitor-http-server:processDebugManifest
-> Task :capacitor-cordova-android-plugins:processDebugManifest
-> Task :cantoo-capacitor-http-server:compileDebugLibraryResources
-> Task :app:processDebugMainManifest
-> Task :app:processDebugManifest
-> Task :app:processDebugManifestForPackage
-> Task :cantoo-capacitor-http-server:parseDebugLocalResources
-> Task :capacitor-android:compileDebugLibraryResources
-> Task :capacitor-android:parseDebugLocalResources
-> Task :capacitor-cordova-android-plugins:compileDebugLibraryResources
-> Task :cantoo-capacitor-http-server:checkKotlinGradlePluginConfigurationErrors
-> Task :capacitor-android:generateDebugRFile
-> Task :capacitor-cordova-android-plugins:parseDebugLocalResources
-> Task :capacitor-android:javaPreCompileDebug
-> Task :cantoo-capacitor-http-server:generateDebugRFile
-> Task :cantoo-capacitor-http-server:javaPreCompileDebug
-> Task :capacitor-cordova-android-plugins:generateDebugRFile
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
 
-> Task :capacitor-android:compileDebugJavaWithJavac
-Note: Some input files use unchecked or unsafe operations.
-Note: Recompile with -Xlint:unchecked for details.
-
-> Task :capacitor-cordova-android-plugins:javaPreCompileDebug
-> Task :capacitor-android:bundleLibCompileToJarDebug
-> Task :app:mergeDebugShaders
-> Task :app:processDebugResources
-> Task :capacitor-cordova-android-plugins:compileDebugJavaWithJavac NO-SOURCE
-> Task :app:compileDebugShaders NO-SOURCE
-> Task :capacitor-cordova-android-plugins:bundleLibCompileToJarDebug
-> Task :app:generateDebugAssets UP-TO-DATE
-> Task :cantoo-capacitor-http-server:mergeDebugShaders
-> Task :cantoo-capacitor-http-server:compileDebugShaders NO-SOURCE
-> Task :cantoo-capacitor-http-server:generateDebugAssets UP-TO-DATE
-> Task :cantoo-capacitor-http-server:packageDebugAssets
-> Task :capacitor-android:mergeDebugShaders
-> Task :capacitor-android:compileDebugShaders NO-SOURCE
-> Task :capacitor-android:generateDebugAssets UP-TO-DATE
-> Task :capacitor-android:packageDebugAssets
-> Task :capacitor-cordova-android-plugins:mergeDebugShaders
-> Task :capacitor-cordova-android-plugins:compileDebugShaders NO-SOURCE
-> Task :capacitor-cordova-android-plugins:generateDebugAssets UP-TO-DATE
-> Task :capacitor-cordova-android-plugins:packageDebugAssets
-> Task :app:mergeDebugAssets
-> Task :capacitor-android:bundleLibRuntimeToJarDebug
-> Task :app:compressDebugAssets
-> Task :capacitor-cordova-android-plugins:bundleLibRuntimeToJarDebug
-> Task :app:desugarDebugFileDependencies
-> Task :app:processDebugJavaRes NO-SOURCE
-> Task :capacitor-android:processDebugJavaRes NO-SOURCE
-> Task :capacitor-cordova-android-plugins:processDebugJavaRes NO-SOURCE
-> Task :app:mergeDebugJniLibFolders
-> Task :cantoo-capacitor-http-server:mergeDebugJniLibFolders
-> Task :app:checkDebugDuplicateClasses
-> Task :cantoo-capacitor-http-server:mergeDebugNativeLibs NO-SOURCE
-> Task :cantoo-capacitor-http-server:compileDebugKotlin
-> Task :cantoo-capacitor-http-server:compileDebugJavaWithJavac NO-SOURCE
-> Task :cantoo-capacitor-http-server:bundleLibRuntimeToJarDebug
-> Task :cantoo-capacitor-http-server:bundleLibCompileToJarDebug
-> Task :cantoo-capacitor-http-server:processDebugJavaRes
-
-> Task :app:compileDebugJavaWithJavac
-Note: /home/runner/work/matamna-game/matamna-game/android/app/src/main/java/com/hasema/matamna/LanInfoPlugin.java uses or overrides a deprecated API.
-Note: Recompile with -Xlint:deprecation for details.
-
-> Task :app:dexBuilderDebug
-> Task :app:mergeDebugGlobalSynthetics
-> Task :app:mergeExtDexDebug
-> Task :app:mergeLibDexDebug
-> Task :cantoo-capacitor-http-server:copyDebugJniLibsProjectOnly
-> Task :app:mergeProjectDexDebug
-> Task :capacitor-android:mergeDebugJniLibFolders
-> Task :capacitor-android:mergeDebugNativeLibs NO-SOURCE
-> Task :capacitor-android:copyDebugJniLibsProjectOnly
-> Task :capacitor-cordova-android-plugins:mergeDebugJniLibFolders
-> Task :capacitor-cordova-android-plugins:mergeDebugNativeLibs NO-SOURCE
-> Task :capacitor-cordova-android-plugins:copyDebugJniLibsProjectOnly
-> Task :app:mergeDebugJavaResource
-> Task :app:validateSigningDebug
-> Task :app:mergeDebugNativeLibs NO-SOURCE
-> Task :app:stripDebugDebugSymbols NO-SOURCE
-> Task :app:writeDebugAppMetadata
-> Task :app:writeDebugSigningConfigVersions
-> Task :cantoo-capacitor-http-server:stripDebugDebugSymbols NO-SOURCE
-> Task :cantoo-capacitor-http-server:copyDebugJniLibsProjectAndLocalJars
-> Task :cantoo-capacitor-http-server:extractDebugAnnotations
-> Task :cantoo-capacitor-http-server:extractDeepLinksForAarDebug
-> Task :cantoo-capacitor-http-server:mergeDebugGeneratedProguardFiles
-> Task :cantoo-capacitor-http-server:mergeDebugConsumerProguardFiles
-> Task :cantoo-capacitor-http-server:prepareDebugArtProfile
-> Task :cantoo-capacitor-http-server:prepareLintJarForPublish
-> Task :capacitor-android:stripDebugDebugSymbols NO-SOURCE
-> Task :cantoo-capacitor-http-server:mergeDebugJavaResource
-> Task :capacitor-android:copyDebugJniLibsProjectAndLocalJars
-> Task :cantoo-capacitor-http-server:syncDebugLibJars
-> Task :cantoo-capacitor-http-server:bundleDebugAar
-> Task :cantoo-capacitor-http-server:assembleDebug
-> Task :capacitor-android:extractDebugAnnotations
-> Task :capacitor-android:extractDeepLinksForAarDebug
-> Task :capacitor-android:mergeDebugGeneratedProguardFiles
-> Task :capacitor-android:mergeDebugConsumerProguardFiles
-> Task :capacitor-android:prepareDebugArtProfile
-> Task :capacitor-android:prepareLintJarForPublish
-> Task :app:packageDebug
-> Task :app:createDebugApkListingFileRedirect
-> Task :app:assembleDebug
-> Task :capacitor-cordova-android-plugins:stripDebugDebugSymbols NO-SOURCE
-> Task :capacitor-android:mergeDebugJavaResource
-> Task :capacitor-cordova-android-plugins:copyDebugJniLibsProjectAndLocalJars
-> Task :capacitor-android:syncDebugLibJars
-> Task :capacitor-android:bundleDebugAar
-> Task :capacitor-android:assembleDebug
-> Task :capacitor-cordova-android-plugins:extractDebugAnnotations
-> Task :capacitor-cordova-android-plugins:extractDeepLinksForAarDebug
-> Task :capacitor-cordova-android-plugins:mergeDebugGeneratedProguardFiles
-> Task :capacitor-cordova-android-plugins:mergeDebugConsumerProguardFiles
-> Task :capacitor-cordova-android-plugins:prepareDebugArtProfile
-> Task :capacitor-cordova-android-plugins:prepareLintJarForPublish
-> Task :capacitor-cordova-android-plugins:mergeDebugJavaResource
-> Task :capacitor-cordova-android-plugins:syncDebugLibJars
-> Task :capacitor-cordova-android-plugins:bundleDebugAar
-> Task :capacitor-cordova-android-plugins:assembleDebug
-[Incubating] Problems report is available at: file:///home/runner/work/matamna-game/matamna-game/android/build/reports/problems/problems-report.html
-
-BUILD SUCCESSFUL in 1m 40s
-114 actionable tasks: 114 executed
--rw-r--r-- 1 runner runner 4460027 Dec 17 08:02 relcand-out/aligned.apk
-=== rotate lineage old -> new ===
-lineage bytes: 2534
-=== dual-sign: old key + new key with lineage (works on every supported Android) ===
-=== artifact ===
--rw-r--r-- 1 runner runner 4466678 Dec 17 08:02 relcand-out/matamna-123.apk
-d8f3448fe17fd7cd2c19d1747df7079046a6385ac4de8ee00b7374f933927d6f  relcand-out/matamna-123.apk
-size bytes: 4466678
-V3.0 Signer: certificate DN: CN=Matamna Game, OU=Hasema, O=Hasema, L=Giza, C=EG
-V3.0 Signer: certificate SHA-256 digest: dc743cc7a761ce7487bf1b468f4c473f7963b0f6e5b88a961e3563f252955509
-V3.0 Signer: certificate SHA-1 digest: c32f83f33e17cbf0afdf949cac806f6ef746a4a3
-V3.0 Signer: certificate MD5 digest: 4e879ef8973a7982ea852ffddba06ee2
-package: name='com.hasema.matamna' versionCode='123' versionName='3.9.1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+BUILD FAILED in 11s
