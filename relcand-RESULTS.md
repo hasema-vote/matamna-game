@@ -1,9 +1,9 @@
 # release candidate check (published 3.9 -> dual-signed candidate)
 
-run: 2 · commit: 440b1c827235c1fdbfccf82d50ba11941a56d2bb
+run: 4 · commit: 64dc22fe275addaab3d117b9ce49a5a0544f5903
 code under test: net.js `7851ca240b182144` · netsrv.js `959b2cebce5a4241` · game.js `e8a34be4986b3adb`
 tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager` sdkmanager=`/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager`
-- kvm: crw-rw-rw- 1 root kvm 10, 232 Dec 17 08:00 /dev/kvm
+- kvm: crw-rw-rw- 1 root kvm 10, 232 Dec 17 08:09 /dev/kvm
 - apks: installed-base=ok release-candidate=ok
 
 - sdkmanager exit: 0 · log bytes: 31835
@@ -17,9 +17,4 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - files in AVD home: narrow30.avd narrow30.ini 
 - emulator -list-avds: `narrow30 `
 - **emulator lists narrow30** — same effective environment, safe to boot
-- emulator started (pid 3613), log /tmp/emu.log
-- boot_completed after ~75s: 1
-- **emulator booted** (API 30, headless)
-- install the published 3.9 (what players have): 0 · Success
-- screenshot: `relcand-shots/1-start-screen.png`
-- screen size (landscape): 2340x1080
+- emulator started (pid 3349), log /tmp/emu.log
