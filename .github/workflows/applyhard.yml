@@ -1,8 +1,8 @@
 name: applyhard
 
-# Puts the LAN scan hardening into main, where the game's code lives. The patch is in this
-# repo and is applied with git apply, then checked (syntax, markers, no old worker count)
-# before it is pushed. Nothing is built here.
+# Puts the LAN scan hardening into main, where the game's code lives. harden.py makes the
+# four exact edits and refuses to finish unless the result is the reviewed file (sha256
+# checked inside the script). Nothing is built here.
 on:
   push:
     paths:
@@ -24,36 +24,24 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Apply the LAN hardening patch to main
+      - name: Apply the LAN hardening to main
         run: |
           set -uo pipefail
-          cp net-hardening.diff /tmp/net-hardening.diff || { echo "::error::patch file missing in the repo"; exit 1; }
-          echo "patch: $(wc -c < /tmp/net-hardening.diff) bytes · sha256 $(sha256sum /tmp/net-hardening.diff | cut -d' ' -f1)"
+          cp harden.py /tmp/harden.py || { echo "::error::harden.py missing in the repo"; exit 1; }
           git config user.name "matamna-build"
           git config user.email "matamna-build@users.noreply.github.com"
           git fetch --depth=5 origin main || { echo "::error::git fetch of main failed"; exit 1; }
-          echo "origin/main is $(git rev-parse origin/main)"
           git checkout -B harden origin/main || { echo "::error::checkout of main failed"; exit 1; }
           echo "HEAD is $(git rev-parse HEAD) on $(git rev-parse --abbrev-ref HEAD)"
-          echo "files here: $(ls | tr '\n' ' ')"
-          if [ ! -f net.js ]; then echo "::error::net.js is not in the working tree after checkout"; exit 1; fi
           echo "net.js before: $(sha256sum net.js | cut -d' ' -f1)"
-          echo "blob of net.js in the tree: $(git hash-object net.js)"
-          if ! git apply --check /tmp/net-hardening.diff 2>/tmp/apply.err; then
-            E=$(head -4 /tmp/apply.err | tr '\n' '~' | cut -c1-330)
-            echo "::error::patch does not apply: $E"
-            echo "--- patch head ---"; head -4 /tmp/net-hardening.diff
-            echo "--- verbose ---"; git apply --check -v /tmp/net-hardening.diff 2>&1 | head -8
-            exit 1
-          fi
-          git apply /tmp/net-hardening.diff || { echo "::error::git apply failed"; sed -n '1,20p' /tmp/apply.err; exit 1; }
+          cp /tmp/harden.py .
+          python3 harden.py || { echo "::error::the hardening did not produce the reviewed file"; exit 1; }
           echo "net.js after:  $(sha256sum net.js | cut -d' ' -f1)"
           node --check net.js || { echo "::error::net.js does not parse"; exit 1; }
           grep -q 'for (var k = 0; k < 64; k++) worker();' net.js || { echo "::error::no 64-worker sweep"; exit 1; }
           grep -q 'fallbackGateways' net.js || { echo "::error::no gateway fallback"; exit 1; }
           grep -q 'netCopyAddr' net.js || { echo "::error::no copy button"; exit 1; }
           if grep -q 'k < 24' net.js; then echo "::error::the old worker count is still there"; exit 1; fi
-          if grep -q "cb(\[\], e && e.message === 'bridge'" net.js; then echo "::error::the old bridge give-up is still there"; exit 1; fi
           git add net.js
           git commit -m "LAN scan: 64 parallel probes, gateway fallback when the bridge fails, bigger address with copy button" || { echo "::error::commit failed"; exit 1; }
           git push origin harden:main || { echo "::error::push to main failed"; exit 1; }
