@@ -3633,6 +3633,7 @@
     mesh.userData.tz = info.z || 0;
     mesh.userData.phase = 0;
     mesh.userData.walkAmt = 0;
+    mesh.userData.name = (info && info.name) || 'الشيف';
     scene.add(mesh);
     var nm = document.createElement('div');
     nm.className = 'tag ptag';
@@ -3646,6 +3647,7 @@
   function updatePlayerTag(m, name) {
     var el = m.userData && m.userData.tagEl;
     if (!el) return;
+    if (m.visible === false) { el.style.display = 'none'; return; }
     if (name && el.textContent !== name) el.textContent = name;
     var dx = m.position.x - player.x, dz = m.position.z - player.z;
     var dist = Math.sqrt(dx * dx + dz * dz);
@@ -3679,6 +3681,7 @@
       /* الهدف بس هنا: الحركة نفسها بتتم في اللوب عشان يمشي ناعم مش ينط */
       m.userData.tx = p.x; m.userData.tz = p.z;
       if (p.yaw !== undefined) m.userData.tyaw = p.yaw;
+      if (p.name) m.userData.name = p.name;
       updatePlayerTag(m, p.name);
     }
   }
@@ -3717,6 +3720,7 @@
       /* لو الكاميرا بقت جوه الافاتار: نخفيه زي الزباين، بدل ما نبان جوه راسه */
       var ndx = m.position.x - player.x, ndz = m.position.z - player.z;
       m.visible = Math.sqrt(ndx * ndx + ndz * ndz) > 0.95;
+      updatePlayerTag(m, ud.name || 'الشيف');
     }
   }
   function adoptCustomer(cs) {
