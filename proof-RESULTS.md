@@ -10,3 +10,9 @@ code under test: game.js `ae67292490eb84f5` · character.js `eb68084118a0b894` �
 - app under test: `package: name='com.hasema.rottest' versionCode='126' versionName='proof126' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15' `
 - signed with a disposable key: 4466666 bytes
 - avd proofhost create exit: 0 · list-avds: `proofhost `
+- **emulator-5556 booted**
+- avd proofguest create exit: 0 · list-avds: `proofguest proofhost `
+- **emulator-5558 booted**
+
+## install and launch on both
+- install on emulator-5556: 0 · Install command complete in 386 ms
