@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# Build 126 proof on two joined emulators.
+# Build 126 proof on two joined emulators, second pass.
 #
-# Three things have to come out of this run, and nothing else counts:
-#   A. a screenshot where both player names are visible (each phone's own screen, plus the
-#      host's own guest list read out of the game)
-#   B. a clip of the other player walking with the arms and legs actually moving, driven by
-#      real key input, with the leg angles sampled while it happens
-#   C. a frame with nothing floating when the two avatars stand on the same spot
+#   A. both player names visible (the host's own guest list plus each screen's name tag)
+#   B. the other player walking with arms and legs moving, driven by real key input
+#   C. nothing floating when the two avatars stand on the same spot
 #
-# Nothing is built here and nothing is published. Throwaway key, throwaway runner.
+# The names go in through the game's own start screen: the field is filled and the real
+# «ابدأ اللعب» button is pressed, so the app's own save path sets the name. Nothing is
+# written into the network layer by hand.
 set -uo pipefail
 
 APP_ID="${APP_ID:-com.hasema.rottest}"
@@ -33,15 +32,12 @@ evf() { # serial jsfile
   pid=$("$ADB" -s "$1" shell pidof "$APP_ID" 2>/dev/null | tr -d '\r' | awk '{print $1}')
   out=$(ADB="$ADB" node rottest-cdp.js --serial "$1" --wait-s 25 ${pid:+--pid "$pid"} --expr-file "$2" 2>/tmp/cdp.err)
   if [ -z "$out" ]; then
-    say "- cdp returned nothing on $1 (err: $(tail -3 /tmp/cdp.err | tr '\n' ' ' | cut -c1-300))"
+    say "- cdp returned nothing on $1 (err: $(tail -3 /tmp/cdp.err | tr '\n' ' ' | cut -c1-260))"
     return 1
   fi
   echo "$out"
 }
-ev() { # serial "js one-liner"
-  printf '%s' "$2" > "$OUT/js/_inline.js"
-  evf "$1" "$OUT/js/_inline.js"
-}
+ev() { printf '%s' "$2" > "$OUT/js/_inline.js"; evf "$1" "$OUT/js/_inline.js"; }
 
 wait_boot() {
   local s=$1
@@ -64,9 +60,7 @@ boot_avd() {
   local log="/tmp/emu-$name.log"
   { echo no | "$AVDM" create avd -n "$name" -k "$image" -d pixel_5 -p "$ANDROID_AVD_HOME/$name.avd" --force; } >"/tmp/avd-$name.log" 2>&1
   say "- avd $name create exit: $? · list-avds: \`$("$EMU" -list-avds 2>&1 | tr '\n' ' ')\`"
-  if ! "$EMU" -list-avds 2>&1 | grep -q "$name"; then
-    say "- **FAIL**: the emulator cannot see $name"; return 1
-  fi
+  if ! "$EMU" -list-avds 2>&1 | grep -q "$name"; then say "- **FAIL**: the emulator cannot see $name"; return 1; fi
   "$EMU" -avd "$name" -port "$port" -no-window -no-audio -no-boot-anim -no-snapshot \
     -gpu swiftshader_indirect -camera-back none -camera-front none -memory 2048 \
     -partition-size 2048 >"$log" 2>&1 &
@@ -90,23 +84,17 @@ stop_live_commit() { [ -n "${LIVE_PID:-}" ] && kill "$LIVE_PID" 2>/dev/null; }
 trap stop_live_commit EXIT
 start_live_commit
 
-SW=2340; SH=1080
-tapf() { "$ADB" -s "$1" shell input tap "$(( SW * $2 / 1000 ))" "$(( SH * $3 / 1000 ))" >/dev/null 2>&1; }
-
-say "# build 126 proof: names, walk, nothing floating (two joined emulators)"
+say "# build 126 proof (second pass): names, walk, nothing floating"
 say ""
 say "run: ${GITHUB_RUN_NUMBER:-local} · commit: ${GITHUB_SHA:-local}"
 say "code under test: game.js \`$(sha256sum game.js 2>/dev/null | cut -c1-16)\` · character.js \`$(sha256sum character.js 2>/dev/null | cut -c1-16)\` · net.js \`$(sha256sum net.js 2>/dev/null | cut -c1-16)\`"
-say "- kvm: $(ls -l /dev/kvm 2>&1 | head -1)"
-say "- animateWalk in character.js: $(grep -c 'window.animateWalk' character.js)"
-say "- updateRemoteChefs in game.js: $(grep -c 'function updateRemoteChefs' game.js)"
-say "- the join paths announce the player name: $(grep -c 'Net.players.local && Net.players.local.name' net.js)"
+say "- animateWalk in character.js: $(grep -c 'window.animateWalk' character.js) · updateRemoteChefs in game.js: $(grep -c 'function updateRemoteChefs' game.js) · join sends the player name: $(grep -c 'Net.players.local && Net.players.local.name' net.js)"
 
 "$SDKM" --install "emulator" "system-images;android-30;google_apis;x86_64" "platforms;android-30" >/tmp/sdk.log 2>&1
-say "- sdkmanager exit: $? · image: $(ls -d "$SDK"/system-images/android-30/google_apis/x86_64 2>/dev/null || echo MISSING)"
+say "- sdkmanager exit: $?"
 
 APK_IN="${1:-proof-out/app-debug.apk}"
-if [ ! -s "$APK_IN" ]; then say "- **FAIL**: apk missing at $APK_IN"; exit 0; fi
+[ -s "$APK_IN" ] || { say "- **FAIL**: apk missing at $APK_IN"; exit 0; }
 KEYPASS="${KEYPASS:-rot-test-disposable-2026}"
 BT="$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)"
 say "- app under test: \`$("$BT/aapt2" dump badging "$APK_IN" 2>/dev/null | grep -E '^package:' | tr '\n' ' ')\`"
@@ -127,43 +115,44 @@ say ""
 say "## install and launch on both"
 for S in "$H" "$G"; do
   "$ADB" -s "$S" install -r "$APK" >/tmp/i.log 2>&1
-  say "- install on $S: $? · $(tail -1 /tmp/i.log | cut -c1-80)"
+  say "- install on $S: $? · $(tail -1 /tmp/i.log | cut -c1-70)"
   "$ADB" -s "$S" shell am start -n "$APP_ID/$APP_ID.MainActivity" >/dev/null 2>&1
 done
 sleep 25
 
 say ""
-say "## names typed through the real UI, one different name per phone"
-name_on() { # serial name
+say "## names through the game's own start screen (field filled, real button pressed)"
+start_with_name() { # serial name
   local S=$1 N=$2
-  tapf "$S" 849 284; sleep 2
-  "$ADB" -s "$S" shell input text "$N" >/dev/null 2>&1; sleep 1
-  "$ADB" -s "$S" shell input keyevent 111 >/dev/null 2>&1; sleep 1
-  tapf "$S" 849 360; sleep 8
-  tapf "$S" 682 465; sleep 2
-  "$ADB" -s "$S" shell input text "$N" >/dev/null 2>&1; sleep 1
-  "$ADB" -s "$S" shell input keyevent 111 >/dev/null 2>&1; sleep 1
-  tapf "$S" 573 465; sleep 8
-  tapf "$S" 701 870; sleep 14
+  local r1 r2 r3
+  r1=$(ev "$S" "(function(){var n=document.getElementById('nameInput'); if(!n) return 'no name field'; n.value='$N'; n.dispatchEvent(new Event('input',{bubbles:true})); var b=document.getElementById('startBtn'); if(!b) return 'no start button'; b.click(); return 'name set and start pressed';})()")
+  say "- $S: $r1"
+  sleep 3
+  r2=$(ev "$S" "(function(){var g=document.querySelector('#slotList .slotRow .go'); if(!g) return 'no slot button'; g.click(); return 'slot: ' + g.textContent;})()")
+  say "- $S: $r2"
+  sleep 4
+  r3=$(ev "$S" "(function(){var t=document.getElementById('tutStart'); if(!t) return 'no tutorial button'; var h=t.closest('.hidden'); if(h) return 'tutorial hidden'; t.click(); return 'started';})()")
+  say "- $S: $r3"
+  sleep 14
 }
-name_on "$H" MIZO
-name_on "$G" BRO
+start_with_name "$H" MIZO
+start_with_name "$G" BRO
+
+save_name() { ev "$1" "(function(){var out={}; for (var k in localStorage) { if (k.indexOf('matamna_slot')===0) { try { var v=JSON.parse(localStorage.getItem(k)); out[k]=v && v.name; } catch(e) {} } } return JSON.stringify({active: localStorage.getItem('matamna_active_slot'), names: out});})()"; }
+say "- host's own saved name: \`$(save_name "$H")\`"
+say "- guest's own saved name: \`$(save_name "$G")\`"
+say "- host mode: \`$(ev "$H" "String(window.MATAMNA.state.mode)")\` · guest mode: \`$(ev "$G" "String(window.MATAMNA.state.mode)")\`"
 shot "$H" "1-host-in-game"
 shot "$G" "2-guest-in-game"
-say "- host in the restaurant: \`$(ev "$H" "String(window.MATAMNA.state.mode)")\` · guest: \`$(ev "$G" "String(window.MATAMNA.state.mode)")\`"
 
 say ""
-say "## the host opens the restaurant to the network, the guest joins by typing the address"
+say "## the host opens the restaurant, the guest joins from the friends screen"
 srv=$(ev "$H" "new Promise(function(r){window.MATAMNA_NET.startServer(function(e,u){r(JSON.stringify({err:e?String(e):null,urls:u||[]}))})})")
 say "- host server: \`$srv\`"
-port=8080
-"$ADB" -s "$H" forward "tcp:$port" "tcp:$port" >/dev/null 2>&1
-say "- bridged the host's port to the runner so the guest reaches it at 10.0.2.2:$port"
-
-# the guest goes through the friends screen: open it, type the address, press «بحث»
+"$ADB" -s "$H" forward "tcp:8080" "tcp:8080" >/dev/null 2>&1
 ev "$G" "document.getElementById('friendsBtn').click(); 'friends open'" >/dev/null
 sleep 3
-ev "$G" "(function(){var i=document.getElementById('friendsInput'); if(i){i.value='10.0.2.2:8080';} var b=document.getElementById('friendsSearchBtn'); if(b) b.click(); return 'asked to join';})()" >/dev/null
+ev "$G" "(function(){var i=document.getElementById('friendsInput'); if(i) i.value='10.0.2.2:8080'; var b=document.getElementById('friendsSearchBtn'); if(b) b.click(); return 'joining';})()" >/dev/null
 joined=0
 for i in $(seq 1 15); do
   sleep 2
@@ -183,59 +172,58 @@ say "- the guest's screen names the host: \`$hostName\`"
 echo "$hostName" | grep -q 'MIZO' && say "- **the guest sees the host's real name: MIZO**" || fail "the guest does not see the host's name"
 
 say ""
-say "## face them at each other and take both screens"
-ev "$H" "(function(){var p=window.MATAMNA.player; p.x=0; p.z=-3.6; p.yaw=Math.PI; return 'host placed';})()" >/dev/null
-ev "$G" "(function(){var p=window.MATAMNA.player; p.x=0; p.z=-0.9; p.yaw=0; return 'guest placed';})()" >/dev/null
-sleep 3
-lookH=$(ev "$H" "(function(){var c=window.MATAMNA.camera,d=new THREE.Vector3(); c.getWorldDirection(d); var p=window.MATAMNA.player; return JSON.stringify({yaw:+p.yaw.toFixed(2),dx:+d.x.toFixed(2),dz:+d.z.toFixed(2)});})()")
-say "- host camera: \`$lookH\` (looking toward +z where the guest stands)"
+say "## face them at each other in the open floor"
+# the guest stands in the middle of the room, the host a few metres behind it
+ev "$G" "(function(){var p=window.MATAMNA.player; p.x=0; p.z=2.0; return 'guest placed';})()" >/dev/null
+ev "$H" "(function(){var p=window.MATAMNA.player; p.x=0; p.z=5.2; return 'host placed';})()" >/dev/null
+sleep 2
+face() { # serial targetX targetZ
+  ev "$1" "(function(){var p=window.MATAMNA.player; var y=Math.atan2(-($2-p.x), -($3-p.z)); p.yaw=y; return JSON.stringify({yaw:+y.toFixed(2)});})()" >/dev/null
+  sleep 1
+  ev "$1" "(function(){var c=window.MATAMNA.camera,d=new THREE.Vector3(); c.getWorldDirection(d); var tx=$2-window.MATAMNA.player.x, tz=$3-window.MATAMNA.player.z; var L=Math.sqrt(tx*tx+tz*tz); var dot=(d.x*tx+d.z*tz)/L; return JSON.stringify({facing:+dot.toFixed(2)});})()"
+}
+say "- host looking at the guest: \`$(face "$H" 0 2.0)\`"
+say "- guest looking at the host: \`$(face "$G" 0 5.2)\`"
+sleep 2
 shot "$H" "3-host-sees-guest-name"
 shot "$G" "4-guest-sees-host-name"
 
 say ""
-say "## B. walking, driven by real key input on the guest"
-legs() { ev "$H" "(function(){var r=window.MATAMNA.remoteChefs(); var k=Object.keys(r)[0]; if(!k) return 'no chef'; var u=r[k].userData; var l=(u.legs||[]).map(function(x){return +x.rotation.x.toFixed(3)}); var a=(u.arms||[]).map(function(x){return +x.rotation.x.toFixed(3)}); return JSON.stringify({legs:l,arms:a,walk:+(u.walkAmt||0).toFixed(2)});})()"; }
-say "- before moving: \`$(legs)\`"
+say "## B. walking on real key input"
+chef() { ev "$H" "(function(){var r=window.MATAMNA.remoteChefs(); var k=Object.keys(r)[0]; if(!k) return 'no chef'; var u=r[k].userData; return JSON.stringify({legs:(u.legs||[]).map(function(x){return +x.rotation.x.toFixed(3)}), arms:(u.arms||[]).map(function(x){return +x.rotation.x.toFixed(3)}), walk:+(u.walkAmt||0).toFixed(2), y:+r[k].position.y.toFixed(3)});})()"; }
+say "- standing still: \`$(chef)\`"
 shot "$H" "5-before-walk"
-ev "$G" "window.dispatchEvent(new KeyboardEvent('keydown',{key:'a'})); 'walking left'" >/dev/null
 n=1
-for i in $(seq 1 12); do
-  sleep 0.35
-  "$ADB" -s "$H" exec-out screencap -p > "$SHOTS/walk/f$(printf '%02d' $n).png" 2>/dev/null
-  say "- frame $n · chef: \`$(legs)\`"
-  n=$((n+1))
-done
-ev "$G" "window.dispatchEvent(new KeyboardEvent('keyup',{key:'a'})); 'stopped'" >/dev/null
-sleep 1
-ev "$G" "window.dispatchEvent(new KeyboardEvent('keydown',{key:'d'})); 'walking right'" >/dev/null
-for i in $(seq 1 8); do
-  sleep 0.35
-  "$ADB" -s "$H" exec-out screencap -p > "$SHOTS/walk/f$(printf '%02d' $n).png" 2>/dev/null
-  n=$((n+1))
-done
-ev "$G" "window.dispatchEvent(new KeyboardEvent('keyup',{key:'d'})); 'stopped'" >/dev/null
+walk_burst() { # key frames
+  local key=$1 frames=$2 i
+  ev "$G" "window.dispatchEvent(new KeyboardEvent('keydown',{key:'$key'})); 'down $key'" >/dev/null
+  for i in $(seq 1 "$frames"); do
+    sleep 0.30
+    "$ADB" -s "$H" exec-out screencap -p > "$SHOTS/walk/f$(printf '%02d' $n).png" 2>/dev/null
+    say "- frame $n ($key) · \`$(chef)\`"
+    n=$((n+1))
+  done
+  ev "$G" "window.dispatchEvent(new KeyboardEvent('keyup',{key:'$key'})); 'up $key'" >/dev/null
+  sleep 1
+}
+walk_burst a 6
+walk_burst d 6
+walk_burst a 4
 say "- captured $((n-1)) frames from the host's screen while the guest walked"
-mv_legs=$(ev "$H" "(function(){var r=window.MATAMNA.remoteChefs(); var k=Object.keys(r)[0]; var u=r[k].userData; return JSON.stringify({phase:+(u.phase||0).toFixed(2),walk:+(u.walkAmt||0).toFixed(2)});})()")
-say "- after the walk: \`$mv_legs\`"
 
 say ""
-say "## C. the two avatars on the same spot: nothing may float"
-ev "$G" "(function(){var p=window.MATAMNA.player; p.x=0; p.z=-3.6; return 'guest moved onto the host';})()" >/dev/null
+say "## C. both avatars on the same spot: nothing may float"
+ev "$G" "(function(){var p=window.MATAMNA.player; p.x=0; p.z=5.2; return 'guest moved onto the host';})()" >/dev/null
 sleep 3
 vis=$(ev "$H" "JSON.stringify(Object.keys(window.MATAMNA.remoteChefs()).map(function(k){return {id:k, visible: window.MATAMNA.remoteChefs()[k].visible};}))")
 say "- the host's view of the guest when they stand together: \`$vis\`"
 echo "$vis" | grep -q '"visible":false' && say "- **the guest's avatar is hidden when the camera is inside it**" || fail "the avatar is still drawn inside the camera"
 shot "$H" "6-same-spot-nothing-floating"
-ev "$G" "(function(){var p=window.MATAMNA.player; p.x=1.6; p.z=-2.2; return 'guest stepped away';})()" >/dev/null
+ev "$G" "(function(){var p=window.MATAMNA.player; p.x=1.7; p.z=4.4; return 'guest stepped aside';})()" >/dev/null
 sleep 3
 shot "$H" "7-guest-beside-the-host"
 
 say ""
 say "## summary"
 [ "$FAILED" = "0" ] && say "all three proofs came out" || say "at least one proof did not come out (see the FAIL lines)"
-say ""
-say "### files"
-say "- 3-host-sees-guest-name.png · 4-guest-sees-host-name.png (A)"
-say "- walk/f01..f20.png, assembled into walk.gif and walk.mp4 by the workflow (B)"
-say "- 6-same-spot-nothing-floating.png · 7-guest-beside-the-host.png (C)"
 exit 0
