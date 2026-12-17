@@ -1932,8 +1932,8 @@
     var tly = (-tagV.y * 0.5 + 0.5) * window.innerHeight;
     tlx = Math.max(46, Math.min(window.innerWidth - 46, tlx));
     tly = Math.max(76, Math.min(window.innerHeight - 40, tly));
-    c.tagEl.style.left = tlx + 'px';
-    c.tagEl.style.top = tly + 'px';
+    c.tagEl.style.left = Math.round(tlx - c.tagEl.offsetWidth / 2) + 'px';
+    c.tagEl.style.top = Math.round(tly - c.tagEl.offsetHeight) + 'px';
     var a = Math.max(0, Math.min(1, (3.0 - dist) / 1.1));
     c.tagEl.style.opacity = a.toFixed(2);
     c.tagEl.style.fontSize = (10 + a * 4).toFixed(0) + 'px';
@@ -3659,8 +3659,8 @@
     var ty = (-playerTagV.y * 0.5 + 0.5) * window.innerHeight;
     tx = Math.max(40, Math.min(window.innerWidth - 40, tx));
     ty = Math.max(70, Math.min(window.innerHeight - 36, ty));
-    el.style.left = tx + 'px';
-    el.style.top = ty + 'px';
+    el.style.left = Math.round(tx - el.offsetWidth / 2) + 'px';
+    el.style.top = Math.round(ty - el.offsetHeight) + 'px';
     var a = Math.max(0.8, Math.min(1, (14 - dist) / 8));
     el.style.opacity = a.toFixed(2);
     el.style.fontSize = (11 + a * 3).toFixed(0) + 'px';
