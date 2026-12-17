@@ -1,1 +1,1 @@
-release candidate 123 with lan fixes
+release candidate 123 verify full signer report
