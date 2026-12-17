@@ -78,3 +78,7 @@ code under test: game.js `b488b3e4479b1fba` Â· character.js `eb68084118a0b894` Â
 - the host's view of the guest when they stand together: `"[{\"id\":\"g1\",\"visible\":false}]"`
 - **the guest's avatar is hidden when the camera is inside it**
 - screenshot: `proof-shots/6-same-spot-nothing-floating.png`
+- screenshot: `proof-shots/7-guest-beside-the-host.png`
+
+## summary
+all three proofs came out
