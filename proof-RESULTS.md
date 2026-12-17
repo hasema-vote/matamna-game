@@ -9,3 +9,8 @@ code under test: game.js `b488b3e4479b1fba` · character.js `eb68084118a0b894` �
 - avd proofhost create exit: 0 · list-avds: `proofhost `
 - **emulator-5556 booted**
 - avd proofguest create exit: 0 · list-avds: `proofguest proofhost `
+- **emulator-5558 booted**
+
+## install and launch on both
+- install on emulator-5556: 0 · Install command complete in 828 ms
+- install on emulator-5558: 0 · Install command complete in 5337 ms
