@@ -1,0 +1,180 @@
+name: proof
+
+# The three proofs Mizo asked for, on two emulators that are really joined:
+# names visible, arms and legs moving while walking, nothing floating.
+# Builds current main's game with a throwaway key and publishes nothing but the evidence.
+on:
+  push:
+    paths:
+      - proof-trigger.txt
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: proof
+  cancel-in-progress: false
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      APP_ID: com.hasema.rottest
+      KEYPASS: rot-test-disposable-2026
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm || echo "::warning::no /dev/kvm"
+
+      - name: Use main's game content (strict)
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin main
+          echo "main commit: $(git rev-parse origin/main)"
+          for f in index.html game.js net.js netsrv.js radio.js audio.js state.js character.js \
+                   dishes.js furniture.js settings-ui.js peerjs.min.js capacitor.config.json \
+                   package.json; do
+            git cat-file -e "origin/main:$f" 2>/dev/null || { echo "::error::$f missing on main"; exit 1; }
+            git checkout origin/main -- "$f"
+          done
+          git checkout origin/main -- android-extra
+          for f in game.js net.js netsrv.js character.js; do
+            a=$(sha256sum "$f" | cut -d' ' -f1)
+            b=$(git show "origin/main:$f" | sha256sum | cut -d' ' -f1)
+            [ "$a" = "$b" ] || { echo "::error::$f is not main's copy"; exit 1; }
+            echo "  $f $a"
+          done
+          grep -q 'window.animateWalk' character.js || { echo "::error::no walk cycle in character.js"; exit 1; }
+          grep -q 'function updateRemoteChefs' game.js || { echo "::error::no remote-chef updater"; exit 1; }
+          grep -q "Net.clientPoll(a, (Net.players.local && Net.players.local.name)" net.js || { echo "::error::the join path still sends a fixed name"; exit 1; }
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Prepare web dir
+        run: |
+          set -euo pipefail
+          mkdir -p www proof-out proof-shots proof-shots/walk
+          cp index.html www/
+          for f in game.js net.js netsrv.js radio.js audio.js state.js character.js dishes.js furniture.js settings-ui.js peerjs.min.js; do
+            cp "$f" www/
+          done
+          curl -sL -o www/three.min.js https://unpkg.com/three@0.150.1/build/three.min.js
+          SZ=$(stat -c%s www/three.min.js); echo "three.min.js = $SZ bytes"
+          [ "$SZ" -gt 400000 ] || { echo "::error::three.min.js failed to download"; exit 1; }
+          python3 - <<'EOF'
+          import re, os
+          p = 'www/index.html'
+          s = open(p, encoding='utf-8').read()
+          stamp = os.environ.get('GITHUB_RUN_NUMBER', '0')
+          s = re.sub(r'\?v=(\d+)', lambda m: '?v=%s.%s' % (m.group(1), stamp), s)
+          open(p, 'w', encoding='utf-8').write(s)
+          print('cache-bust stamp', stamp)
+          EOF
+
+      - name: Capacitor android project (test package id)
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund --legacy-peer-deps
+          sed -i 's/"appId": *"com.hasema.matamna"/"appId": "com.hasema.rottest"/' capacitor.config.json
+          sed -i 's/package com\.hasema\.matamna;/package com.hasema.rottest;/' android-extra/MainActivity.java android-extra/LanInfoPlugin.java
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+
+      - name: Patch android project (cleartext + LAN bridge, same as the real build)
+        run: |
+          set -euo pipefail
+          python3 - <<'EOF'
+          import os, glob, shutil
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p, encoding='utf-8').read()
+          if 'usesCleartextTraffic' not in s:
+              s = s.replace('<application', '<application android:usesCleartextTraffic="true" android:hardwareAccelerated="true"', 1)
+          if 'networkSecurityConfig' not in s:
+              s = s.replace('android:usesCleartextTraffic="true"', 'android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml/network_security_config"', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          os.makedirs('android/app/src/main/res/xml', exist_ok=True)
+          shutil.copy('android-extra/network_security_config.xml', 'android/app/src/main/res/xml/network_security_config.xml')
+          m = glob.glob('android/app/src/main/java/**/MainActivity.java', recursive=True)
+          if not m:
+              print('::error::MainActivity.java not found'); raise SystemExit(1)
+          shutil.copy('android-extra/MainActivity.java', m[0])
+          shutil.copy('android-extra/LanInfoPlugin.java', os.path.join(os.path.dirname(m[0]), 'LanInfoPlugin.java'))
+          print('patched', m[0])
+          s = open('android/app/src/main/AndroidManifest.xml', encoding='utf-8').read()
+          if 'screenOrientation' not in s:
+              s = s.replace('<activity', '<activity android:screenOrientation="sensorLandscape"', 1)
+              open('android/app/src/main/AndroidManifest.xml', 'w', encoding='utf-8').write(s)
+          EOF
+
+      - name: Build the APK
+        run: |
+          set -euo pipefail
+          python3 - <<'EOF'
+          import re
+          p = 'android/app/build.gradle'
+          s = open(p, encoding='utf-8').read()
+          s = re.sub(r'versionCode\s+\d+', 'versionCode 126', s, count=1)
+          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "proof126"', s, count=1)
+          open(p, 'w', encoding='utf-8').write(s)
+          print([l.strip() for l in s.splitlines() if 'version' in l][:3])
+          EOF
+          (cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon)
+          cp android/app/build/outputs/apk/debug/app-debug.apk proof-out/app-debug.apk
+          ls -l proof-out
+
+      - name: Three proofs on two joined emulators
+        timeout-minutes: 45
+        env:
+          OUT: proof-out
+          SHOTS: proof-shots
+          RES: proof-RESULTS.md
+        run: |
+          timeout 2600 bash proof-run.sh proof-out/app-debug.apk
+          rc=$?
+          echo "=== tail of the results ==="
+          tail -40 proof-RESULTS.md
+          exit $rc
+
+      - name: Assemble the walking clip
+        if: always()
+        run: |
+          set +e
+          n=$(ls proof-shots/walk/f*.png 2>/dev/null | wc -l)
+          echo "frames: $n"
+          if [ "$n" -ge 6 ]; then
+            ffmpeg -y -framerate 6 -i proof-shots/walk/f%02d.png \
+              -vf "crop=iw*0.66:ih*0.62:iw*0.17:ih*0.20,scale=900:-1:flags=lanczos" \
+              proof-shots/walk.gif 2>&1 | tail -3
+            ffmpeg -y -framerate 6 -i proof-shots/walk/f%02d.png \
+              -vf "crop=iw*0.66:ih*0.62:iw*0.17:ih*0.20,scale=900:-1:flags=lanczos" \
+              -pix_fmt yuv420p -movflags +faststart proof-shots/walk.mp4 2>&1 | tail -3
+          fi
+          ls -l proof-shots/walk.gif proof-shots/walk.mp4 2>&1 | head -3
+
+      - name: Publish evidence on the test branch
+        if: always()
+        run: |
+          set +e
+          git config user.name "proof"
+          git config user.email "proof@users.noreply.github.com"
+          git add -f proof-RESULTS.md proof-shots 2>/dev/null
+          git status --short | head -10
+          git commit -m "proof evidence (run ${{ github.run_number }}) [skip ci]"; echo "commit rc=$?"
+          for i in 1 2 3; do git push && break; git pull --rebase --autostash -q || true; sleep 5; done
