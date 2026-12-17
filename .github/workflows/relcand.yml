@@ -239,7 +239,7 @@ jobs:
             echo "  $f $(unzip -p "relcand-out/matamna-$NEW_VC.apk" "$f" | sha256sum | cut -c1-16)"
           done
           unzip -p "relcand-out/matamna-$NEW_VC.apk" assets/public/netsrv.js | grep -q 'Net.stopPoll' || { echo "::error::the signed APK does not contain the LAN fixes"; exit 1; }
-          echo "=== artifact ===
+          echo "=== artifact ==="
           ls -l "relcand-out/matamna-$NEW_VC.apk"
           sha256sum "relcand-out/matamna-$NEW_VC.apk"
           stat -c "size bytes: %s" "relcand-out/matamna-$NEW_VC.apk"
