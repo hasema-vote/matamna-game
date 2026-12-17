@@ -21,3 +21,22 @@ code under test: game.js `382791e2d63b077e` · character.js `eb68084118a0b894` �
 - emulator-5556: "started"
 - emulator-5558: "name set and start pressed"
 - emulator-5558: "slot: كمّل"
+- emulator-5558: "started"
+- host's own saved name: `"{\"active\":\"0\",\"names\":{\"matamna_slot1\":\"MIZO\"}}"`
+- guest's own saved name: `"{\"active\":\"0\",\"names\":{\"matamna_slot1\":\"BRO\"}}"`
+- host mode: `"play"` · guest mode: `"play"`
+- screenshot: `proof-shots/1-host-in-game.png`
+- screenshot: `proof-shots/2-guest-in-game.png`
+
+## the host opens the restaurant, the guest joins from the friends screen
+- host server: `"{\"err\":null,\"urls\":[\"http://10.0.2.16:8080\",\"http://10.0.2.15:8080\"]}"`
+- host's guest list: `"{\"g1\":{\"x\":0,\"z\":-3.6,\"yaw\":3.14,\"name\":\"BRO\"}}"`
+- **the guest joined the host's restaurant**
+
+## A. the names
+- the host's own guest list says: `"{\"g1\":{\"x\":1.8,\"z\":-1.6,\"yaw\":3.14,\"name\":\"BRO\"}}"`
+- **the host sees the guest's real name: BRO**
+- the guest's screen names the host: `"MIZO"`
+- **the guest sees the host's real name: MIZO**
+
+## face them at each other in the open floor
