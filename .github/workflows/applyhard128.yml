@@ -1,5 +1,9 @@
 name: apply fixes 128 (name tags every frame, proof harness v3, badge screenshot)
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/applyhard128.yml'
 permissions:
   contents: write
   actions: write
