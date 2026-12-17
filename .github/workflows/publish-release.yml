@@ -1,0 +1,69 @@
+name: publish-lan-build
+
+# Publishes the already-verified release candidate as a GitHub Release asset so a plain
+# URL downloads it with no login. Nothing is rebuilt here: the workflow downloads the
+# exact artifact that was verified (run 50007167883, artifact matamna-release-candidate-4),
+# checks its size and SHA-256, and only then creates the release.
+on:
+  push:
+    paths:
+      - publish-release-trigger.txt
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: publish-lan
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download the verified artifact and prove it is the same file
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p out
+          gh run download 50007167883 -n matamna-release-candidate-4 -D out
+          APK=$(find out -name '*.apk' | head -1)
+          echo "artifact apk: $APK"
+          stat -c "size bytes: %s" "$APK"
+          sha256sum "$APK"
+          SIZE=$(stat -c%s "$APK")
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          if [ "$SIZE" != "4466678" ]; then echo "::error::size $SIZE is not 4466678"; exit 1; fi
+          if [ "$SHA" != "7120ad767ae0238c02cbd427640b0257567c6a3c62f041f8a30fb784a0f1987d" ]; then echo "::error::sha256 $SHA does not match the verified file"; exit 1; fi
+          echo "size and sha256 match the verified candidate"
+          cp "$APK" matamna-123.apk
+          ls -l matamna-123.apk
+
+      - name: Create the release with the APK attached
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          cat > notes.md <<'NOTES'
+          نسخة 3.9.1 — اللعب مع الأصدقاء على نفس الواي فاي.
+
+          - versionCode: 123
+          - versionName: 3.9.1
+          - SHA-256: 7120ad767ae0238c02cbd427640b0257567c6a3c62f041f8a30fb784a0f1987d
+          - الحجم: 4,466,678 بايت
+
+          التثبيت: نزّل الملف وثبّته فوق اللعبة الموجودة. متعملش إزالة ومتستعملش «مسح البيانات» — شغلك هيفضل زي ما هو.
+
+          اللعب مع صاحبك: الجهازين على نفس الواي فاي. اللي هيفتح المطعم يدخل «الأصدقاء» ويسيب اللعبة مفتوحة، والتاني يدخل «الأصدقاء» ويضغط «بحث تلقائي في نفس الشبكة» أو يكتب العنوان اللي ظاهر عنده.
+          NOTES
+          gh release create v3.9.1-lan matamna-123.apk \
+            --title "مطعمنا 3.9.1 — اللعب مع الأصدقاء على نفس الشبكة" \
+            --notes-file notes.md
+          echo "=== release ==="
+          gh release view v3.9.1-lan --json tagName,name,isDraft,isPrerelease,assets | head -40
