@@ -167,8 +167,9 @@ jobs:
           "$BT/aapt" dump badging relcand-out/base.apk | grep -m1 "^package:"
           BASE_VC=$("$BT/aapt" dump badging relcand-out/base.apk | grep -m1 "^package:" | grep -o "versionCode='[0-9]*'" | tr -dc '0-9')
           echo "installed base versionCode: $BASE_VC"
-          NEW_VC=$((BASE_VC + 1))
-          echo "release candidate versionCode: $NEW_VC"
+          NEW_VC=$((BASE_VC + 2))
+          if [ "$NEW_VC" -le 122 ]; then echo "::error::versionCode $NEW_VC is not above 122"; exit 1; fi
+          echo "release candidate versionCode: $NEW_VC (must be above the 122 already on the phone)"
 
           echo "=== build release candidate ==="
           python3 - "$NEW_VC" <<'EOF'
@@ -177,7 +178,7 @@ jobs:
           p = 'android/app/build.gradle'
           s = open(p, encoding='utf-8').read()
           s = re.sub(r'versionCode\s+\d+', 'versionCode ' + vc, s, count=1)
-          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "3.9"', s, count=1)
+          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "3.9.1"', s, count=1)
           open(p, 'w', encoding='utf-8').write(s)
           print([l.strip() for l in s.splitlines() if 'version' in l][:3])
           EOF
