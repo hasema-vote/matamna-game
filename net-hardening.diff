@@ -1,0 +1,146 @@
+--- a/net.js
++++ b/net.js
+@@ -238,8 +238,52 @@
+     });
+   }
+ 
++  /* عناوين الجيت واي المشهورة — بنستخدمها لو الجسر مش قادر يقرا عنوان الشبكة */
++  function fallbackGateways() {
++    var out = [], seen = {};
++    function add(h) { if (!h || seen[h]) return; seen[h] = 1; out.push(h); }
++    var last = '';
++    try { last = String(localStorage.getItem('matamna_last_room') || '').replace(/:.*$/, ''); } catch (e) {}
++    add(last);
++    var gw = ['192.168.1.1', '192.168.0.1', '192.168.8.1', '192.168.4.1', '192.168.43.1',
++              '10.0.0.1', '10.0.0.138', '172.20.10.1', '192.168.137.1', '192.168.49.1'];
++    for (var i = 0; i < gw.length; i++) add(gw[i]);
++    return out;
++  }
++
+   Net.findLanRooms = function (cb) {
+     var LP = window.__LAN_PORT || 8080;
++    var lastRoom = '';
++    try { lastRoom = localStorage.getItem('matamna_last_room') || ''; } catch (e) {}
++    /* المسح نفسه: 64 عنوان في نفس الوقت عشان يخلص في ثواني على واي فاي بطيء */
++    function sweep(cands, why) {
++      var found = [], idx = 0, active = 0, done = false;
++      function finish() { if (done) return; done = true; cb(found, why); }
++      if (!cands.length) { finish(); return; }
++      function worker() {
++        if (done) return;
++        if (idx >= cands.length) { if (!active) finish(); return; }
++        var h = cands[idx++]; active++;
++        probeName(h + ':' + LP, 1200).then(function (nm) {
++          active--;
++          if (done) return;
++          if (nm) {
++            for (var z = 0; z < found.length; z++) if (found[z].addr === h + ':' + LP) return;
++            found.push({ name: nm, addr: h + ':' + LP });
++            try { localStorage.setItem('matamna_last_room', h + ':' + LP); } catch (e) {}
++          }
++          if (idx >= cands.length && !active) finish(); else worker();
++        });
++      }
++      /* آخر غرفة اشتغلت: بنجربها الأول عشان اللقاء يبقى سريع على واي فاي بطيء */
++      if (lastRoom) {
++        probeName(lastRoom, 1500).then(function (nm) {
++          if (nm && !done) { found.push({ name: nm, addr: lastRoom }); finish(); }
++        });
++      }
++      for (var k = 0; k < 64; k++) worker();
++      setTimeout(finish, 16000);
++    }
+     lanInfo().then(function (r) {
+       var gw = (r && r.gateway) || '';
+       var myIp = (r && r.ip) || '';
+@@ -248,34 +292,12 @@
+       if (gw) add(gw);
+       var m = String(myIp).match(/^(\d+\.\d+\.\d+)\.\d+$/);
+       if (m) for (var i = 1; i <= 254; i++) add(m[1] + '.' + i);
+-      if (!cands.length) { cb([], 'nogw'); return; }
+-      var found = [], idx = 0, active = 0, done = false;
+-      function finish() { if (done) return; done = true; cb(found, 'ok'); }
+-      /* آخر غرفة اشتغلت: بنجربها الأول عشان اللقاء يبقى سريع على واي فاي بطيء */
+-      var lastRoom = '';
+-      try { lastRoom = localStorage.getItem('matamna_last_room') || ''; } catch (e) {}
+-      function worker() {
+-        if (done) return;
+-        if (idx >= cands.length) { if (!active) finish(); return; }
+-        var h = cands[idx++]; active++;
+-        probeName(h + ':' + LP, 1200).then(function (nm) {
+-          active--;
+-          if (nm) {
+-            for (var z = 0; z < found.length; z++) if (found[z].addr === h + ':' + LP) return;
+-            found.push({ name: nm, addr: h + ':' + LP });
+-            try { localStorage.setItem('matamna_last_room', h + ':' + LP); } catch (e) {}
+-          }
+-          if (idx >= cands.length && !active) finish(); else worker();
+-        });
+-      }
+-      if (lastRoom && lastRoom !== (gw + ':' + LP)) {
+-        probeName(lastRoom, 1500).then(function (nm) {
+-          if (nm) { found.push({ name: nm, addr: lastRoom }); finish(); }
+-        });
+-      }
+-      for (var k = 0; k < 24; k++) worker();
+-      setTimeout(finish, 16000);
+-    }).catch(function (e) { cb([], e && e.message === 'bridge' ? 'bridge' : 'error'); });
++      if (!cands.length) { sweep(fallbackGateways(), 'nogw'); return; }
++      sweep(cands, 'ok');
++    }).catch(function (e) {
++      /* الجسر مش متاح أو رفض: بنجرب آخر غرفة وعناوين الجيت واي المشهورة بدل ما نرجع بلا حاجة */
++      sweep(fallbackGateways(), 'bridge');
++    });
+   };
+ 
+   function probeName(host, ms) {
+@@ -447,7 +469,7 @@
+       'font-family:inherit;font-size:12px;line-height:1.1;font-weight:800;background:#f0dcbd;color:#3a2a17;',
+       'border-bottom:3px solid #c9a474;cursor:pointer}',
+       '#netCard .nbtn.gho{background:transparent;border:2px solid #c9a474;font-size:11.5px;padding:4px}',
+-      '#netBig{font-size:21px;font-weight:900;color:#8a4b1e;direction:ltr;line-height:1.1;margin:1px 0}',
++      '#netBig{font-size:27px;font-weight:900;color:#8a4b1e;direction:ltr;line-height:1.1;margin:1px 0;letter-spacing:.5px}',
+       '#netPortLbl{font-size:10.5px;font-weight:800;color:#7d6a52}',
+       '.netBox{border:2px solid #e2cba8;border-radius:11px;padding:3px 6px;margin-bottom:4px;background:#fffdf8}',
+       '#netCount{font-size:12px;font-weight:800;color:#2f6b45;margin:2px 0 1px}',
+@@ -471,7 +493,7 @@
+       '  <h3>العب مع صاحبك</h3>',
+       '  <div id="netStatus">…</div>',
+       '  <div id="netHostSec" class="hidden">',
+-      '    <div class="netBox"><div id="netBigLbl">العنوان</div><div id="netBig">—</div><div id="netPortLbl">البورت —</div></div>',
++      '    <div class="netBox"><div id="netBigLbl">العنوان</div><div id="netBig">—</div><div id="netPortLbl">البورت —</div><button class="nbtn" id="netCopyAddr" style="margin-top:4px;font-size:11px">انسخ العنوان</button></div>',
+       '    <div class="netBox"><div id="netBigLbl">الكود</div><div id="netCodeBig">—</div>',
+       '      <button class="nbtn" id="netNewCode" style="margin-top:3px">تغيير الكود</button></div>',
+       '    <div id="netCount">٠ لاعب متصل</div>',
+@@ -497,6 +519,31 @@
+     document.body.appendChild(d);
+ 
+     var $ = function (id) { return document.getElementById(id); };
++    var cpBtn = $('netCopyAddr');
++    if (cpBtn) cpBtn.addEventListener('click', function () {
++      var b = $('netBig');
++      var txt = String((b && (b.getAttribute('data-addr') || b.textContent)) || '').trim();
++      if (!txt || txt === '—' || txt.indexOf('كود') === 0) {
++        if (window.MATAMNA_NET_TOAST) window.MATAMNA_NET_TOAST('لسه مفيش عنوان — افتح المطعم الأول');
++        return;
++      }
++      function copied() { if (window.MATAMNA_NET_TOAST) window.MATAMNA_NET_TOAST('اتنسخ: ' + txt); }
++      function fallback() {
++        try {
++          var t = document.createElement('textarea');
++          t.value = txt; t.style.position = 'fixed'; t.style.opacity = '0';
++          document.body.appendChild(t); t.select(); document.execCommand('copy');
++          document.body.removeChild(t); copied();
++        } catch (e2) { if (window.MATAMNA_NET_TOAST) window.MATAMNA_NET_TOAST('مقدرتش أنسخ — اكتب العنوان بإيدك'); }
++      }
++      try {
++        if (navigator.clipboard && navigator.clipboard.writeText) {
++          navigator.clipboard.writeText(txt).then(copied).catch(fallback);
++          return;
++        }
++      } catch (e) {}
++      fallback();
++    });
+     $('netClose').addEventListener('click', function () {
+       d.classList.add('hidden');
+       /* نرجّع الشاشة اللي كانت مفتوحة — عشان مايفضلش شاشة فاضية */
