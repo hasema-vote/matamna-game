@@ -1,1 +1,1 @@
-apply the LAN scan hardening to main
+apply the LAN scan hardening to main, take 2
