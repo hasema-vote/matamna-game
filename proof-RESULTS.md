@@ -69,3 +69,16 @@ code under test: game.js `68d1b60d2c5427fe` · character.js `eb68084118a0b894` �
 - frame 13 (a) · `"{\"legs\":[0.136,-0.136],\"arms\":[-0.121,0.121],\"walk\":0.9,\"y\":0.008}"`
 - frame 14 (a) · `"{\"legs\":[0.219,-0.219],\"arms\":[-0.194,0.194],\"walk\":0.65,\"y\":0.012}"`
 - frame 15 (a) · `"{\"legs\":[-0.362,0.362],\"arms\":[0.321,-0.321],\"walk\":0.94,\"y\":0.02}"`
+- frame 16 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- captured 16 frames from the host's screen while the guest walked
+- the guest's own position now: `"{"x":6.64,"z":0}"`
+- the host's copy of the guest now: `"{"x":6.64,"z":0}"`
+
+## C. both avatars on the same spot: nothing may float
+- the host's view of the guest when they stand together: `"[{\"id\":\"g1\",\"visible\":false}]"`
+- **the guest's avatar is hidden when the camera is inside it**
+- screenshot: `proof-shots/6-same-spot-nothing-floating.png`
+- screenshot: `proof-shots/7-guest-beside-the-host.png`
+
+## summary
+all three proofs came out
