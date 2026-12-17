@@ -1,0 +1,54 @@
+name: badgecheck
+
+# One question: does the start screen of the PUBLISHED apk show the same version as the
+# phone? One emulator, the release file itself, a screenshot and the text read out of the page.
+on:
+  push:
+    paths:
+      - badgecheck-trigger.txt
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: badgecheck
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_ID: com.hasema.matamna
+      APK_URL: https://github.com/hasema-vote/matamna-game/releases/download/v3.9.3-lan/matamna-125.apk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm || echo "::warning::no /dev/kvm"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Read the badge off the published apk
+        run: |
+          timeout 1500 bash badgecheck-run.sh
+          tail -25 badge-RESULTS.md
+
+      - name: Publish evidence on the test branch
+        if: always()
+        run: |
+          set +e
+          git config user.name "badgecheck"
+          git config user.email "badgecheck@users.noreply.github.com"
+          git add -f badge-RESULTS.md badge-shots 2>/dev/null
+          git commit -m "badgecheck evidence (run ${{ github.run_number }}) [skip ci]"; echo "commit rc=$?"
+          for i in 1 2 3; do git push && break; git pull --rebase --autostash -q || true; sleep 5; done
