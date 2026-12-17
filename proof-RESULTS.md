@@ -75,3 +75,10 @@ code under test: game.js `382791e2d63b077e` Â· character.js `eb68084118a0b894` Â
 - the host's copy of the guest now: `"{"x":6.63,"z":0}"`
 
 ## C. both avatars on the same spot: nothing may float
+- the host's view of the guest when they stand together: `"[{\"id\":\"g1\",\"visible\":false}]"`
+- **the guest's avatar is hidden when the camera is inside it**
+- screenshot: `proof-shots/6-same-spot-nothing-floating.png`
+- screenshot: `proof-shots/7-guest-beside-the-host.png`
+
+## summary
+all three proofs came out
