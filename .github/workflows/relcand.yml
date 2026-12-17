@@ -206,7 +206,10 @@ jobs:
           ls -l "relcand-out/matamna-$NEW_VC.apk"
           sha256sum "relcand-out/matamna-$NEW_VC.apk"
           stat -c "size bytes: %s" "relcand-out/matamna-$NEW_VC.apk"
-          "$BT/apksigner" verify --print-certs "relcand-out/matamna-$NEW_VC.apk" | grep -iE "signer|sha-256" | head -8
+          echo "=== full signer report (every scheme, every signer) ==="
+          "$BT/apksigner" verify --print-certs -v "relcand-out/matamna-$NEW_VC.apk" 2>&1 | sed -n '1,60p'
+          echo "=== signer digests only ==="
+          "$BT/apksigner" verify --print-certs "relcand-out/matamna-$NEW_VC.apk" 2>&1 | grep -iE "signer|certificate SHA-256" | head -12
           "$BT/aapt" dump badging "relcand-out/matamna-$NEW_VC.apk" | grep -m1 "^package:"
           echo "NEW_VC=$NEW_VC" >> "$GITHUB_ENV"
           ) > relcand-build.log 2>&1
