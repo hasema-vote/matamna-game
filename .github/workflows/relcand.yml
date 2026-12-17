@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      VN: "3.9.3"
+      VN: "3.9.4"
       OLD_KEYPASS: Matamna2026!
     steps:
       - name: Checkout
@@ -225,8 +225,8 @@ jobs:
           BASE_VC=$("$BT/aapt" dump badging relcand-out/base.apk | grep -m1 "^package:" | grep -o "versionCode='[0-9]*'" | tr -dc '0-9')
           echo "installed base versionCode: $BASE_VC"
           NEW_VC=$((BASE_VC + 1))
-          if [ "$NEW_VC" -le 124 ]; then echo "::error::versionCode $NEW_VC is not above 124"; exit 1; fi
-          echo "release candidate versionCode: $NEW_VC (must be above the 124 on the phone)"
+          if [ "$NEW_VC" -le 125 ]; then echo "::error::versionCode $NEW_VC is not above 125"; exit 1; fi
+          echo "release candidate versionCode: $NEW_VC (must be above the 125 on the phone)"
 
           echo "=== build release candidate ==="
           python3 - "$NEW_VC" <<'EOF'
@@ -299,7 +299,7 @@ jobs:
       - name: Release candidate on the emulator
         timeout-minutes: 35
         env:
-          EXPECT_BADGE: 3.9.3
+          EXPECT_BADGE: 3.9.4
         run: |
           timeout 1900 bash relcand-run.sh relcand-out/base.apk "relcand-out/matamna-${NEW_VC}.apk"
         continue-on-error: true
