@@ -30,3 +30,21 @@ code under test: game.js `b488b3e4479b1fba` Â· character.js `eb68084118a0b894` Â
 
 ## the host opens the restaurant, the guest joins from the friends screen
 - host server: `"{\"err\":null,\"urls\":[\"http://10.0.2.16:8080\",\"http://10.0.2.15:8080\"]}"`
+- host's guest list: `"{\"g1\":{\"x\":0,\"z\":-3.6,\"yaw\":3.14,\"name\":\"BRO\"}}"`
+- **the guest joined the host's restaurant**
+
+## A. the names
+- the host's own guest list says: `"{\"g1\":{\"x\":0,\"z\":-3.6,\"yaw\":3.14,\"name\":\"BRO\"}}"`
+- **the host sees the guest's real name: BRO**
+- the guest's screen names the host: `"MIZO"`
+- **the guest sees the host's real name: MIZO**
+
+## face them at each other in the open floor
+- host looking at the guest: `"{\"facing\":1}"`
+- guest looking at the host: `"{\"facing\":1}"`
+- the host's tag element: `"{"text":"BRO","display":"block","opacity":"1","left":"425.5px","top":"147.374px","font":"14px"}"`
+- the guest's tag element: `"{"text":"MIZO","display":"block","opacity":"1","left":"425.5px","top":"146.729px","font":"14px"}"`
+- screenshot: `proof-shots/3-host-sees-guest-name.png`
+- screenshot: `proof-shots/4-guest-sees-host-name.png`
+
+## where the guest can actually walk
