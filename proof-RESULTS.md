@@ -40,3 +40,21 @@ code under test: game.js `382791e2d63b077e` · character.js `eb68084118a0b894` �
 - **the guest sees the host's real name: MIZO**
 
 ## face them at each other in the open floor
+- host looking at the guest: `"{\"facing\":1}"`
+- guest looking at the host: `"{\"facing\":1}"`
+- the host's tag element: `"{"text":"BRO","display":"block","opacity":"1","left":"405px","top":"127px","font":"14px","rect":[1292,127,42,20],"parentDisplay":"block","parentZ":"25","view":[851,393]}"`
+- the guest's tag element: `"{"text":"MIZO","display":"block","opacity":"1","left":"402px","top":"126px","font":"14px","rect":[1294,126,48,20],"parentDisplay":"block","parentZ":"25","view":[851,393]}"`
+- screenshot: `proof-shots/3-host-sees-guest-name.png`
+- screenshot: `proof-shots/4-guest-sees-host-name.png`
+
+## where the guest can actually walk
+- spot 0,0: before `"{"x":0,"z":0}"` after `"{"x":4.89,"z":0}"`
+- **the guest walks, at spot 0 0**
+
+## B. walking on real key input
+- standing still: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0.01,\"y\":0}"`
+- screenshot: `proof-shots/5-before-walk.png`
+- frame 1 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0.01,\"y\":0}"`
+- frame 2 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 3 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 4 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
