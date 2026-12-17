@@ -324,4 +324,12 @@ jobs:
           git add -f relcand-shots 2>&1 | head -5
           git status --short | head -20
           git commit -m "relcand evidence (run ${{ github.run_number }}) [skip ci]"; echo "commit rc=$?"
-          git push; echo "push rc=$?"
+          pushed=0
+          for i in 1 2 3 4 5; do
+            if git push; then pushed=1; break; fi
+            echo "push attempt $i failed, rebasing and retrying"
+            git -c user.name=rot-test -c user.email=rot-test@users.noreply.github.com pull --rebase --autostash -q || true
+            sleep 6
+          done
+          if [ "$pushed" != "1" ]; then echo "::error::the evidence could not be pushed after five attempts"; exit 1; fi
+          echo "evidence pushed"
