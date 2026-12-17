@@ -761,7 +761,7 @@
         $('netStatus').textContent = 'بحاول أدخل على ' + addr + '…';
         probePing(addr, 1800).then(function (ok) {
           if (!ok) { $('netStatus').textContent = 'مفيش حد على ' + addr + ' — اتأكد إنكم على نفس الشبكة'; return; }
-          Net.clientPoll(addr, 'الشيف');
+          Net.clientPoll(addr, (Net.players.local && Net.players.local.name) || 'الشيف');
           setTimeout(function () {
             if (Net.mode === 'client') {
               $('netStatus').textContent = 'دخلت! يلا نطبخ';
@@ -852,7 +852,7 @@
       if (window.MATAMNA_NET_TOAST) window.MATAMNA_NET_TOAST('بحاول أدخل على ' + a + '…');
       probePing(a, 1800).then(function (ok) {
         if (!ok) { if (window.MATAMNA_NET_TOAST) window.MATAMNA_NET_TOAST('مفيش حد على ' + a + ' — اتأكد إنكم على نفس الشبكة'); return; }
-        Net.clientPoll(a, 'الشيف');
+        Net.clientPoll(a, (Net.players.local && Net.players.local.name) || 'الشيف');
         setTimeout(function () {
           if (Net.mode === 'client' && window.MATAMNA_NET_TOAST) window.MATAMNA_NET_TOAST('دخلت مطعم صاحبك — يلا نطبخ');
         }, 2200);
