@@ -1,1 +1,1 @@
-release candidate 125: badge from the versionName, scan hardening from main
+release candidate 125: badge check fix
