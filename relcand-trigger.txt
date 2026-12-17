@@ -1,1 +1,1 @@
-release candidate 124 icons and main content, take 3
+release candidate 125: badge from the versionName, scan hardening from main
