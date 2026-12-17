@@ -1,1 +1,1 @@
-release candidate 126 take 2: names, walk cycle, no avatar in the camera
+release candidate 126 take 3: evidence push fixed
