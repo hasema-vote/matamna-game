@@ -12,3 +12,9 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 
 ## AVD location
 - HOME=`/home/runner` · ANDROID_AVD_HOME=`/home/runner/.android/avd` · ANDROID_SDK_HOME=`unset` · ANDROID_SDK_ROOT=`/usr/local/lib/android/sdk`
+- avd create exit: 0
+- create log: 
+- files in AVD home: narrow30.avd narrow30.ini 
+- emulator -list-avds: `narrow30 `
+- **emulator lists narrow30** — same effective environment, safe to boot
+- emulator started (pid 3110), log /tmp/emu.log
