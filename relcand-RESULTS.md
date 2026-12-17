@@ -38,3 +38,11 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - **release candidate accepted in place over 3.9**
 - badge on the candidate's start screen: ``
 - **FAIL**: the badge reads '' but the build is 3.9.3
+- screenshot: `relcand-shots/10-slot-after-candidate.png`
+- after the candidate install: slot-key count `3`
+- **save survived the candidate install**
+- installed:     versionCode=125 minSdk=23 targetSdk=35
+- installed:     versionName=3.9.3
+
+## summary
+some release-candidate checks failed
