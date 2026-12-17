@@ -59,7 +59,10 @@ jobs:
           echo "main commit: $(git rev-parse origin/main)"
           for f in index.html game.js net.js netsrv.js radio.js audio.js state.js character.js \
                    dishes.js furniture.js settings-ui.js peerjs.min.js capacitor.config.json \
-                   package.json package-lock.json android-res.patch; do
+                   package.json android-res.patch; do
+            if ! git cat-file -e "origin/main:$f" 2>/dev/null; then
+              echo "::error::$f does not exist on origin/main - refusing to build"; exit 1
+            fi
             git checkout origin/main -- "$f"
           done
           git checkout origin/main -- android-extra
