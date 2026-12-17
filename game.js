@@ -3334,6 +3334,7 @@
     if (game.mode === 'play') {
       updatePlayer(dt);
       updateCustomers(dt);
+      updateRemoteChefs(dt);
       updateCook(dt);
       updateChop(dt);
       updateKnife(dt);
@@ -3564,6 +3565,8 @@
       try { hudEl.classList.remove('hidden'); } catch (e) {}
       try {
         startGame();
+        /* الضيف ميقفش على نفس نقطة المضيف: كنا بنلاقي الكاميرا جوه راسه */
+        player.x = 1.8; player.z = -1.6;
       } catch (e) {
         /* الدخول فشل: نشيل العلامة عشان المحاولة الجاية تشتغل، ونقول للمستخدم */
         window.MATAMNA_NET_ENTERED = false;
@@ -3606,6 +3609,9 @@
     lp.z = Math.round(player.z * 100) / 100;
     lp.yaw = Math.round(player.yaw * 100) / 100;
     lp.carrying = hand ? (hand.dish.id + '|' + hand.stage) : null;
+    /* الاسم واللون بيتقراوا كل نبضة: اللاعب بيكتب اسمه بعد ما اللعبة قامت */
+    lp.name = (save && save.name) || 'الشيف';
+    if (save && save.shirt) lp.color = save.shirt;
     /* صاحب اللعبة بيرسم كل الضيوف — سواء جو من الشبكة المحلية أو بالكود */
     var amHost = window.MATAMNA_NET.isHostLocal ? window.MATAMNA_NET.isHostLocal() : (window.MATAMNA_NET.role() === 'host');
     if (amHost) {
@@ -3623,6 +3629,10 @@
   function makeRemoteChef(id, info) {
     var mesh = buildCharacter({ gender: 'boy', outfit: (window.OUTFITS && window.OUTFITS[0]) ? window.OUTFITS[0].id : 'chef' });
     mesh.position.set(info.x || 0, 0, info.z || 0);
+    mesh.userData.tx = info.x || 0;
+    mesh.userData.tz = info.z || 0;
+    mesh.userData.phase = 0;
+    mesh.userData.walkAmt = 0;
     scene.add(mesh);
     var nm = document.createElement('div');
     nm.className = 'tag ptag';
@@ -3649,7 +3659,7 @@
     ty = Math.max(70, Math.min(window.innerHeight - 36, ty));
     el.style.left = tx + 'px';
     el.style.top = ty + 'px';
-    var a = Math.max(0.45, Math.min(1, (9 - dist) / 5));
+    var a = Math.max(0.8, Math.min(1, (14 - dist) / 8));
     el.style.opacity = a.toFixed(2);
     el.style.fontSize = (11 + a * 3).toFixed(0) + 'px';
   }
@@ -3666,9 +3676,47 @@
         continue;
       }
       var m = remoteChefs[id] || makeRemoteChef(id, p);
-      m.position.x = p.x; m.position.z = p.z;
-      if (p.yaw !== undefined) m.rotation.y = p.yaw + Math.PI;
+      /* الهدف بس هنا: الحركة نفسها بتتم في اللوب عشان يمشي ناعم مش ينط */
+      m.userData.tx = p.x; m.userData.tz = p.z;
+      if (p.yaw !== undefined) m.userData.tyaw = p.yaw;
       updatePlayerTag(m, p.name);
+    }
+  }
+  /* اللاعب التاني: بنحركه ناعم ناحية آخر مكان جاله، وبنمشيه لما يكون بيتحرك */
+  function updateRemoteChefs(dt) {
+    for (var id in remoteChefs) {
+      var m = remoteChefs[id];
+      var ud = m.userData || (m.userData = {});
+      var tx = ud.tx === undefined ? m.position.x : ud.tx;
+      var tz = ud.tz === undefined ? m.position.z : ud.tz;
+      var dx = tx - m.position.x, dz = tz - m.position.z;
+      var d = Math.sqrt(dx * dx + dz * dz);
+      var speed = 0;
+      if (d > 0.004) {
+        var step = Math.min(d, Math.max(2.2, d * 8) * dt);
+        m.position.x += dx / d * step;
+        m.position.z += dz / d * step;
+        speed = step / Math.max(dt, 0.0001);
+        ud.tyaw = Math.atan2(dx, dz);
+      }
+      if (ud.tyaw !== undefined) {
+        var want = ud.tyaw + Math.PI;
+        var diff = ((want - m.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        m.rotation.y += diff * Math.min(1, dt * 12);
+      }
+      var target = speed > 0.25 ? Math.min(1, speed / 2.4) : 0;
+      ud.walkAmt = (ud.walkAmt || 0) + (target - (ud.walkAmt || 0)) * Math.min(1, dt * 9);
+      if (ud.walkAmt > 0.03) {
+        ud.phase = (ud.phase || 0) + dt * (6.2 + 3.4 * ud.walkAmt);
+        var bob = window.animateWalk ? window.animateWalk(m, ud.phase, ud.walkAmt) : 0;
+        m.position.y = bob || 0;
+      } else {
+        if (window.animateWalk) window.animateWalk(m, 0, 0);
+        m.position.y = 0;
+      }
+      /* لو الكاميرا بقت جوه الافاتار: نخفيه زي الزباين، بدل ما نبان جوه راسه */
+      var ndx = m.position.x - player.x, ndz = m.position.z - player.z;
+      m.visible = Math.sqrt(ndx * ndx + ndz * ndz) > 0.95;
     }
   }
   function adoptCustomer(cs) {

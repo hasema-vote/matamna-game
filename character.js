@@ -280,6 +280,26 @@
     mesh.userData.sitOffset = sit ? -0.21 : 0;
   };
 
+  /* ---------- مشية اللاعب: الرجلين والدراعات بيتحركوا مع بعض ---------- */
+  window.animateWalk = function (mesh, phase, amount) {
+    if (!mesh || !mesh.userData) return 0;
+    var ud = mesh.userData;
+    var k = (amount === undefined || amount === null) ? 1 : Math.max(0, Math.min(1, amount));
+    var sw = Math.sin(phase) * k;
+    if (ud.legs) {
+      ud.legs[0].rotation.x = sw * 0.62;
+      ud.legs[1].rotation.x = -sw * 0.62;
+      if (ud.legs[0].userData.knee) ud.legs[0].userData.knee.rotation.x = Math.max(0, -sw) * 0.7;
+      if (ud.legs[1].userData.knee) ud.legs[1].userData.knee.rotation.x = Math.max(0, sw) * 0.7;
+    }
+    if (ud.arms) {
+      ud.arms[0].rotation.x = -sw * 0.55;
+      ud.arms[1].rotation.x = sw * 0.55;
+    }
+    ud.walkY = Math.abs(Math.sin(phase)) * 0.035 * k;
+    return ud.walkY;
+  };
+
   window.OUTFITS = OUTFITS;
   window.buildCharacter = buildCharacter;
 })();
