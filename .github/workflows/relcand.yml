@@ -274,7 +274,7 @@ jobs:
           echo "=== the badge inside the signed APK ==="
           BADGE_LINE=$(unzip -p "relcand-out/matamna-$NEW_VC.apk" assets/public/game.js | grep -o "var BUILD = '[^']*'" | head -1)
           echo "  packaged game.js: $BADGE_LINE"
-          [ "$BADGE_LINE" = "var BUILD = '$VN';" ] || { echo "::error::the packaged badge is not $VN"; exit 1; }
+          [ "$BADGE_LINE" = "var BUILD = '$VN'" ] || { echo "::error::the packaged badge is not $VN (got: $BADGE_LINE)"; exit 1; }
           A=$(unzip -p "relcand-out/matamna-$NEW_VC.apk" assets/public/game.js | sha256sum | cut -d' ' -f1)
           B=$(sha256sum game.js | cut -d' ' -f1)
           echo "  packaged game.js sha256: $A"
