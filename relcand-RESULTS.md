@@ -36,3 +36,5 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - after cold restart on the old-key build: `TESTSAVE1` count `0` · slot-key count `3`
 - install release candidate over 3.9: Install command complete in 175 ms
 - **release candidate accepted in place over 3.9**
+- badge on the candidate's start screen: ``
+- **FAIL**: the badge reads '' but the build is 3.9.3
