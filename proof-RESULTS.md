@@ -8,3 +8,4 @@ code under test: game.js `68d1b60d2c5427fe` · character.js `eb68084118a0b894` �
 - signed with a disposable key: 4466666 bytes
 - avd proofhost create exit: 0 · list-avds: `proofhost `
 - **emulator-5556 booted**
+- avd proofguest create exit: 0 · list-avds: `proofguest proofhost `
