@@ -38,3 +38,20 @@ code under test: game.js `ae67292490eb84f5` · character.js `eb68084118a0b894` �
 ## face them at each other and take both screens
 - host camera: `"{\"yaw\":3.14,\"dx\":0,\"dz\":1}"` (looking toward +z where the guest stands)
 - screenshot: `proof-shots/3-host-sees-guest-name.png`
+- screenshot: `proof-shots/4-guest-sees-host-name.png`
+
+## B. walking, driven by real key input on the guest
+- before moving: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0}"`
+- screenshot: `proof-shots/5-before-walk.png`
+- frame 1 · chef: `"{\"legs\":[0.115,-0.115],\"arms\":[-0.102,0.102],\"walk\":0.97}"`
+- frame 2 · chef: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0}"`
+- frame 3 · chef: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0}"`
+- frame 4 · chef: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0}"`
+- frame 5 · chef: `"{\"legs\":[0.015,-0.015],\"arms\":[-0.014,0.014],\"walk\":0.04}"`
+- frame 6 · chef: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0}"`
+- frame 7 · chef: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0}"`
+- frame 8 · chef: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0}"`
+- frame 9 · chef: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0}"`
+- frame 10 · chef: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0}"`
+- frame 11 · chef: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0}"`
+- frame 12 · chef: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0}"`
