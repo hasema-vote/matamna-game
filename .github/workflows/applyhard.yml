@@ -1,0 +1,51 @@
+name: applyhard
+
+# Puts the LAN scan hardening into main, where the game's code lives. The patch is in this
+# repo and is applied with git apply, then checked (syntax, markers, no old worker count)
+# before it is pushed. Nothing is built here.
+on:
+  push:
+    paths:
+      - applyhard-trigger.txt
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: applyhard
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply the LAN hardening patch to main
+        run: |
+          set -euo pipefail
+          cp net-hardening.diff /tmp/net-hardening.diff
+          git config user.name "matamna-build"
+          git config user.email "matamna-build@users.noreply.github.com"
+          git fetch --depth=5 origin main
+          git checkout -B harden origin/main
+          echo "main before: $(git rev-parse HEAD)"
+          echo "net.js before: $(sha256sum net.js | cut -c1-16)"
+          git apply --check /tmp/net-hardening.diff
+          git apply /tmp/net-hardening.diff
+          echo "net.js after:  $(sha256sum net.js | cut -c1-16)"
+          node --check net.js
+          grep -q 'k < 64' net.js
+          grep -q 'fallbackGateways' net.js
+          grep -q 'netCopyAddr' net.js
+          grep -q 'for (var k = 0; k < 64; k++) worker();' net.js
+          if grep -q 'k < 24' net.js; then echo "::error::the old worker count is still there"; exit 1; fi
+          if grep -q "cb(\[\], e && e.message === 'bridge'" net.js; then echo "::error::the old bridge give-up is still there"; exit 1; fi
+          git add net.js
+          git commit -m "LAN scan: 64 parallel probes, gateway fallback when the bridge fails, bigger address with copy button"
+          git push origin harden:main
+          echo "main after: $(git rev-parse HEAD)"
+          echo "net.js sha256 in main: $(git show HEAD:net.js | sha256sum)"
