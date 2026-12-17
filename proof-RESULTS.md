@@ -16,3 +16,6 @@ code under test: game.js `ae67292490eb84f5` · character.js `eb68084118a0b894` �
 
 ## install and launch on both
 - install on emulator-5556: 0 · Install command complete in 386 ms
+- install on emulator-5558: 0 · Install command complete in 9862 ms
+
+## names typed through the real UI, one different name per phone
