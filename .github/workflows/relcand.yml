@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
+      VN: "3.9.3"
       OLD_KEYPASS: Matamna2026!
     steps:
       - name: Checkout
@@ -77,6 +78,32 @@ jobs:
           grep -q 'guestPlayers()\[id\]' game.js || { echo "::error::game.js has no LAN guest action routing"; exit 1; }
           grep -q 'matamna_last_room' net.js || { echo "::error::net.js has no scan changes"; exit 1; }
           echo "the LAN work is present in the files that will be built"
+
+      - name: Stamp the version into the game badge (one line, nothing else)
+        run: |
+          set -euo pipefail
+          python3 - <<'EOF'
+          import difflib, os, re, subprocess
+          vn = os.environ['VN']
+          cur = open('game.js', encoding='utf-8').read()
+          new = re.sub(r"var BUILD = '[^']*';", "var BUILD = '%s';" % vn, cur, count=1)
+          if new == cur:
+              raise SystemExit('::error::no BUILD line in game.js to stamp')
+          open('game.js', 'w', encoding='utf-8').write(new)
+          main = subprocess.run(['git', 'show', 'origin/main:game.js'], capture_output=True, text=True, check=True).stdout
+          d = [l for l in difflib.unified_diff(main.splitlines(), new.splitlines(), lineterm='', n=0)
+               if l[:1] in '+-' and not l.startswith('---') and not l.startswith('+++')]
+          print('game.js differs from origin/main by %d line(s):' % len(d))
+          for l in d:
+              print('   ' + l[:140])
+          if len(d) != 2:
+              raise SystemExit('::error::game.js differs from main by more than the badge line')
+          if not d[0].startswith("-  var BUILD = '"):
+              raise SystemExit('::error::the removed line is not the badge line')
+          if d[1] != "+  var BUILD = '%s';" % vn:
+              raise SystemExit('::error::the new badge line is not the version')
+          print('the only change from main is the badge line, now ' + vn)
+          EOF
 
       - name: Decrypt the new signing key in-runner
         env:
@@ -187,23 +214,28 @@ jobs:
           echo "old keystore bytes: $(stat -c%s release.keystore)"
 
           echo "=== download the published 3.9 that players have ==="
-          curl -sL -o relcand-out/base.apk "https://github.com/hasema-vote/matamna-game/releases/download/v41/matamna.apk"
+          curl -sL -o relcand-out/base.apk "https://github.com/hasema-vote/matamna-game/releases/download/v3.9.2-lan/matamna-124.apk"
           ls -l relcand-out/base.apk
+          BASE_SHA=$(sha256sum relcand-out/base.apk | cut -d' ' -f1)
+          echo "base sha256: $BASE_SHA"
+          if [ "$BASE_SHA" != "8ec9629d1ab7c22a6d063ecc7e780e3e84315fcfed9d08985d77aea596f0f0dd" ]; then
+            echo "::error::the base apk is not the 124 that was published"; exit 1
+          fi
           "$BT/aapt" dump badging relcand-out/base.apk | grep -m1 "^package:"
           BASE_VC=$("$BT/aapt" dump badging relcand-out/base.apk | grep -m1 "^package:" | grep -o "versionCode='[0-9]*'" | tr -dc '0-9')
           echo "installed base versionCode: $BASE_VC"
-          NEW_VC=$((BASE_VC + 3))
-          if [ "$NEW_VC" -le 123 ]; then echo "::error::versionCode $NEW_VC is not above 123"; exit 1; fi
-          echo "release candidate versionCode: $NEW_VC (must be above the 122 already on the phone)"
+          NEW_VC=$((BASE_VC + 1))
+          if [ "$NEW_VC" -le 124 ]; then echo "::error::versionCode $NEW_VC is not above 124"; exit 1; fi
+          echo "release candidate versionCode: $NEW_VC (must be above the 124 on the phone)"
 
           echo "=== build release candidate ==="
           python3 - "$NEW_VC" <<'EOF'
-          import re, sys
+          import re, os, sys
           vc = sys.argv[1]
           p = 'android/app/build.gradle'
           s = open(p, encoding='utf-8').read()
           s = re.sub(r'versionCode\s+\d+', 'versionCode ' + vc, s, count=1)
-          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "3.9.2"', s, count=1)
+          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "%s"' % os.environ['VN'], s, count=1)
           open(p, 'w', encoding='utf-8').write(s)
           print([l.strip() for l in s.splitlines() if 'version' in l][:3])
           EOF
@@ -239,6 +271,15 @@ jobs:
             echo "  $f $(unzip -p "relcand-out/matamna-$NEW_VC.apk" "$f" | sha256sum | cut -c1-16)"
           done
           unzip -p "relcand-out/matamna-$NEW_VC.apk" assets/public/netsrv.js | grep -q 'Net.stopPoll' || { echo "::error::the signed APK does not contain the LAN fixes"; exit 1; }
+          echo "=== the badge inside the signed APK ==="
+          BADGE_LINE=$(unzip -p "relcand-out/matamna-$NEW_VC.apk" assets/public/game.js | grep -o "var BUILD = '[^']*'" | head -1)
+          echo "  packaged game.js: $BADGE_LINE"
+          [ "$BADGE_LINE" = "var BUILD = '$VN';" ] || { echo "::error::the packaged badge is not $VN"; exit 1; }
+          A=$(unzip -p "relcand-out/matamna-$NEW_VC.apk" assets/public/game.js | sha256sum | cut -d' ' -f1)
+          B=$(sha256sum game.js | cut -d' ' -f1)
+          echo "  packaged game.js sha256: $A"
+          echo "  built     game.js sha256: $B"
+          [ "$A" = "$B" ] || { echo "::error::the packaged game.js is not the built one"; exit 1; }
           echo "=== artifact ==="
           ls -l "relcand-out/matamna-$NEW_VC.apk"
           sha256sum "relcand-out/matamna-$NEW_VC.apk"
@@ -257,6 +298,8 @@ jobs:
 
       - name: Release candidate on the emulator
         timeout-minutes: 35
+        env:
+          EXPECT_BADGE: 3.9.3
         run: |
           timeout 1900 bash relcand-run.sh relcand-out/base.apk "relcand-out/matamna-${NEW_VC}.apk"
         continue-on-error: true
