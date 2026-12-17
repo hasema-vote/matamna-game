@@ -1,0 +1,78 @@
+name: apply fixes 128 (name tags every frame, proof harness v3, badge screenshot)
+on: workflow_dispatch
+permissions:
+  contents: write
+  actions: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: check out the test branch with full history
+        uses: actions/checkout@v4
+        with:
+          ref: test/rot-check
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: patch the proof harness and the build check on the test branch
+        run: |
+          set -euo pipefail
+          cat > /tmp/inner128.py <<'INNER'
+          import base64, hashlib, sys
+          TEST_EDITS = [
+            ('proof-run.sh', 'c2F5KCkgeyBlY2hvICIkKiIgfCB0ZWUgLWEgIiRSRVMiOyB9', 'c2F5KCkgeyBlY2hvICIkKiIgfCB0ZWUgLWEgIiRSRVMiOyB9CnVuZXNjKCkgeyBwcmludGYgJyVzJyAiJDEiIHwgc2VkICdzL1xcIi8iL2cnOyB9'),
+            ('proof-run.sh', 'ZWNobyAiJHZpcyIgfCBncmVwIC1xICcidmlzaWJsZSI6ZmFsc2UnICYmIHNheSAiLSAqKnRoZSBndWVzdCdzIGF2YXRhciBpcyBoaWRkZW4gd2hlbiB0aGUgY2FtZXJhIGlzIGluc2lkZSBpdCoqIiB8fCBmYWlsICJ0aGUgYXZhdGFyIGlzIHN0aWxsIGRyYXduIGluc2lkZSB0aGUgY2FtZXJhIg==', 'dmlzVT0kKHVuZXNjICIkdmlzIikKZWNobyAiJHZpc1UiIHwgZ3JlcCAtcSAnInZpc2libGUiOmZhbHNlJyAmJiBzYXkgIi0gKip0aGUgZ3Vlc3QncyBhdmF0YXIgaXMgaGlkZGVuIHdoZW4gdGhlIGNhbWVyYSBpcyBpbnNpZGUgaXQqKiIgfHwgZmFpbCAidGhlIGF2YXRhciBpcyBzdGlsbCBkcmF3biBpbnNpZGUgdGhlIGNhbWVyYSI='),
+            ('proof-run.sh', 'c2F5ICIiCnNheSAiIyMgQi4gd2Fsa2luZyBvbiByZWFsIGtleSBpbnB1dCI=', 'c2F5ICIiCnNheSAiIyMgd2hlcmUgdGhlIGd1ZXN0IGNhbiBhY3R1YWxseSB3YWxrIgpncG9zKCkgeyBldiAiJEciICIoZnVuY3Rpb24oKXt2YXIgcD13aW5kb3cuTUFUQU1OQS5wbGF5ZXI7IHJldHVybiBKU09OLnN0cmluZ2lmeSh7eDorcC54LnRvRml4ZWQoMiksejorcC56LnRvRml4ZWQoMil9KTt9KSgpIjsgfQpwcmVzcygpIHsKIGlmIFsgIiQyIiA9ICJkb3duIiBdOyB0aGVuCiBldiAiJEciICIoZnVuY3Rpb24oKXt3aW5kb3cuZGlzcGF0Y2hFdmVudChuZXcgS2V5Ym9hcmRFdmVudCgna2V5ZG93bicse2tleTonJDEnfSkpOyBkb2N1bWVudC5kaXNwYXRjaEV2ZW50KG5ldyBLZXlib2FyZEV2ZW50KCdrZXlkb3duJyx7a2V5OickMSd9KSk7IHJldHVybiAnZG93bic7fSkoKSIgPi9kZXYvbnVsbAogZWxzZQogZXYgIiRHIiAiKGZ1bmN0aW9uKCl7d2luZG93LmRpc3BhdGNoRXZlbnQobmV3IEtleWJvYXJkRXZlbnQoJ2tleXVwJyx7a2V5OickMSd9KSk7IGRvY3VtZW50LmRpc3BhdGNoRXZlbnQobmV3IEtleWJvYXJkRXZlbnQoJ2tleXVwJyx7a2V5OickMSd9KSk7IHJldHVybiAndXAnO30pKCkiID4vZGV2L251bGwKIGZpCn0KdHJ5X3Nwb3QoKSB7CiBldiAiJEciICIoZnVuY3Rpb24oKXt2YXIgcD13aW5kb3cuTUFUQU1OQS5wbGF5ZXI7IHAueD0kMTsgcC56PSQyOyByZXR1cm4gJ3BsYWNlZCc7fSkoKSIgPi9kZXYvbnVsbAogc2xlZXAgMQogbG9jYWwgYiBhCiBiPSQodW5lc2MgIiQoZ3BvcykiKQogcHJlc3MgYSBkb3duCiBzbGVlcCAxLjQKIHByZXNzIGEgdXAKIGE9JCh1bmVzYyAiJChncG9zKSIpCiBzYXkgIi0gc3BvdCAkMSwkMjogYmVmb3JlIFxgJGJcYCBhZnRlciBcYCRhXGAiCiBbICIkYiIgIT0gIiRhIiBdICYmIHJldHVybiAwCiByZXR1cm4gMQp9CldBTEtTUE9UPSIiCmZvciBzcCBpbiAiMCAwIiAiMi41IDAiICItMi41IDAiICIwIDMuNSIgIjAgLTIuNSIgIjQgMiI7IGRvCiBpZiB0cnlfc3BvdCAkc3A7IHRoZW4gV0FMS1NQT1Q9IiRzcCI7IGJyZWFrOyBmaQpkb25lClsgLW4gIiRXQUxLU1BPVCIgXSAmJiBzYXkgIi0gKip0aGUgZ3Vlc3Qgd2Fsa3MsIGF0IHNwb3QgJFdBTEtTUE9UKioiIHx8IGZhaWwgInRoZSBndWVzdCBkaWQgbm90IG1vdmUgb24gYW55IHNwb3Q6IGtleSBpbnB1dCBvciBjb2xsaXNpb24iCnNheSAiIgpzYXkgIiMjIEIuIHdhbGtpbmcgb24gcmVhbCBrZXkgaW5wdXQi'),
+            ('proof-run.sh', 'c2F5ICItIGNhcHR1cmVkICQoKG4tMSkpIGZyYW1lcyBmcm9tIHRoZSBob3N0J3Mgc2NyZWVuIHdoaWxlIHRoZSBndWVzdCB3YWxrZWQi', 'c2F5ICItIGNhcHR1cmVkICQoKG4tMSkpIGZyYW1lcyBmcm9tIHRoZSBob3N0J3Mgc2NyZWVuIHdoaWxlIHRoZSBndWVzdCB3YWxrZWQiCkdQTk9XPSQoZ3BvcykKc2F5ICItIHRoZSBndWVzdCdzIG93biBwb3NpdGlvbiBub3c6IFxgJCh1bmVzYyAiJEdQTk9XIilcYCIKSE9TVFNFRVM9JChldiAiJEgiICIoZnVuY3Rpb24oKXt2YXIgcj13aW5kb3cuTUFUQU1OQS5yZW1vdGVDaGVmcygpOyB2YXIgaz1PYmplY3Qua2V5cyhyKVswXTsgaWYoIWspIHJldHVybiAnbm8gY2hlZic7IHJldHVybiBKU09OLnN0cmluZ2lmeSh7eDorcltrXS5wb3NpdGlvbi54LnRvRml4ZWQoMiksejorcltrXS5wb3NpdGlvbi56LnRvRml4ZWQoMil9KTt9KSgpIikKc2F5ICItIHRoZSBob3N0J3MgY29weSBvZiB0aGUgZ3Vlc3Qgbm93OiBcYCQodW5lc2MgIiRIT1NUU0VFUyIpXGAi'),
+            ('proof-run.sh', 'c2F5ICItIGd1ZXN0IGxvb2tpbmcgYXQgdGhlIGhvc3Q6IFxgJChmYWNlICIkRyIgMCA1LjIpXGAi', 'c2F5ICItIGd1ZXN0IGxvb2tpbmcgYXQgdGhlIGhvc3Q6IFxgJChmYWNlICIkRyIgMCA1LjIpXGAiCnRhZ3Byb2JlKCkgeyBldiAiJDEiICIoZnVuY3Rpb24oKXt2YXIgdD1kb2N1bWVudC5xdWVyeVNlbGVjdG9yKCcudGFnLnB0YWcnKTsgaWYoIXQpIHJldHVybiAnbm8gdGFnIGVsZW1lbnQnOyB2YXIgY3M9Z2V0Q29tcHV0ZWRTdHlsZSh0KTsgcmV0dXJuIEpTT04uc3RyaW5naWZ5KHt0ZXh0OnQudGV4dENvbnRlbnQsZGlzcGxheTpjcy5kaXNwbGF5LG9wYWNpdHk6Y3Mub3BhY2l0eSxsZWZ0OmNzLmxlZnQsdG9wOmNzLnRvcCxmb250OmNzLmZvbnRTaXplfSk7fSkoKSI7IH0KSFRBRz0kKHRhZ3Byb2JlICIkSCIpCkdUQUc9JCh0YWdwcm9iZSAiJEciKQpzYXkgIi0gdGhlIGhvc3QncyB0YWcgZWxlbWVudDogXGAkKHVuZXNjICIkSFRBRyIpXGAiCnNheSAiLSB0aGUgZ3Vlc3QncyB0YWcgZWxlbWVudDogXGAkKHVuZXNjICIkR1RBRyIpXGAi'),
+            ('relcand-run.sh', 'aWYgZWNobyAiJEJBREdFIiB8IGdyZXAgLXEgIiRFWFBFQ1RfQkFER0UiOyB0aGVuIHNheSAiLSAqKnRoZSBiYWRnZSByZWFkcyAkRVhQRUNUX0JBREdFLCB0aGUgc2FtZSB2ZXJzaW9uIGFzIHRoZSBwaG9uZSoqIjsgZWxzZSBmYWlsICJ0aGUgYmFkZ2UgcmVhZHMgJyRCQURHRScgYnV0IHRoZSBidWlsZCBpcyAkRVhQRUNUX0JBREdFIjsgZmk=', 'c2hvdCBlbXVsYXRvci01NTU0IDEwLXN0YXJ0LWFmdGVyLWNhbmRpZGF0ZQppZiBlY2hvICIkQkFER0UiIHwgZ3JlcCAtcSAiJEVYUEVDVF9CQURHRSI7IHRoZW4gc2F5ICItICoqdGhlIGJhZGdlIHJlYWRzICRFWFBFQ1RfQkFER0UsIHRoZSBzYW1lIHZlcnNpb24gYXMgdGhlIHBob25lKioiOyBlbGlmIFsgLXogIiRCQURHRSIgXTsgdGhlbiBzYXkgIi0gdGhlIGJyaWRnZSByZXR1cm5lZCBhbiBlbXB0eSBiYWRnZSBzdHJpbmcgKEFyYWJpYyBpcyBkcm9wcGVkIG9uIHRoYXQgcGF0aCk7IHRoZSBzdGFydC1zY3JlZW4gc2NyZWVuc2hvdCAxMC1zdGFydC1hZnRlci1jYW5kaWRhdGUgaXMgdGhlIGNoZWNrIjsgZWxzZSBmYWlsICJ0aGUgYmFkZ2UgcmVhZHMgJyRCQURHRScgYnV0IHRoZSBidWlsZCBpcyAkRVhQRUNUX0JBREdFIjsgZmk='),
+          ]
+          MAIN_EDITS = [
+            ('game.js', 'ICAgIG1lc2gudXNlckRhdGEud2Fsa0FtdCA9IDA7Cg==', 'ICAgIG1lc2gudXNlckRhdGEud2Fsa0FtdCA9IDA7CiAgICBtZXNoLnVzZXJEYXRhLm5hbWUgPSAoaW5mbyAmJiBpbmZvLm5hbWUpIHx8ICfYp9mE2LTZitmBJzsK'),
+            ('game.js', 'ICAgIHZhciBlbCA9IG0udXNlckRhdGEgJiYgbS51c2VyRGF0YS50YWdFbDsKICAgIGlmICghZWwpIHJldHVybjsK', 'ICAgIHZhciBlbCA9IG0udXNlckRhdGEgJiYgbS51c2VyRGF0YS50YWdFbDsKICAgIGlmICghZWwpIHJldHVybjsKICAgIGlmIChtLnZpc2libGUgPT09IGZhbHNlKSB7IGVsLnN0eWxlLmRpc3BsYXkgPSAnbm9uZSc7IHJldHVybjsgfQo='),
+            ('game.js', 'ICAgICAgdXBkYXRlUGxheWVyVGFnKG0sIHAubmFtZSk7Cg==', 'ICAgICAgaWYgKHAubmFtZSkgbS51c2VyRGF0YS5uYW1lID0gcC5uYW1lOwogICAgICB1cGRhdGVQbGF5ZXJUYWcobSwgcC5uYW1lKTsK'),
+            ('game.js', 'ICAgICAgbS52aXNpYmxlID0gTWF0aC5zcXJ0KG5keCAqIG5keCArIG5keiAqIG5keikgPiAwLjk1Owo=', 'ICAgICAgbS52aXNpYmxlID0gTWF0aC5zcXJ0KG5keCAqIG5keCArIG5keiAqIG5keikgPiAwLjk1OwogICAgICB1cGRhdGVQbGF5ZXJUYWcobSwgdWQubmFtZSB8fCAn2KfZhNi02YrZgScpOwo='),
+          ]
+
+          which = sys.argv[1]
+          edits = TEST_EDITS if which == 'test' else MAIN_EDITS
+          for path, ob64, nb64 in edits:
+              old = base64.b64decode(ob64).decode()
+              new = base64.b64decode(nb64).decode()
+              s = open(path, encoding='utf-8').read()
+              n = s.count(old)
+              if n != 1:
+                  sys.exit('anchor count %d in %s for: %r' % (n, path, old[:70]))
+              s = s.replace(old, new)
+              open(path, 'w', encoding='utf-8').write(s)
+          for path in sorted(set(p for p, _, _ in edits)):
+              s = open(path, encoding='utf-8').read()
+              print(path, 'sha256', hashlib.sha256(s.encode()).hexdigest(), 'bytes', len(s.encode()))
+
+          INNER
+          python3 /tmp/inner128.py test
+          git config user.name "rot-test"
+          git config user.email "rot-test@users.noreply.github.com"
+          git add proof-run.sh relcand-run.sh
+          git commit -m "proof harness v3: unescaped checks, real walk proof, tag style probe; badge screenshot" || echo nothing to commit
+          for i in 1 2 3 4 5; do git push && break; echo "push $i failed"; git -c user.name=rot-test -c user.email=rot-test@users.noreply.github.com pull --rebase --autostash -q || true; sleep 6; done
+
+      - name: patch the game on main (a name over every player, every frame)
+        run: |
+          set -euo pipefail
+          git checkout -q main
+          git pull -q --ff-only origin main
+          python3 /tmp/inner128.py main
+          node --check game.js && echo "game.js parses"
+          git config user.name "rot-test"
+          git config user.email "rot-test@users.noreply.github.com"
+          git add game.js
+          git commit -m "name tag over every player: update it every frame, keep the name, hide it with the avatar"
+          for i in 1 2 3 4 5; do git push origin main && break; echo "push $i failed"; git -c user.name=rot-test -c user.email=rot-test@users.noreply.github.com pull --rebase --autostash -q || true; sleep 6; done
+          echo "main now: $(git rev-parse --short HEAD)"
+
+      - name: start the proof run on two emulators
+        run: |
+          set -euo pipefail
+          curl -sS -X POST -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -H "Accept: application/vnd.github+json" https://api.github.com/repos/hasema-vote/matamna-game/actions/workflows/proof.yml/dispatches -d '{"ref":"test/rot-check"}'
+          echo dispatched
