@@ -3624,6 +3624,42 @@
   };
 
   /* ---------- اللعب الجماعي: رسم اللاعب التاني + تطبيق لقطة المضيف ---------- */
+  /* لوحة الاسم فوق راس اللاعب — بتترسم جوه المشهد نفسه، مش HTML فوق الكانفس */
+  function makeNamePlate(text) {
+    var cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 72;
+    var g = cv.getContext('2d');
+    g.clearRect(0, 0, 256, 72);
+    g.fillStyle = 'rgba(28,22,16,0.86)';
+    g.beginPath();
+    var rr = 26;
+    g.moveTo(6 + rr, 6);
+    g.lineTo(250 - rr, 6);
+    g.quadraticCurveTo(250, 6, 250, 6 + rr);
+    g.lineTo(250, 66 - rr);
+    g.quadraticCurveTo(250, 66, 250 - rr, 66);
+    g.lineTo(6 + rr, 66);
+    g.quadraticCurveTo(6, 66, 6, 66 - rr);
+    g.lineTo(6, 6 + rr);
+    g.quadraticCurveTo(6, 6, 6 + rr, 6);
+    g.closePath();
+    g.fill();
+    g.font = 'bold 38px "Segoe UI",Tahoma,Arial,sans-serif';
+    g.fillStyle = '#ffffff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(String(text || 'الشيف').slice(0, 14), 128, 38);
+    var tex = new THREE.CanvasTexture(cv);
+    tex.minFilter = THREE.LinearFilter;
+    tex.needsUpdate = true;
+    var mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
+    var sp = new THREE.Sprite(mat);
+    sp.scale.set(1.35, 0.38, 1);
+    sp.position.set(0, 2.12, 0);
+    sp.renderOrder = 999;
+    sp.userData.name = String(text || 'الشيف');
+    return sp;
+  }
   var remoteChefs = {};   // id -> mesh
   var playerTagV = new THREE.Vector3();
   function makeRemoteChef(id, info) {
@@ -3634,6 +3670,8 @@
     mesh.userData.phase = 0;
     mesh.userData.walkAmt = 0;
     mesh.userData.name = (info && info.name) || 'الشيف';
+    mesh.userData.plate = makeNamePlate(mesh.userData.name);
+    mesh.add(mesh.userData.plate);
     scene.add(mesh);
     var nm = document.createElement('div');
     nm.className = 'tag ptag';
@@ -3682,6 +3720,14 @@
       m.userData.tx = p.x; m.userData.tz = p.z;
       if (p.yaw !== undefined) m.userData.tyaw = p.yaw;
       if (p.name) m.userData.name = p.name;
+      if (m.userData.plate && p.name && m.userData.plate.userData.name !== p.name) {
+        var fresh = makeNamePlate(p.name);
+        var oldTex = m.userData.plate.material.map;
+        m.userData.plate.material.map = fresh.material.map;
+        m.userData.plate.material.needsUpdate = true;
+        m.userData.plate.userData.name = p.name;
+        if (oldTex && oldTex.dispose) oldTex.dispose();
+      }
       updatePlayerTag(m, p.name);
     }
   }
@@ -3720,6 +3766,7 @@
       /* لو الكاميرا بقت جوه الافاتار: نخفيه زي الزباين، بدل ما نبان جوه راسه */
       var ndx = m.position.x - player.x, ndz = m.position.z - player.z;
       m.visible = Math.sqrt(ndx * ndx + ndz * ndz) > 0.95;
+      if (m.userData.plate) m.userData.plate.visible = m.visible;
       updatePlayerTag(m, ud.name || 'الشيف');
     }
   }
