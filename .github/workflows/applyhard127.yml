@@ -1,0 +1,46 @@
+name: applyhard127
+
+# The last piece of build 126: the two join paths in net.js were announcing the literal
+# 'الشيف' instead of the player's own name. Applies harden127.py to main and pushes it.
+on:
+  push:
+    paths:
+      - applyhard127-trigger.txt
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: applyhard127
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply the join-name fix to main
+        run: |
+          set -uo pipefail
+          cp harden127.py /tmp/harden127.py || { echo "::error::harden127.py missing in the repo"; exit 1; }
+          git config user.name "matamna-build"
+          git config user.email "matamna-build@users.noreply.github.com"
+          git fetch --depth=5 origin main || { echo "::error::git fetch of main failed"; exit 1; }
+          git checkout -B harden127 origin/main || { echo "::error::checkout of main failed"; exit 1; }
+          echo "main before: $(git rev-parse HEAD)"
+          echo "net.js before: $(sha256sum net.js | cut -d' ' -f1)"
+          cp /tmp/harden127.py .
+          python3 harden127.py || { echo "::error::the fix did not produce the reviewed file"; exit 1; }
+          node --check net.js || { echo "::error::net.js does not parse"; exit 1; }
+          grep -q "Net.clientPoll(addr, (Net.players.local && Net.players.local.name)" net.js || { echo "::error::the panel join path still sends a fixed name"; exit 1; }
+          grep -q "Net.clientPoll(a, (Net.players.local && Net.players.local.name)" net.js || { echo "::error::the friends join path still sends a fixed name"; exit 1; }
+          if grep -q "Net.clientPoll(addr, 'الشيف')" net.js; then echo "::error::a hardcoded name is still there"; exit 1; fi
+          git add net.js
+          git commit -m "LAN join: announce the player's own name instead of the literal chef default on both join paths" || { echo "::error::commit failed"; exit 1; }
+          git push origin harden127:main || { echo "::error::push to main failed"; exit 1; }
+          echo "main after: $(git rev-parse HEAD)"
+          echo "net.js sha256 in main: $(git show HEAD:net.js | sha256sum | cut -d' ' -f1)"
