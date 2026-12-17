@@ -182,6 +182,11 @@ say "- install release candidate over 3.9: $(echo "$UP" | tail -1 | cut -c1-160)
 if echo "$UP" | grep -qi success; then say "- **release candidate accepted in place over 3.9**"; else fail "release candidate rejected over 3.9"; fi
 "$ADB" -s emulator-5554 shell am start -n "$APP_ID/$APP_ID.MainActivity" >/dev/null 2>&1
 sleep 30
+BADGE=$(ev emulator-5554 "(document.getElementById('buildTag')||{}).textContent || 'no buildTag'")
+say "- badge on the candidate's start screen: \`$BADGE\`"
+if [ -n "${EXPECT_BADGE:-}" ]; then
+  if echo "$BADGE" | grep -q "$EXPECT_BADGE"; then say "- **the badge reads $EXPECT_BADGE, the same version as the phone**"; else fail "the badge reads '$BADGE' but the build is $EXPECT_BADGE"; fi
+fi
 tapf 849 360; sleep 10
 shot emulator-5554 10-slot-after-candidate
 SLOT_AFTER=$(dump_keys | strings | grep -c -- 'matamna_slot')
