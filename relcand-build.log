@@ -1,12 +1,12 @@
 build-tools: /usr/local/lib/android/sdk/build-tools/37.0.0
 old keystore bytes: 2698
 === download the published 3.9 that players have ===
--rw-r--r-- 1 runner runner 4425718 Dec 17 08:13 relcand-out/base.apk
+-rw-r--r-- 1 runner runner 4425718 Dec 17 09:51 relcand-out/base.apk
 package: name='com.hasema.matamna' versionCode='121' versionName='3.8' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
 installed base versionCode: 121
-release candidate versionCode: 123 (must be above the 122 already on the phone)
+release candidate versionCode: 124 (must be above the 122 already on the phone)
 === build release candidate ===
-['versionCode 123', 'versionName "3.9.1"']
+['versionCode 124', 'versionName "3.9.2"']
 Downloading https://services.gradle.org/distributions/gradle-8.11.1-all.zip
 .....................10%......................20%......................30%......................40%......................50%......................60%......................70%......................80%......................90%......................100%
 
@@ -55,30 +55,29 @@ WARNING: Using flatDir should be avoided because it doesn't support any meta-dat
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
 > Task :app:packageDebugResources
-> Task :app:mergeDebugResources
 > Task :app:createDebugCompatibleScreenManifests
 > Task :app:extractDeepLinksDebug
 > Task :cantoo-capacitor-http-server:extractDeepLinksDebug
 > Task :capacitor-android:extractDeepLinksDebug
-> Task :capacitor-cordova-android-plugins:extractDeepLinksDebug
 > Task :app:parseDebugLocalResources
-> Task :capacitor-android:processDebugManifest
 > Task :cantoo-capacitor-http-server:processDebugManifest
+> Task :capacitor-android:processDebugManifest
+> Task :capacitor-cordova-android-plugins:extractDeepLinksDebug
 > Task :capacitor-cordova-android-plugins:processDebugManifest
+> Task :app:mergeDebugResources
 > Task :cantoo-capacitor-http-server:compileDebugLibraryResources
 > Task :app:processDebugMainManifest
 > Task :app:processDebugManifest
 > Task :app:processDebugManifestForPackage
 > Task :cantoo-capacitor-http-server:parseDebugLocalResources
 > Task :capacitor-android:compileDebugLibraryResources
-> Task :capacitor-android:parseDebugLocalResources
 > Task :capacitor-cordova-android-plugins:compileDebugLibraryResources
+> Task :capacitor-android:parseDebugLocalResources
 > Task :cantoo-capacitor-http-server:checkKotlinGradlePluginConfigurationErrors
 > Task :capacitor-android:javaPreCompileDebug
-> Task :cantoo-capacitor-http-server:javaPreCompileDebug
-> Task :capacitor-cordova-android-plugins:parseDebugLocalResources
-> Task :capacitor-cordova-android-plugins:javaPreCompileDebug
 > Task :cantoo-capacitor-http-server:generateDebugRFile
+> Task :capacitor-cordova-android-plugins:parseDebugLocalResources
+> Task :cantoo-capacitor-http-server:javaPreCompileDebug
 > Task :capacitor-android:generateDebugRFile
 > Task :capacitor-cordova-android-plugins:generateDebugRFile
 
@@ -86,16 +85,17 @@ WARNING: Using flatDir should be avoided because it doesn't support any meta-dat
 Note: Some input files use unchecked or unsafe operations.
 Note: Recompile with -Xlint:unchecked for details.
 
-> Task :capacitor-cordova-android-plugins:compileDebugJavaWithJavac NO-SOURCE
-> Task :capacitor-cordova-android-plugins:bundleLibCompileToJarDebug
+> Task :capacitor-cordova-android-plugins:javaPreCompileDebug
 > Task :capacitor-android:bundleLibCompileToJarDebug
 > Task :app:mergeDebugShaders
 > Task :app:processDebugResources
+> Task :capacitor-cordova-android-plugins:compileDebugJavaWithJavac NO-SOURCE
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :cantoo-capacitor-http-server:mergeDebugShaders
 > Task :cantoo-capacitor-http-server:compileDebugShaders NO-SOURCE
 > Task :cantoo-capacitor-http-server:generateDebugAssets UP-TO-DATE
+> Task :capacitor-cordova-android-plugins:bundleLibCompileToJarDebug
 > Task :cantoo-capacitor-http-server:packageDebugAssets
 > Task :capacitor-android:mergeDebugShaders
 > Task :capacitor-android:compileDebugShaders NO-SOURCE
@@ -106,22 +106,21 @@ Note: Recompile with -Xlint:unchecked for details.
 > Task :capacitor-cordova-android-plugins:generateDebugAssets UP-TO-DATE
 > Task :capacitor-cordova-android-plugins:packageDebugAssets
 > Task :app:mergeDebugAssets
-> Task :capacitor-cordova-android-plugins:bundleLibRuntimeToJarDebug
 > Task :capacitor-android:bundleLibRuntimeToJarDebug
+> Task :capacitor-cordova-android-plugins:bundleLibRuntimeToJarDebug
 > Task :app:compressDebugAssets
 > Task :app:desugarDebugFileDependencies
 > Task :app:processDebugJavaRes NO-SOURCE
 > Task :capacitor-android:processDebugJavaRes NO-SOURCE
 > Task :capacitor-cordova-android-plugins:processDebugJavaRes NO-SOURCE
 > Task :app:mergeDebugJniLibFolders
-> Task :cantoo-capacitor-http-server:mergeDebugJniLibFolders
 > Task :app:checkDebugDuplicateClasses
-> Task :cantoo-capacitor-http-server:mergeDebugNativeLibs NO-SOURCE
+> Task :cantoo-capacitor-http-server:mergeDebugJniLibFolders
 > Task :cantoo-capacitor-http-server:compileDebugKotlin
+> Task :app:mergeExtDexDebug
 > Task :cantoo-capacitor-http-server:compileDebugJavaWithJavac NO-SOURCE
 > Task :cantoo-capacitor-http-server:bundleLibCompileToJarDebug
 > Task :cantoo-capacitor-http-server:bundleLibRuntimeToJarDebug
-> Task :cantoo-capacitor-http-server:processDebugJavaRes
 
 > Task :app:compileDebugJavaWithJavac
 Note: /home/runner/work/matamna-game/matamna-game/android/app/src/main/java/com/hasema/matamna/LanInfoPlugin.java uses or overrides a deprecated API.
@@ -129,20 +128,21 @@ Note: Recompile with -Xlint:deprecation for details.
 
 > Task :app:dexBuilderDebug
 > Task :app:mergeDebugGlobalSynthetics
+> Task :cantoo-capacitor-http-server:processDebugJavaRes
 > Task :app:mergeLibDexDebug
-> Task :cantoo-capacitor-http-server:copyDebugJniLibsProjectOnly
+> Task :cantoo-capacitor-http-server:mergeDebugNativeLibs NO-SOURCE
 > Task :app:mergeProjectDexDebug
+> Task :cantoo-capacitor-http-server:copyDebugJniLibsProjectOnly
 > Task :capacitor-android:mergeDebugJniLibFolders
 > Task :capacitor-android:mergeDebugNativeLibs NO-SOURCE
 > Task :capacitor-android:copyDebugJniLibsProjectOnly
 > Task :capacitor-cordova-android-plugins:mergeDebugJniLibFolders
 > Task :capacitor-cordova-android-plugins:mergeDebugNativeLibs NO-SOURCE
 > Task :capacitor-cordova-android-plugins:copyDebugJniLibsProjectOnly
+> Task :app:mergeDebugJavaResource
+> Task :app:validateSigningDebug
 > Task :app:mergeDebugNativeLibs NO-SOURCE
 > Task :app:stripDebugDebugSymbols NO-SOURCE
-> Task :app:mergeDebugJavaResource
-> Task :app:mergeExtDexDebug
-> Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
 > Task :app:writeDebugSigningConfigVersions
 > Task :cantoo-capacitor-http-server:stripDebugDebugSymbols NO-SOURCE
@@ -153,16 +153,16 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :cantoo-capacitor-http-server:mergeDebugConsumerProguardFiles
 > Task :cantoo-capacitor-http-server:prepareDebugArtProfile
 > Task :cantoo-capacitor-http-server:prepareLintJarForPublish
-> Task :cantoo-capacitor-http-server:mergeDebugJavaResource
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
+> Task :capacitor-android:stripDebugDebugSymbols NO-SOURCE
+> Task :capacitor-android:copyDebugJniLibsProjectAndLocalJars
+> Task :cantoo-capacitor-http-server:mergeDebugJavaResource
+> Task :capacitor-android:extractDebugAnnotations
 > Task :cantoo-capacitor-http-server:syncDebugLibJars
 > Task :cantoo-capacitor-http-server:bundleDebugAar
 > Task :cantoo-capacitor-http-server:assembleDebug
-> Task :capacitor-android:stripDebugDebugSymbols NO-SOURCE
-> Task :capacitor-android:copyDebugJniLibsProjectAndLocalJars
-> Task :capacitor-android:extractDebugAnnotations
 > Task :capacitor-android:extractDeepLinksForAarDebug
 > Task :capacitor-android:mergeDebugGeneratedProguardFiles
 > Task :capacitor-android:mergeDebugConsumerProguardFiles
@@ -186,16 +186,25 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :capacitor-cordova-android-plugins:assembleDebug
 [Incubating] Problems report is available at: file:///home/runner/work/matamna-game/matamna-game/android/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 1m 36s
+BUILD SUCCESSFUL in 1m 49s
 114 actionable tasks: 114 executed
--rw-r--r-- 1 runner runner 4460018 Dec 17 08:15 relcand-out/aligned.apk
+-rw-r--r-- 1 runner runner 4421442 Dec 17 09:53 relcand-out/aligned.apk
 === rotate lineage old -> new ===
 lineage bytes: 2534
 === dual-sign: old key + new key with lineage (works on every supported Android) ===
+=== launcher icons in the signed APK versus the published build ===
+  icon res/mipmap-xxxhdpi-v4/ic_launcher.png matches the published build
+  icon res/mipmap-xxhdpi-v4/ic_launcher.png matches the published build
+  icon res/mipmap-xhdpi-v4/ic_launcher.png matches the published build
+  icon res/mipmap-anydpi-v26/ic_launcher.xml matches the published build
+=== web assets in the signed APK ===
+  assets/public/game.js d23b576d3c84d9bb
+  assets/public/net.js 6d02b6c4e0251a8e
+  assets/public/netsrv.js b272798aa75094c3
 === artifact ===
--rw-r--r-- 1 runner runner 4466678 Dec 17 08:15 relcand-out/matamna-123.apk
-123bdf28536cb6d46e43e76c86d67a3121f1b0010bff589b2245f7c2ddae4447  relcand-out/matamna-123.apk
-size bytes: 4466678
+-rw-r--r-- 1 runner runner 4429814 Dec 17 09:53 relcand-out/matamna-124.apk
+8ec9629d1ab7c22a6d063ecc7e780e3e84315fcfed9d08985d77aea596f0f0dd  relcand-out/matamna-124.apk
+size bytes: 4429814
 === full signer report (every scheme, every signer) ===
 Verifies
 Verified using v1 scheme (JAR signing): true
@@ -259,4 +268,4 @@ V3.0 Signer: certificate DN: CN=Matamna Game, OU=Hasema, O=Hasema, L=Giza, C=EG
 V3.0 Signer: certificate SHA-256 digest: dc743cc7a761ce7487bf1b468f4c473f7963b0f6e5b88a961e3563f252955509
 V3.0 Signer: certificate SHA-1 digest: c32f83f33e17cbf0afdf949cac806f6ef746a4a3
 V3.0 Signer: certificate MD5 digest: 4e879ef8973a7982ea852ffddba06ee2
-package: name='com.hasema.matamna' versionCode='123' versionName='3.9.1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+package: name='com.hasema.matamna' versionCode='124' versionName='3.9.2' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
