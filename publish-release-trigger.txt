@@ -1,0 +1,1 @@
+publish lan build release 1
