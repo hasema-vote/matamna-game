@@ -38,8 +38,13 @@ jobs:
           echo "files here: $(ls | tr '\n' ' ')"
           if [ ! -f net.js ]; then echo "::error::net.js is not in the working tree after checkout"; exit 1; fi
           echo "net.js before: $(sha256sum net.js | cut -d' ' -f1)"
+          echo "blob of net.js in the tree: $(git hash-object net.js)"
           if ! git apply --check /tmp/net-hardening.diff 2>/tmp/apply.err; then
-            echo "::error::the patch does not apply to main"; sed -n '1,20p' /tmp/apply.err; exit 1
+            E=$(head -4 /tmp/apply.err | tr '\n' '~' | cut -c1-330)
+            echo "::error::patch does not apply: $E"
+            echo "--- patch head ---"; head -4 /tmp/net-hardening.diff
+            echo "--- verbose ---"; git apply --check -v /tmp/net-hardening.diff 2>&1 | head -8
+            exit 1
           fi
           git apply /tmp/net-hardening.diff || { echo "::error::git apply failed"; sed -n '1,20p' /tmp/apply.err; exit 1; }
           echo "net.js after:  $(sha256sum net.js | cut -d' ' -f1)"
