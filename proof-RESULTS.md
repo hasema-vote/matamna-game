@@ -63,3 +63,18 @@ code under test: game.js `b488b3e4479b1fba` · character.js `eb68084118a0b894` �
 - frame 7 (d) · `"{\"legs\":[0.466,-0.466],\"arms\":[-0.413,0.413],\"walk\":0.9,\"y\":0.026}"`
 - frame 8 (d) · `"{\"legs\":[0.361,-0.361],\"arms\":[-0.32,0.32],\"walk\":0.6,\"y\":0.02}"`
 - frame 9 (d) · `"{\"legs\":[-0.505,0.505],\"arms\":[0.448,-0.448],\"walk\":0.89,\"y\":0.029}"`
+- frame 10 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 11 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 12 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 13 (a) · `"{\"legs\":[0.237,-0.237],\"arms\":[-0.211,0.211],\"walk\":0.55,\"y\":0.013}"`
+- frame 14 (a) · `"{\"legs\":[0.074,-0.074],\"arms\":[-0.065,0.065],\"walk\":0.97,\"y\":0.004}"`
+- frame 15 (a) · `"{\"legs\":[0.339,-0.339],\"arms\":[-0.301,0.301],\"walk\":0.88,\"y\":0.019}"`
+- frame 16 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- captured 16 frames from the host's screen while the guest walked
+- the guest's own position now: `"{"x":6.63,"z":0}"`
+- the host's copy of the guest now: `"{"x":6.63,"z":0}"`
+
+## C. both avatars on the same spot: nothing may float
+- the host's view of the guest when they stand together: `"[{\"id\":\"g1\",\"visible\":false}]"`
+- **the guest's avatar is hidden when the camera is inside it**
+- screenshot: `proof-shots/6-same-spot-nothing-floating.png`
