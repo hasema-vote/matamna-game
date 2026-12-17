@@ -214,12 +214,12 @@ jobs:
           echo "old keystore bytes: $(stat -c%s release.keystore)"
 
           echo "=== download the published 3.9 that players have ==="
-          curl -sL -o relcand-out/base.apk "https://github.com/hasema-vote/matamna-game/releases/download/v3.9.2-lan/matamna-124.apk"
+          curl -sL -o relcand-out/base.apk "https://github.com/hasema-vote/matamna-game/releases/download/v3.9.3-lan/matamna-125.apk"
           ls -l relcand-out/base.apk
           BASE_SHA=$(sha256sum relcand-out/base.apk | cut -d' ' -f1)
           echo "base sha256: $BASE_SHA"
-          if [ "$BASE_SHA" != "8ec9629d1ab7c22a6d063ecc7e780e3e84315fcfed9d08985d77aea596f0f0dd" ]; then
-            echo "::error::the base apk is not the 124 that was published"; exit 1
+          if [ "$BASE_SHA" != "f8e8aeadfe949d1fccddbbfe5c399064bb1f466e89af454a24dda83c7eb3f64f" ]; then
+            echo "::error::the base apk is not the 125 that was published"; exit 1
           fi
           "$BT/aapt" dump badging relcand-out/base.apk | grep -m1 "^package:"
           BASE_VC=$("$BT/aapt" dump badging relcand-out/base.apk | grep -m1 "^package:" | grep -o "versionCode='[0-9]*'" | tr -dc '0-9')
