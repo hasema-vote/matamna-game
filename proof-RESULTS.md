@@ -55,3 +55,19 @@ code under test: game.js `ae67292490eb84f5` · character.js `eb68084118a0b894` �
 - frame 10 · chef: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0}"`
 - frame 11 · chef: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0}"`
 - frame 12 · chef: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0}"`
+- captured 20 frames from the host's screen while the guest walked
+- after the walk: `"{\"phase\":58.98,\"walk\":0}"`
+
+## C. the two avatars on the same spot: nothing may float
+- the host's view of the guest when they stand together: `"[{\"id\":\"g1\",\"visible\":false}]"`
+- **FAIL**: the avatar is still drawn inside the camera
+- screenshot: `proof-shots/6-same-spot-nothing-floating.png`
+- screenshot: `proof-shots/7-guest-beside-the-host.png`
+
+## summary
+at least one proof did not come out (see the FAIL lines)
+
+### files
+- 3-host-sees-guest-name.png · 4-guest-sees-host-name.png (A)
+- walk/f01..f20.png, assembled into walk.gif and walk.mp4 by the workflow (B)
+- 6-same-spot-nothing-floating.png · 7-guest-beside-the-host.png (C)
