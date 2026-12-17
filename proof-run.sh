@@ -185,7 +185,7 @@ face() { # serial targetX targetZ
 }
 say "- host looking at the guest: \`$(face "$H" 0 2.0)\`"
 say "- guest looking at the host: \`$(face "$G" 0 5.2)\`"
-tagprobe() { ev "$1" "(function(){var t=document.querySelector('.tag.ptag'); if(!t) return 'no tag element'; var cs=getComputedStyle(t); return JSON.stringify({text:t.textContent,display:cs.display,opacity:cs.opacity,left:cs.left,top:cs.top,font:cs.fontSize});})()"; }
+tagprobe() { ev "$1" "(function(){var t=document.querySelector('.tag.ptag'); if(!t) return 'no tag element'; var cs=getComputedStyle(t), r=t.getBoundingClientRect(), p=getComputedStyle(t.parentNode); return JSON.stringify({text:t.textContent,display:cs.display,opacity:cs.opacity,left:cs.left,top:cs.top,font:cs.fontSize,rect:[Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)],parentDisplay:p.display,parentZ:p.zIndex,view:[window.innerWidth,window.innerHeight]});})()"; }
 HTAG=$(tagprobe "$H")
 GTAG=$(tagprobe "$G")
 say "- the host's tag element: \`$(unesc "$HTAG")\`"
