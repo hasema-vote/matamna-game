@@ -26,26 +26,31 @@ jobs:
 
       - name: Apply the LAN hardening patch to main
         run: |
-          set -euo pipefail
-          cp net-hardening.diff /tmp/net-hardening.diff
+          set -uo pipefail
+          cp net-hardening.diff /tmp/net-hardening.diff || { echo "::error::patch file missing in the repo"; exit 1; }
+          echo "patch: $(wc -c < /tmp/net-hardening.diff) bytes · sha256 $(sha256sum /tmp/net-hardening.diff | cut -d' ' -f1)"
           git config user.name "matamna-build"
           git config user.email "matamna-build@users.noreply.github.com"
-          git fetch --depth=5 origin main
-          git checkout -B harden origin/main
-          echo "main before: $(git rev-parse HEAD)"
-          echo "net.js before: $(sha256sum net.js | cut -c1-16)"
-          git apply --check /tmp/net-hardening.diff
-          git apply /tmp/net-hardening.diff
-          echo "net.js after:  $(sha256sum net.js | cut -c1-16)"
-          node --check net.js
-          grep -q 'k < 64' net.js
-          grep -q 'fallbackGateways' net.js
-          grep -q 'netCopyAddr' net.js
-          grep -q 'for (var k = 0; k < 64; k++) worker();' net.js
+          git fetch --depth=5 origin main || { echo "::error::git fetch of main failed"; exit 1; }
+          echo "origin/main is $(git rev-parse origin/main)"
+          git checkout -B harden origin/main || { echo "::error::checkout of main failed"; exit 1; }
+          echo "HEAD is $(git rev-parse HEAD) on $(git rev-parse --abbrev-ref HEAD)"
+          echo "files here: $(ls | tr '\n' ' ')"
+          if [ ! -f net.js ]; then echo "::error::net.js is not in the working tree after checkout"; exit 1; fi
+          echo "net.js before: $(sha256sum net.js | cut -d' ' -f1)"
+          if ! git apply --check /tmp/net-hardening.diff 2>/tmp/apply.err; then
+            echo "::error::the patch does not apply to main"; sed -n '1,20p' /tmp/apply.err; exit 1
+          fi
+          git apply /tmp/net-hardening.diff || { echo "::error::git apply failed"; sed -n '1,20p' /tmp/apply.err; exit 1; }
+          echo "net.js after:  $(sha256sum net.js | cut -d' ' -f1)"
+          node --check net.js || { echo "::error::net.js does not parse"; exit 1; }
+          grep -q 'for (var k = 0; k < 64; k++) worker();' net.js || { echo "::error::no 64-worker sweep"; exit 1; }
+          grep -q 'fallbackGateways' net.js || { echo "::error::no gateway fallback"; exit 1; }
+          grep -q 'netCopyAddr' net.js || { echo "::error::no copy button"; exit 1; }
           if grep -q 'k < 24' net.js; then echo "::error::the old worker count is still there"; exit 1; fi
           if grep -q "cb(\[\], e && e.message === 'bridge'" net.js; then echo "::error::the old bridge give-up is still there"; exit 1; fi
           git add net.js
-          git commit -m "LAN scan: 64 parallel probes, gateway fallback when the bridge fails, bigger address with copy button"
-          git push origin harden:main
+          git commit -m "LAN scan: 64 parallel probes, gateway fallback when the bridge fails, bigger address with copy button" || { echo "::error::commit failed"; exit 1; }
+          git push origin harden:main || { echo "::error::push to main failed"; exit 1; }
           echo "main after: $(git rev-parse HEAD)"
-          echo "net.js sha256 in main: $(git show HEAD:net.js | sha256sum)"
+          echo "net.js sha256 in main: $(git show HEAD:net.js | sha256sum | cut -d' ' -f1)"
