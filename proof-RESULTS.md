@@ -48,3 +48,18 @@ code under test: game.js `b488b3e4479b1fba` · character.js `eb68084118a0b894` �
 - screenshot: `proof-shots/4-guest-sees-host-name.png`
 
 ## where the guest can actually walk
+- spot 0,0: before `"{"x":0,"z":0}"` after `"{"x":3.12,"z":0}"`
+- **the guest walks, at spot 0 0**
+
+## B. walking on real key input
+- standing still: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0.01,\"y\":0}"`
+- screenshot: `proof-shots/5-before-walk.png`
+- frame 1 (a) · `"{\"legs\":[-0.222,0.222],\"arms\":[0.197,-0.197],\"walk\":0.54,\"y\":0.013}"`
+- frame 2 (a) · `"{\"legs\":[0.127,-0.127],\"arms\":[-0.113,0.113],\"walk\":0.23,\"y\":0.007}"`
+- frame 3 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 4 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 5 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 6 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 7 (d) · `"{\"legs\":[0.466,-0.466],\"arms\":[-0.413,0.413],\"walk\":0.9,\"y\":0.026}"`
+- frame 8 (d) · `"{\"legs\":[0.361,-0.361],\"arms\":[-0.32,0.32],\"walk\":0.6,\"y\":0.02}"`
+- frame 9 (d) · `"{\"legs\":[-0.505,0.505],\"arms\":[0.448,-0.448],\"walk\":0.89,\"y\":0.029}"`
