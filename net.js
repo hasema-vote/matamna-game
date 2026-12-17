@@ -68,7 +68,9 @@
       remotes.p2 = { x: d.x, z: d.z, yaw: d.yaw, name: d.name, carrying: d.carrying, seen: Date.now() };
       if (Net.onRemotePos) Net.onRemotePos('p2', remotes.p2);
     } else if (d.k === 'act') {
-      if (Net.onRemoteAction) Net.onRemoteAction(d.from || 'peer', d.type, d.data);
+      /* المعرّف ممكن يوصل من مسار مختلف — نرجّعه للمفتاح اللي اللعبة بتعرفه */
+      var actId = (d.from && remotes[d.from]) ? d.from : 'p2';
+      if (Net.onRemoteAction) Net.onRemoteAction(actId, d.type, d.data);
     } else if (d.k === 'world') {
       if (Net.applySnapshot) Net.applySnapshot(d.s);
     } else if (d.k === 'hello') {
@@ -83,6 +85,7 @@
     conn = c;
     c.on('open', function () {
       setStatus('متصلين! يلا نطبخ');
+      try { Net.peerId = (peer && peer.id) || c.peer || Net.peerId; } catch (e) {}
       if (role === 'client') { c.send({ k: 'hello' }); }
       if (Net.onConnect) Net.onConnect(role);
     });
@@ -248,18 +251,30 @@
       if (!cands.length) { cb([], 'nogw'); return; }
       var found = [], idx = 0, active = 0, done = false;
       function finish() { if (done) return; done = true; cb(found, 'ok'); }
+      /* آخر غرفة اشتغلت: بنجربها الأول عشان اللقاء يبقى سريع على واي فاي بطيء */
+      var lastRoom = '';
+      try { lastRoom = localStorage.getItem('matamna_last_room') || ''; } catch (e) {}
       function worker() {
         if (done) return;
         if (idx >= cands.length) { if (!active) finish(); return; }
         var h = cands[idx++]; active++;
-        probeName(h + ':' + LP, 650).then(function (nm) {
+        probeName(h + ':' + LP, 1200).then(function (nm) {
           active--;
-          if (nm) { for (var z = 0; z < found.length; z++) if (found[z].addr === h + ':' + LP) return; found.push({ name: nm, addr: h + ':' + LP }); }
+          if (nm) {
+            for (var z = 0; z < found.length; z++) if (found[z].addr === h + ':' + LP) return;
+            found.push({ name: nm, addr: h + ':' + LP });
+            try { localStorage.setItem('matamna_last_room', h + ':' + LP); } catch (e) {}
+          }
           if (idx >= cands.length && !active) finish(); else worker();
         });
       }
+      if (lastRoom && lastRoom !== (gw + ':' + LP)) {
+        probeName(lastRoom, 1500).then(function (nm) {
+          if (nm) { found.push({ name: nm, addr: lastRoom }); finish(); }
+        });
+      }
       for (var k = 0; k < 24; k++) worker();
-      setTimeout(finish, 9000);
+      setTimeout(finish, 16000);
     }).catch(function (e) { cb([], e && e.message === 'bridge' ? 'bridge' : 'error'); });
   };
 
@@ -296,7 +311,7 @@
         if (done || found) return;
         if (idx >= cands.length) { if (!active) finish(); return; }
         var h = cands[idx++]; active++;
-        probePing(h + ':' + LP, 650).then(function (ok) {
+        probePing(h + ':' + LP, 1200).then(function (ok) {
           active--;
           if (ok && !found) { found = h; finish(); return; }
           if (idx >= cands.length && !active) finish();
@@ -305,7 +320,7 @@
       }
       var active = 0;
       for (var k = 0; k < 24; k++) worker();
-      setTimeout(function () { if (!found) finish(); }, 9000);
+      setTimeout(function () { if (!found) finish(); }, 16000);
     }).catch(function (e) { cb(null, e && e.message === 'bridge' ? 'bridge' : 'error'); });
   };
 
@@ -378,6 +393,8 @@
 
   Net.stop = function () {
     if (roomTimer) { clearTimeout(roomTimer); roomTimer = null; }
+    try { if (Net.stopPoll) Net.stopPoll(); } catch (e) {}
+    try { if (window.MATAMNA_NET_RESET_ENTERED) window.MATAMNA_NET_RESET_ENTERED(); } catch (e) {}
     try { if (conn) conn.send({ k: 'bye' }); } catch (e) {}
     try { if (conn) conn.close(); } catch (e) {}
     try { if (peer) peer.destroy(); } catch (e) {}
@@ -605,7 +622,10 @@
         if (Net.serverError && Net.serverError()) setTxt('netNote', 'السيرفر مش شغال: ' + Net.serverError());
         var gr = (Net.guestRtt && Net.guestRtt()) || 0;
         setTxt('netRtt', gr ? ('تأخير صاحبك: ' + gr + ' مللي') : 'التأخير: مفيش ضيف لسه');
-        var n = 0; try { n = Object.keys(Net.remotes() || {}).length; } catch (e) {}
+        var n = 0;
+        try { n = Object.keys(Net.remotes() || {}).length; } catch (e) {}
+        /* ضيوف الشبكة المحلية مش في خريطة الكود — لازم يتعدّوا كمان */
+        try { if (Net.guestPlayers) n += Object.keys(Net.guestPlayers() || {}).length; } catch (e) {}
         setTxt('netCount', n === 0 ? 'مفيش حد معاك لسه' : (n === 1 ? 'لاعب واحد متصل' : (n + ' لاعبين متصلين')));
       }
     }
