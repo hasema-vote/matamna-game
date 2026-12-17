@@ -6,3 +6,7 @@ code under test: game.js `ae67292490eb84f5` · character.js `eb68084118a0b894` �
 - animateWalk in character.js: 1
 - updateRemoteChefs in game.js: 1
 - the join paths announce the player name: 5
+- sdkmanager exit: 0 · image: /usr/local/lib/android/sdk/system-images/android-30/google_apis/x86_64
+- app under test: `package: name='com.hasema.rottest' versionCode='126' versionName='proof126' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15' `
+- signed with a disposable key: 4466666 bytes
+- avd proofhost create exit: 0 · list-avds: `proofhost `
