@@ -36,3 +36,10 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - after cold restart on the old-key build: `TESTSAVE1` count `0` · slot-key count `3`
 - install release candidate over 3.9: Success
 - **release candidate accepted in place over 3.9**
+- screenshot: `relcand-shots/10-slot-after-candidate.png`
+- after the candidate install: slot-key count `3`
+- **save survived the candidate install**
+- installed:     versionCode=123 minSdk=23 targetSdk=35
+- installed:     versionName=3.9.1
+
+## summary
