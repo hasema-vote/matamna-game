@@ -1,0 +1,51 @@
+name: applyhard126
+
+# Puts the build-126 fixes into main: player names, the walk cycle, and the avatar that
+# used to swallow the camera. harden126.py makes the exact edits and refuses to finish
+# unless both files match the reviewed sha256. Nothing is built here.
+on:
+  push:
+    paths:
+      - applyhard126-trigger.txt
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: applyhard126
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply the build-126 fixes to main
+        run: |
+          set -uo pipefail
+          cp harden126.py /tmp/harden126.py || { echo "::error::harden126.py missing in the repo"; exit 1; }
+          git config user.name "matamna-build"
+          git config user.email "matamna-build@users.noreply.github.com"
+          git fetch --depth=5 origin main || { echo "::error::git fetch of main failed"; exit 1; }
+          git checkout -B harden126 origin/main || { echo "::error::checkout of main failed"; exit 1; }
+          echo "main before: $(git rev-parse HEAD)"
+          echo "game.js before: $(sha256sum game.js | cut -d' ' -f1)"
+          echo "character.js before: $(sha256sum character.js | cut -d' ' -f1)"
+          cp /tmp/harden126.py .
+          python3 harden126.py || { echo "::error::the fixes did not produce the reviewed files"; exit 1; }
+          node --check game.js || { echo "::error::game.js does not parse"; exit 1; }
+          node --check character.js || { echo "::error::character.js does not parse"; exit 1; }
+          grep -q 'window.animateWalk' character.js || { echo "::error::no walk cycle in character.js"; exit 1; }
+          grep -q 'function updateRemoteChefs' game.js || { echo "::error::no remote-chef updater"; exit 1; }
+          grep -q "lp.name = (save && save.name)" game.js || { echo "::error::the name is not refreshed"; exit 1; }
+          grep -q 'updateRemoteChefs(dt);' game.js || { echo "::error::the updater is never called"; exit 1; }
+          git add game.js character.js
+          git commit -m "names: re-read the player name every tick and keep the tag visible; walk: real leg and arm cycle for the other player with smooth movement; camera: hide the other chef when the camera is inside him, and stop spawning the guest on the host's spot" || { echo "::error::commit failed"; exit 1; }
+          git push origin harden126:main || { echo "::error::push to main failed"; exit 1; }
+          echo "main after: $(git rev-parse HEAD)"
+          echo "game.js sha256 in main: $(git show HEAD:game.js | sha256sum | cut -d' ' -f1)"
+          echo "character.js sha256 in main: $(git show HEAD:character.js | sha256sum | cut -d' ' -f1)"
