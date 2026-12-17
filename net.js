@@ -341,7 +341,7 @@
         });
       }
       var active = 0;
-      for (var k = 0; k < 24; k++) worker();
+      for (var k = 0; k < 64; k++) worker();
       setTimeout(function () { if (!found) finish(); }, 16000);
     }).catch(function (e) { cb(null, e && e.message === 'bridge' ? 'bridge' : 'error'); });
   };
