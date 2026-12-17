@@ -31,3 +31,8 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - screenshot: `relcand-shots/7-gameplay.png`
 - storage listing: total 52 drwx------ 2 u0_a167 u0_a167 4096 2026-12-17 09:54 . drwx------ 3 u0_a167 u0_a167 4096 2026-12-17 09:54 .. -rw------- 1 u0_a167 u0_a167 1572 2026-12-17 09:57 000003.log -rw------- 1 u0_a167 u0_a167   16 2026-12-17 09:54 CURRENT -rw------- 1 u0_a167 u0_a167    0 2026-12-17 09:54 LOCK -rw----
 - right after the UI save: `TESTSAVE1` count `0` · slot-key count `3`
+- screenshot: `relcand-shots/8-start-after-restart.png`
+- screenshot: `relcand-shots/9-slot-after-restart.png`
+- after cold restart on the old-key build: `TESTSAVE1` count `0` · slot-key count `3`
+- install release candidate over 3.9: Success
+- **release candidate accepted in place over 3.9**
