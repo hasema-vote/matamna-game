@@ -136,3 +136,9 @@ Override size: 720x1600`
 - emulator-5558: "name set and start pressed"
 - emulator-5558: "slot: كمّل"
 - emulator-5558: "tutorial hidden"
+- the returning guest as the host draws them: `boy|cook|#f6f3ea|#d8a87a|#f6f3ea`
+- **the rejoin wears the outfit the guest actually arrived in**
+- screenshot: `proof-shots/14-guest-rejoined.png`
+
+## summary
+at least one proof did not come out (see the FAIL lines)
