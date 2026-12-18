@@ -370,7 +370,7 @@ facedir() { # label mx my
     fi
   fi
 }
-spot() { ev "$G" "(function(){var p=window.MATAMNA.player; p.x=0; p.z=0; return 'ok';})()" >/dev/null; sleep 0.6; }
+spot() { ev "$G" "(function(){var p=window.MATAMNA.player; p.x=0; p.z=-3.6; return 'ok';})()" >/dev/null; sleep 0.7; }
 spot
 facedir right 20 0
 spot
