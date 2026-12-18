@@ -41,3 +41,20 @@ Override size: 720x1600`
 - guest framebuffer: `1600x720`
 - the on-screen stick: `67,293,106,106,800,360,block`
 - pressing the stick at `134,586` and dragging right, real touch
+- right after the drag the guest stands at: `"{"x":-6.63,"z":-3.6,"yaw":3.14}"`
+- two seconds later the guest stands at: `"{"x":-6.63,"z":-3.6,"yaw":3.14}"`
+- the host's copy of the guest: `"{"x":-6.63,"z":-3.6}"`
+- **the guest moves on a real touch of the on-screen stick**
+- **the position holds, the host does not snap it back**
+- **the host sees the guest move**
+- screenshot: `proof-shots/9-guest-after-stick.png`
+
+## A. the names
+- the host's own guest list says: `"{\"g1\":{\"x\":-6.63,\"z\":-3.6,\"yaw\":3.14,\"name\":\"الشيف\",\"look\":{\"gender\":\"boy\",\"outfit\":\"chef\",\"shirt\":\"#f6f3ea\",\"skin\":\"#d8a87a\",\"hat\":\"#f6f3ea\"}}}"`
+- **FAIL**: the host does not see the guest's name
+- the guest's screen names the host: ``
+- the guest probe came back empty here; the plate probe after facing them is the check
+
+## face them at each other in the open floor
+- host looking at the guest: `"{\"facing\":1}"`
+- guest looking at the host: `"{\"facing\":1}"`
