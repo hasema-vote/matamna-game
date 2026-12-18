@@ -52,3 +52,25 @@ Override size: 720x1600`
 ## A. the names
 - the host's own guest list says: `"{\"g1\":{\"x\":-6.62,\"z\":-3.6,\"yaw\":3.14,\"name\":\"BRO\",\"look\":null}}"`
 - **the host sees the guest's real name: BRO**
+- the guest's screen names the host: ``
+- the guest probe came back empty here; the plate probe after facing them is the check
+
+## face them at each other in the open floor
+- host looking at the guest: `"{\"facing\":1}"`
+- guest looking at the host: `"{\"facing\":1}"`
+- the host's tag element: `"no chef"`
+- the guest's tag element: `"{"text":"MIZO","visible":true,"y":2.12,"w":1.35,"h":0.38,"htmlTags":0}"`
+- legacy html name tags on the host: `"0"`
+- legacy html name tags on the guest: `"0"`
+- **one plate per player: no html name tag is left**
+- screenshot: `proof-shots/3-host-sees-guest-name.png`
+- screenshot: `proof-shots/4-guest-sees-host-name.png`
+
+## where the guest can actually walk
+- spot 0,0: before `"{"x":0,"z":0}"` after `"{"x":5.26,"z":0}"`
+- **the guest walks, at spot 0 0**
+
+## B. walking on real key input
+- standing still: `"no chef"`
+- screenshot: `proof-shots/5-before-walk.png`
+- frame 1 (a) · `"no chef"`
