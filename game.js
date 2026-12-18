@@ -3540,7 +3540,7 @@
             return { slot: c.slot, dish: c.dish, t: c.t, flipped: c.flipped, ready: c.ready, burn: c.burn, fire: panFire[c.slot] || 0 };
           }),
           floorFires: floorFires, stains: stains, radioLock: radioLock,
-          stock: rest.stock, store: rest.store,
+          stock: rest.stock, store: rest.store, mode: game.mode,
           music: (window.MATAMNA_RADIO && window.MATAMNA_RADIO.now) ? window.MATAMNA_RADIO.now() : null
         };
       },
@@ -4003,6 +4003,13 @@
       }
       var sig = nt.map(function (t) { return (t.dish ? t.dish.id : '?') + ':' + t.state + ':' + (t.c ? t.c.id : '?'); }).join(',');
       if (sig !== window.__tickSig) { window.__tickSig = sig; tickets = nt; refreshTickets(); }
+    }
+    /* نهاية اليوم: الضيف بيمشي مع المضيف، مش لوحده */
+    if (s.mode && window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client' && s.mode !== game.mode) {
+      try {
+        if (s.mode === 'end' && game.mode === 'play') endGame();
+        else if (s.mode === 'play' && game.mode === 'end') nextDay();
+      } catch (e) {}
     }
     /* التلاجة: المضيف هو اللي بيملك المخزون */
     if (s.stock && window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client') {
