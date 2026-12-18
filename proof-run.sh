@@ -164,6 +164,34 @@ done
 [ "$joined" = "1" ] && say "- **the guest joined the host's restaurant**" || fail "the guest never joined"
 
 say ""
+say "## S. where the guest lands, and whether they can move"
+gpos() { ev "$G" "(function(){var p=window.MATAMNA.player; return JSON.stringify({x:+p.x.toFixed(2),z:+p.z.toFixed(2),yaw:+p.yaw.toFixed(2)});})()"; }
+GP=$(unesc "$(gpos)")
+say "- the guest spawned at: \`$GP\`"
+shot "$G" "8-guest-spawn"
+SIZE=$("$ADB" -s "$G" shell wm size 2>/dev/null | tr -d '\r' | tail -1 | awk -F': ' '{print $2}')
+SW=${SIZE%x*}; SH=${SIZE#*x}
+say "- guest screen: \`$SIZE\`"
+JOY=$(unesc "$(ev "$G" "(function(){var j=document.getElementById('joy'); if(!j) return '0,0,0,0'; var r=j.getBoundingClientRect(); return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2),window.innerWidth,window.innerHeight].join(',');})()")")
+say "- the on-screen stick centre and viewport: \`$JOY\`"
+IFS=',' read -r JCX JCY JVW JVH <<< "$JOY"
+if [ "${JVW:-0}" -gt 0 ] 2>/dev/null && [ "${SW:-0}" -gt 0 ] 2>/dev/null; then
+  DX=$(( JCX * SW / JVW )); DY=$(( JCY * SH / JVH ))
+  say "- pushing the stick at device \`$DX,$DY\` toward \`$((DX+110)),$DY\`"
+  "$ADB" -s "$G" shell input swipe "$DX" "$DY" "$((DX+110))" "$DY" 1800 >/dev/null 2>&1
+  sleep 1
+  GA=$(unesc "$(gpos)")
+  say "- after pushing the stick the guest stands at: \`$GA\`"
+  HA=$(unesc "$(ev "$H" "(function(){var r=window.MATAMNA.remoteChefs(); var k=Object.keys(r)[0]; if(!k) return 'no chef'; return JSON.stringify({x:+r[k].position.x.toFixed(2),z:+r[k].position.z.toFixed(2)});})()")")
+  say "- the host's copy of the guest: \`$HA\`"
+  if [ "$GP" != "$GA" ]; then say "- **the guest moves on real touch, not stuck**"; else fail "the guest did not move when the stick was pushed"; fi
+  if [ "$HA" != "no chef" ]; then say "- **the host sees the guest move**"; fi
+else
+  fail "could not read the guest screen size or the stick position"
+fi
+shot "$G" "9-guest-after-stick"
+
+say ""
 say "## A. the names"
 gp=$(ev "$H" "JSON.stringify(window.MATAMNA_NET.guestPlayers ? window.MATAMNA_NET.guestPlayers() : {})")
 say "- the host's own guest list says: \`$gp\`"
@@ -190,6 +218,11 @@ HTAG=$(tagprobe "$H")
 GTAG=$(tagprobe "$G")
 say "- the host's tag element: \`$(unesc "$HTAG")\`"
 say "- the guest's tag element: \`$(unesc "$GTAG")\`"
+PT=$(unesc "$(ev "$H" "String(document.querySelectorAll('.tag.ptag').length)")")
+say "- legacy html name tags on the host: \`$PT\`"
+PTG=$(unesc "$(ev "$G" "String(document.querySelectorAll('.tag.ptag').length)")")
+say "- legacy html name tags on the guest: \`$PTG\`"
+if [ "$(printf '%s' "$PT" | tr -d '\"')" = "0" ] && [ "$(printf '%s' "$PTG" | tr -d '\"')" = "0" ]; then say "- **one plate per player: no html name tag is left**"; else fail "the html name tag still paints next to the plate"; fi
 sleep 2
 shot "$H" "3-host-sees-guest-name"
 shot "$G" "4-guest-sees-host-name"
@@ -261,6 +294,17 @@ shot "$H" "6-same-spot-nothing-floating"
 ev "$G" "(function(){var p=window.MATAMNA.player; p.x=1.7; p.z=4.4; return 'guest stepped aside';})()" >/dev/null
 sleep 3
 shot "$H" "7-guest-beside-the-host"
+
+say ""
+say "## D. the auto-search shows one room, not two"
+ev "$G" "document.getElementById('friendsBtn').click(); 'friends open'" >/dev/null
+sleep 2
+scannow() { ev "$G" "(function(){var b=document.getElementById('friendsScanBtn'); if(!b) return 'no scan button'; b.click(); return 'scanned';})()" >/dev/null; }
+scannow; sleep 9; scannow; sleep 11
+ROWS=$(unesc "$(ev "$G" "(function(){var l=document.getElementById('friendsList'); if(!l) return 'no list'; var rs=l.querySelectorAll('.frRow'); var out=[]; for(var i=0;i<rs.length;i++){var n=rs[i].querySelector('.fName'); var a=rs[i].querySelector('.addr, .fAddr'); out.push((n?n.textContent:'')+' | '+(a?a.textContent:''));} return JSON.stringify({rows:rs.length, items:out});})()")")
+say "- the search list after two scans: \`$ROWS\`"
+if printf '%s' "$ROWS" | grep -q '"rows":1'; then say "- **one room, listed once**"; else fail "the search list shows more than one row for one room"; fi
+shot "$G" "10-one-room-only"
 
 say ""
 say "## summary"
