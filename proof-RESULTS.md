@@ -14,3 +14,8 @@ code under test: game.js `b83e188791cb7202` · character.js `eb68084118a0b894` �
 ## install and launch on both
 - install on emulator-5556: 0 · Install command complete in 1148 ms
 - install on emulator-5558: 0 · Install command complete in 4104 ms
+
+## names through the game's own start screen (field filled, real button pressed)
+- emulator-5556: "name set and start pressed"
+- emulator-5556: "slot: كمّل"
+- emulator-5556: "started"
