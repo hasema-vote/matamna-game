@@ -76,3 +76,21 @@ code under test: game.js `723329fd1d871984` · character.js `eb68084118a0b894` �
 - frame 1 (a) · `"{\"legs\":[0.083,-0.083],\"arms\":[-0.073,0.073],\"walk\":0.55,\"y\":0.005}"`
 - frame 2 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
 - frame 3 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 4 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 5 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 6 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 7 (d) · `"{\"legs\":[-0.553,0.553],\"arms\":[0.491,-0.491],\"walk\":0.98,\"y\":0.031}"`
+- frame 8 (d) · `"{\"legs\":[-0.295,0.295],\"arms\":[0.262,-0.262],\"walk\":0.99,\"y\":0.017}"`
+- frame 9 (d) · `"{\"legs\":[-0.201,0.201],\"arms\":[0.178,-0.178],\"walk\":0.96,\"y\":0.011}"`
+- frame 10 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 11 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 12 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 13 (a) · `"{\"legs\":[-0.001,0.001],\"arms\":[0.001,-0.001],\"walk\":0.96,\"y\":0}"`
+- frame 14 (a) · `"{\"legs\":[0.208,-0.208],\"arms\":[-0.185,0.185],\"walk\":0.34,\"y\":0.012}"`
+- frame 15 (a) · `"{\"legs\":[0.493,-0.493],\"arms\":[-0.437,0.437],\"walk\":0.92,\"y\":0.028}"`
+- frame 16 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- captured 16 frames from the host's screen while the guest walked
+- the guest's own position now: `"{"x":6.49,"z":0}"`
+- the host's copy of the guest now: `"{"x":6.49,"z":0}"`
+
+## C. both avatars on the same spot: nothing may float
