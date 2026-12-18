@@ -108,3 +108,5 @@ Override size: 720x1600`
 - cdp returned nothing on emulator-5558 (err: no targets on webview_devtools_remote_4262 )
 - cdp returned nothing on emulator-5558 (err: no targets on webview_devtools_remote_4262 )
 - cdp returned nothing on emulator-5558 (err: no targets on webview_devtools_remote_4262 )
+- cdp returned nothing on emulator-5558 (err: no targets on webview_devtools_remote_4262 )
+- right: nothing moved from `134,586`, trying the bottom corner
