@@ -268,4 +268,10 @@
     volume: function (v) { if (v !== undefined) { vol = v; applyVol(); } return vol; },
     count: function () { return files.length; },
     debug: function () { return { db: !!db, files: files.length, err: lastErr, ready: ready }; } };
+  /* اللي بيتشغّل دلوقتي — بيتقرا في اللقطة عشان التاني يشوفه */
+  window.MATAMNA_RADIO = { now: function () {
+    var f = files[cur];
+    if (!f || !audioEl) return null;
+    return { name: f.name || 'أغنية', playing: !audioEl.paused, t: Math.round((audioEl.currentTime || 0) * 10) / 10 };
+  } };
 })();

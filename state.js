@@ -85,6 +85,7 @@
         stains: w.stains.map(function (s) {
           return { x: Math.round(s.x * 100) / 100, z: Math.round(s.z * 100) / 100 };
         }),
+        stock: w.stock, store: w.store, music: w.music,
         players: this.players
       };
     },
