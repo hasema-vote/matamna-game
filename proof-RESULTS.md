@@ -69,3 +69,18 @@ Override size: 720x1600`
 - screenshot: `proof-shots/4-guest-sees-host-name.png`
 
 ## where the guest can actually walk
+- spot 0,0: before `"{"x":0,"z":0}"` after `"{"x":4.85,"z":0}"`
+- **the guest walks, at spot 0 0**
+
+## B. walking on real key input
+- standing still: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0.01,\"y\":0}"`
+- screenshot: `proof-shots/5-before-walk.png`
+- frame 1 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 2 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 3 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 4 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 5 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 6 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 7 (d) · `"{\"legs\":[-0.209,0.209],\"arms\":[0.185,-0.185],\"walk\":0.39,\"y\":0.012}"`
+- frame 8 (d) · `"{\"legs\":[0.258,-0.258],\"arms\":[-0.229,0.229],\"walk\":0.68,\"y\":0.015}"`
+- frame 9 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
