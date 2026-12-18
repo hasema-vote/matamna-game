@@ -121,3 +121,15 @@ Override size: 720x1600`
 
 ## X. the guest avatar only moves forward while it walks
 - the stick is at `134,586` for this press
+- host samples (screen x, visible): ` 425,1 421,1 408,1 382,1 325,1 250,1 215,1 213,1 213,1 213,1 213,1 213,1`
+- backward jumps or invisible frames: `6`
+- distinct positions seen while walking: `8`
+- **FAIL**: the avatar jumps back or vanishes while walking (6)
+- screenshot: `proof-shots/12-no-flicker.png`
+
+## L. the guest leaves, and comes back wearing what they arrived in
+- the guest app was stopped; waiting for the host to drop the avatar
+- chefs left on the host: `0`
+- screenshot: `proof-shots/13-guest-left.png`
+- **the host dropped the departed guest**
+- the guest's own save now says: `matamna_slot1=cook`
