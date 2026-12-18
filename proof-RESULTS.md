@@ -105,3 +105,7 @@ Override size: 720x1600`
 - screenshot: `proof-shots/10-one-room-only.png`
 
 ## F. the body faces the way it walks, in all four directions
+- right: walked (0,-3.6) -> (0,-3.6), travel facing still, host shows -2.932
+- **FAIL**: right: the guest did not move or the host has no chef
+- left: walked (0,-3.6) -> (0,-3.6), travel facing still, host shows -2.932
+- **FAIL**: left: the guest did not move or the host has no chef
