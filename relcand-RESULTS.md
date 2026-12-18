@@ -1,9 +1,9 @@
 # release candidate check (published 3.9 -> dual-signed candidate)
 
-run: 23 · commit: 20fb4af47b2ee27301a4f338d98c690b6d920e3b
-code under test: net.js `7388c25356ad6464` · netsrv.js `b02b82e3d5f8dc7d` · game.js `227b19c5f9fe4657`
+run: 24 · commit: 29e4ed5e0be7d50accd381e5abfda2eab1e73f04
+code under test: net.js `7388c25356ad6464` · netsrv.js `b02b82e3d5f8dc7d` · game.js `2ab385b847293db8`
 tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager` sdkmanager=`/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager`
-- kvm: crw-rw-rw- 1 root kvm 10, 232 Dec 18 14:08 /dev/kvm
+- kvm: crw-rw-rw- 1 root kvm 10, 232 Dec 18 14:14 /dev/kvm
 - apks: installed-base=ok release-candidate=ok
 
 - sdkmanager exit: 0 · log bytes: 31835
@@ -17,17 +17,4 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - files in AVD home: narrow30.avd narrow30.ini 
 - emulator -list-avds: `narrow30 `
 - **emulator lists narrow30** — same effective environment, safe to boot
-- emulator started (pid 3302), log /tmp/emu.log
-- boot_completed after ~45s: 1
-- **emulator booted** (API 30, headless)
-- install the published 3.9 (what players have): 0 · Success
-- screenshot: `relcand-shots/1-start-screen.png`
-- screen size (landscape): 2340x1080
-- screenshot: `relcand-shots/2-slot-screen.png`
-- screenshot: `relcand-shots/3-name-field-focused.png`
-- screenshot: `relcand-shots/4-name-typed.png`
-- screenshot: `relcand-shots/5-name-ready.png`
-- screenshot: `relcand-shots/6-after-start-new.png`
-- screenshot: `relcand-shots/7-gameplay.png`
-- storage listing: total 52 drwx------ 2 u0_a167 u0_a167 4096 2026-12-18 14:11 . drwx------ 3 u0_a167 u0_a167 4096 2026-12-18 14:11 .. -rw------- 1 u0_a167 u0_a167 1572 2026-12-18 14:13 000003.log -rw------- 1 u0_a167 u0_a167   16 2026-12-18 14:11 CURRENT -rw------- 1 u0_a167 u0_a167    0 2026-12-18 14:11 LOCK -rw----
-- right after the UI save: `TESTSAVE1` count `0` · slot-key count `3`
+- emulator started (pid 3241), log /tmp/emu.log
