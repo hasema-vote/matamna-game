@@ -331,7 +331,7 @@
       var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
       fetch(base + '/pos?since=' + noticeSince, {
         method: 'POST', headers: { 'content-type': 'application/json' }, cache: 'no-store',
-        body: JSON.stringify({ x: lp.x, z: lp.z, yaw: lp.yaw, name: lp.name, carrying: lp.carrying, rtt: Net.lastRtt })
+        body: JSON.stringify({ x: lp.x, z: lp.z, yaw: lp.yaw, name: lp.name, carrying: lp.carrying, look: lp.look || null, rtt: Net.lastRtt })
       }).then(function (r) { return r.json(); })
         .then(function (d) {
           var t1 = (window.performance && performance.now) ? performance.now() : Date.now();
