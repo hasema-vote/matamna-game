@@ -1410,7 +1410,8 @@
       f.t -= dt;
       var kk = 1 + Math.sin(performance.now() * 0.012 + i * 2) * 0.1;
       f.mesh.scale.set(kk, 1 + Math.sin(performance.now() * 0.02 + i) * 0.18, kk);
-      if (f.t <= 0) {
+      /* عمر النار وفلوسها عند المضيف — الضيف بيشوفها بس */
+      if (f.t <= 0 && !(window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client')) {
         addStain(f.x, f.z);
         game.money = Math.max(0, game.money - 10);
         toast('النار على الأرض كلت ١٠ جنيه');
@@ -4031,6 +4032,37 @@
       pf.visible = true;
       if (panFlame[ps.slot]) panFlame[ps.slot].visible = !!ps.fire;
     });
+    /* النار والبقع على الأرض: الضيف بيشوف نار المضيف وبقعه */
+    if (s.floorFires) {
+      var fsig = s.floorFires.map(function (q) { return Math.round(q.x * 4) + ',' + Math.round(q.z * 4); }).join(';');
+      if (fsig !== window.__ffSig) {
+        window.__ffSig = fsig;
+        for (var fi = floorFires.length - 1; fi >= 0; fi--) {
+          var ff = floorFires[fi], keepF = false;
+          for (var fj = 0; fj < s.floorFires.length; fj++) if (Math.abs(s.floorFires[fj].x - ff.x) < 0.3 && Math.abs(s.floorFires[fj].z - ff.z) < 0.3) keepF = true;
+          if (!keepF) clearFloorFire(ff);
+        }
+        s.floorFires.forEach(function (q) {
+          for (var k2 = 0; k2 < floorFires.length; k2++) if (Math.abs(floorFires[k2].x - q.x) < 0.3 && Math.abs(floorFires[k2].z - q.z) < 0.3) return;
+          spawnFloorFire(q.x, q.z);
+        });
+      }
+    }
+    if (s.stains) {
+      var ssig = s.stains.map(function (q) { return Math.round(q.x * 4) + ',' + Math.round(q.z * 4); }).join(';');
+      if (ssig !== window.__stSig) {
+        window.__stSig = ssig;
+        for (var si3 = stains.length - 1; si3 >= 0; si3--) {
+          var st2 = stains[si3], keepS = false;
+          for (var sj = 0; sj < s.stains.length; sj++) if (Math.abs(s.stains[sj].x - st2.x) < 0.3 && Math.abs(s.stains[sj].z - st2.z) < 0.3) keepS = true;
+          if (!keepS) clearStain(st2);
+        }
+        s.stains.forEach(function (q) {
+          for (var k3 = 0; k3 < stains.length; k3++) if (Math.abs(stains[k3].x - q.x) < 0.3 && Math.abs(stains[k3].z - q.z) < 0.3) return;
+          addStain(q.x, q.z);
+        });
+      }
+    }
     var plSelf = {};
     for (var pk in (s.players || {})) {
       var pv = s.players[pk];
