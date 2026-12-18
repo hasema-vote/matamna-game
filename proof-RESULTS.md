@@ -85,3 +85,18 @@ Override size: 720x1600`
 - frame 10 (d) · `"no chef"`
 - frame 11 (d) · `"no chef"`
 - frame 12 (d) · `"no chef"`
+- frame 13 (a) · `"no chef"`
+- frame 14 (a) · `"no chef"`
+- frame 15 (a) · `"no chef"`
+- frame 16 (a) · `"no chef"`
+- captured 16 frames from the host's screen while the guest walked
+- the guest's own position now: `"{"x":6.6,"z":0}"`
+- the host's copy of the guest now: `"no chef"`
+
+## C. both avatars on the same spot: nothing may float
+- the host's view of the guest when they stand together: `"[]"`
+- **FAIL**: the avatar is still drawn inside the camera
+- screenshot: `proof-shots/6-same-spot-nothing-floating.png`
+- screenshot: `proof-shots/7-guest-beside-the-host.png`
+
+## D. the auto-search shows one room, not two
