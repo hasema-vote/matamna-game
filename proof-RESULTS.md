@@ -74,3 +74,14 @@ Override size: 720x1600`
 - standing still: `"no chef"`
 - screenshot: `proof-shots/5-before-walk.png`
 - frame 1 (a) · `"no chef"`
+- frame 2 (a) · `"no chef"`
+- frame 3 (a) · `"no chef"`
+- frame 4 (a) · `"no chef"`
+- frame 5 (a) · `"no chef"`
+- frame 6 (a) · `"no chef"`
+- frame 7 (d) · `"no chef"`
+- frame 8 (d) · `"no chef"`
+- frame 9 (d) · `"no chef"`
+- frame 10 (d) · `"no chef"`
+- frame 11 (d) · `"no chef"`
+- frame 12 (d) · `"no chef"`
