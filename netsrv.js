@@ -30,7 +30,7 @@
     Object.keys(guests).forEach(function (ip) {
       var g = guests[ip];
       if (now - (g.seen || 0) > 6000) return;
-      out[guestId(ip)] = { x: g.x, z: g.z, yaw: g.yaw, name: g.name || 'الشيف' };
+      out[guestId(ip)] = { x: g.x, z: g.z, yaw: g.yaw, name: g.name || 'الشيف', look: g.look || null };
     });
     return out;
   }
@@ -150,7 +150,7 @@
       var body = {};
       try { body = JSON.parse(req.bodyText || '{}'); } catch (e) {}
       var ip = req.remoteAddress || 'guest';
-      if (body.pos) guests[ip] = { x: body.pos.x, z: body.pos.z, yaw: body.pos.yaw, name: body.pos.name, seen: Date.now() };
+      if (body.pos) guests[ip] = { x: body.pos.x, z: body.pos.z, yaw: body.pos.yaw, name: body.pos.name, look: body.pos.look || null, seen: Date.now() };
       if (body.type === 'buy') {
         var nm = (guests[ip] && guests[ip].name) || (body.data && body.data.name) || 'الشيف';
         pushNotice({ kind: 'buy', name: nm, text: (body.data && body.data.text) || 'حاجة' });
@@ -162,7 +162,7 @@
       var b2 = {};
       try { b2 = JSON.parse(req.bodyText || '{}'); } catch (e) {}
       var ip2 = req.remoteAddress || 'guest';
-      guests[ip2] = { x: b2.x, z: b2.z, yaw: b2.yaw, name: b2.name, seen: Date.now(), rtt: b2.rtt || 0 };
+      guests[ip2] = { x: b2.x, z: b2.z, yaw: b2.yaw, name: b2.name, look: b2.look || null, seen: Date.now(), rtt: b2.rtt || 0 };
       /* الرد نفسه فيه اللقطة — الضيف مش محتاج طلب تاني (نص اللفة) */
       return jsonResp(req, { ok: true, s: snapshotFor(req) });
     }
