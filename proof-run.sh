@@ -342,6 +342,88 @@ if printf '%s' "$ROWS" | grep -q '"rows":1'; then say "- **one room, listed once
 shot "$G" "10-one-room-only"
 
 say ""
+say "## F. the body faces the way it walks, in all four directions"
+gx() { printf '%s' "$1" | sed -n 's/.*"x":\([-0-9.]*\).*/\1/p'; }
+gz() { printf '%s' "$1" | sed -n 's/.*"z":\([-0-9.]*\).*/\1/p'; }
+hostyaw() { unesc "$(ev "$H" "(function(){var r=window.MATAMNA.remoteChefs(); var k=Object.keys(r)[0]; if(!k) return 'none'; return (+r[k].rotation.y).toFixed(3);})()")" | tr -d '"'; }
+facedir() { # label mx my
+  local b a bx bz ax az want got
+  b=$(unesc "$(gpos)"); bx=$(gx "$b"); bz=$(gz "$b")
+  "$ADB" -s "$G" shell input motionevent DOWN "$DX" "$DY" >/dev/null 2>&1
+  for i in 1 2 3 4 5 6; do
+    "$ADB" -s "$G" shell input motionevent MOVE "$(( DX + $2 * i ))" "$(( DY + $3 * i ))" >/dev/null 2>&1
+    sleep 0.12
+  done
+  "$ADB" -s "$G" shell input motionevent UP "$(( DX + $2 * 6 ))" "$(( DY + $3 * 6 ))" >/dev/null 2>&1
+  sleep 0.4
+  a=$(unesc "$(gpos)"); ax=$(gx "$a"); az=$(gz "$a")
+  want=$(awk -v ax="$ax" -v bx="$bx" -v az="$az" -v bz="$bz" 'BEGIN{dx=ax-bx; dz=az-bz; if (dx*dx+dz*dz < 0.0009) {print "still"; exit} printf "%.3f", atan2(dx,dz)}')
+  got=$(hostyaw)
+  say "- $1: walked ($bx,$bz) -> ($ax,$az), travel facing $want, host shows $got"
+  if [ "$want" = "still" ] || [ "$got" = "none" ]; then
+    fail "$1: the guest did not move or the host has no chef"
+  else
+    if awk -v w="$want" -v g="$got" 'BEGIN{d=w-g; while(d>3.14159)d-=6.28318; while(d<-3.14159)d+=6.28318; if(d<0)d=-d; exit (d>0.7)}'; then
+      say "- **$1: the body faces the way it walks**"
+    else
+      fail "$1: the body faces the wrong way (travel $want, body $got)"
+    fi
+  fi
+}
+facedir right 20 0
+facedir left -20 0
+facedir up 0 -20
+facedir down 0 20
+shot "$H" "11-facing"
+
+say ""
+say "## X. the guest avatar only moves forward while it walks"
+scrx() { unesc "$(ev "$H" "(function(){var r=window.MATAMNA.remoteChefs(); var k=Object.keys(r)[0]; if(!k) return 'none'; var m=r[k]; var v=new THREE.Vector3(m.position.x, m.position.y+1.2, m.position.z).project(window.MATAMNA.camera); return [Math.round((v.x*0.5+0.5)*window.innerWidth), m.visible?1:0].join(',');})()")" | tr -d '"'; }
+"$ADB" -s "$G" shell input motionevent DOWN "$DX" "$DY" >/dev/null 2>&1
+samples=""
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  "$ADB" -s "$G" shell input motionevent MOVE "$(( DX + i * 10 ))" "$DY" >/dev/null 2>&1
+  sleep 0.15
+  samples="$samples $(scrx)"
+done
+"$ADB" -s "$G" shell input motionevent UP "$(( DX + 120 ))" "$DY" >/dev/null 2>&1
+say "- host samples (screen x, visible): \`$samples\`"
+backs=$(printf '%s' "$samples" | awk '{prev=""; bad=0; for(i=1;i<=NF;i++){split($i,p,","); if(p[2]!="1") bad+=100; if(prev!="" && p[1]+3 < prev) bad+=1; prev=p[1]}} END{print bad}')
+say "- backward jumps or invisible frames: \`$backs\`"
+if [ "$backs" = "0" ]; then say "- **the avatar moves forward only and never disappears while walking**"; else fail "the avatar jumps back or vanishes while walking ($backs)"; fi
+shot "$H" "12-no-flicker"
+
+say ""
+say "## L. the guest leaves, and comes back wearing what they arrived in"
+"$ADB" -s "$G" shell am force-stop "$APP_ID" >/dev/null 2>&1
+say "- the guest app was stopped; waiting for the host to drop the avatar"
+sleep 9
+left=$(unesc "$(ev "$H" "String(Object.keys(window.MATAMNA.remoteChefs()).length)")" | tr -d '"')
+say "- chefs left on the host: \`$left\`"
+shot "$H" "13-guest-left"
+if [ "$left" = "0" ]; then say "- **the host dropped the departed guest**"; else fail "the departed guest is still drawn on the host ($left)"; fi
+"$ADB" -s "$G" shell am start -n "$APP_ID/$APP_ID.MainActivity" >/dev/null 2>&1
+sleep 8
+ev "$G" "(function(){try{for(var k in localStorage){if(k.indexOf('matamna_slot')===0){var v=JSON.parse(localStorage.getItem(k)); if(v){v.outfit='cook'; localStorage.setItem(k, JSON.stringify(v));}}}}catch(e){} return 'outfit set';})()" >/dev/null
+"$ADB" -s "$G" shell am force-stop "$APP_ID" >/dev/null 2>&1
+sleep 2
+"$ADB" -s "$G" shell am start -n "$APP_ID/$APP_ID.MainActivity" >/dev/null 2>&1
+sleep 10
+start_with_name "$G" BRO
+ev "$G" "document.getElementById('friendsBtn').click(); 'friends open'" >/dev/null
+sleep 3
+ev "$G" "(function(){var i=document.getElementById('friendsInput'); if(i) i.value='10.0.2.2:8080'; var b=document.getElementById('friendsSearchBtn'); if(b) b.click(); return 'joining';})()" >/dev/null
+for i in $(seq 1 12); do
+  sleep 2
+  gp=$(ev "$H" "JSON.stringify(window.MATAMNA_NET.guestPlayers ? window.MATAMNA_NET.guestPlayers() : {})")
+  echo "$gp" | grep -q '"g' && break
+done
+look=$(unesc "$(ev "$H" "(function(){var r=window.MATAMNA.remoteChefs(); var k=Object.keys(r)[0]; if(!k) return 'no chef'; return String(r[k].userData.lookKey||'');})()")" | tr -d '"')
+say "- the returning guest as the host draws them: \`$look\`"
+if printf '%s' "$look" | grep -q 'cook'; then say "- **the rejoin wears the outfit the guest actually arrived in**"; else fail "the rejoin kept a cached look ($look)"; fi
+shot "$H" "14-guest-rejoined"
+
+say ""
 say "## summary"
 [ "$FAILED" = "0" ] && say "all three proofs came out" || say "at least one proof did not come out (see the FAIL lines)"
 exit 0
