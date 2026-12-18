@@ -63,3 +63,17 @@ code under test: game.js `723329fd1d871984` · character.js `eb68084118a0b894` �
 
 ## B. walking on real key input
 - standing still: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0.02,\"y\":0}"`
+- screenshot: `proof-shots/5-before-walk.png`
+- frame 1 (a) · `"{\"legs\":[-0.167,0.167],\"arms\":[0.148,-0.148],\"walk\":0.27,\"y\":0.009}"`
+- frame 2 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 3 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 4 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 5 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 6 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 7 (d) · `"{\"legs\":[0.558,-0.558],\"arms\":[-0.495,0.495],\"walk\":0.91,\"y\":0.032}"`
+- frame 8 (d) · `"{\"legs\":[0.208,-0.208],\"arms\":[-0.185,0.185],\"walk\":0.95,\"y\":0.012}"`
+- frame 9 (d) · `"{\"legs\":[-0.054,0.054],\"arms\":[0.048,-0.048],\"walk\":0.86,\"y\":0.003}"`
+- frame 10 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 11 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 12 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 13 (a) · `"{\"legs\":[0.007,-0.007],\"arms\":[-0.006,0.006],\"walk\":0.16,\"y\":0}"`
