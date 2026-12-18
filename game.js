@@ -3437,13 +3437,15 @@
         game.time = 0; updateHUD();
         /* اليوم بيخلص لما كل الزباين يمشوا — حتى لو الوقت خلص وفيه زباين لسه */
         dayClosing = true;
-        if (!customers.length) endGame();
+        /* نهاية اليوم بيقررها المضيف — الضيف يمشي معاه */
+        if (!customers.length && !(window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client')) endGame();
       }
       else {
         game.spawnTimer -= dt;
         if (dayClosing) { /* مفيش زباين جداد بعد ما الوقت يخلص */ }
         else if (game.spawnTimer <= 0) {
-          if (customers.length < maxCustomers) spawnCustomer();
+          /* الزباين بيتولدوا عند المضيف بس — الضيف يستقبلهم في اللقطة */
+          if (customers.length < maxCustomers && !(window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client')) spawnCustomer();
           game.spawnTimer = dayGap(game.day) + Math.random() * 2.5;
         }
         var tgt = nearestTarget();
