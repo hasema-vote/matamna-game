@@ -384,6 +384,7 @@ shot "$H" "11-facing"
 say ""
 say "## X. the guest avatar only moves forward while it walks"
 scrx() { unesc "$(ev "$H" "(function(){var r=window.MATAMNA.remoteChefs(); var k=Object.keys(r)[0]; if(!k) return 'none'; var m=r[k]; var v=new THREE.Vector3(m.position.x, m.position.y+1.2, m.position.z).project(window.MATAMNA.camera); return [Math.round((v.x*0.5+0.5)*window.innerWidth), m.visible?1:0].join(',');})()")" | tr -d '"'; }
+spot
 "$ADB" -s "$G" shell input motionevent DOWN "$DX" "$DY" >/dev/null 2>&1
 samples=""
 for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
@@ -395,7 +396,11 @@ done
 say "- host samples (screen x, visible): \`$samples\`"
 backs=$(printf '%s' "$samples" | awk '{prev=""; bad=0; for(i=1;i<=NF;i++){split($i,p,","); if(p[2]!="1") bad+=100; if(prev!="" && p[1]+3 < prev) bad+=1; prev=p[1]}} END{print bad}')
 say "- backward jumps or invisible frames: \`$backs\`"
-if [ "$backs" = "0" ]; then say "- **the avatar moves forward only and never disappears while walking**"; else fail "the avatar jumps back or vanishes while walking ($backs)"; fi
+distinct=$(printf '%s' "$samples" | awk '{for(i=1;i<=NF;i++){split($i,p,","); seen[p[1]]=1}} END{print length(seen)}')
+say "- distinct positions seen while walking: \`$distinct\`"
+if [ "$backs" != "0" ]; then fail "the avatar jumps back or vanishes while walking ($backs)";
+elif [ "${distinct:-0}" -lt 3 ]; then fail "the guest barely moved during the walk check ($distinct positions), so the check proves nothing";
+else say "- **the avatar moves forward only and never disappears while walking**"; fi
 shot "$H" "12-no-flicker"
 
 say ""
