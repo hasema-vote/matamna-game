@@ -347,16 +347,23 @@ gx() { printf '%s' "$1" | sed -n 's/.*"x":\([-0-9.]*\).*/\1/p'; }
 gz() { printf '%s' "$1" | sed -n 's/.*"z":\([-0-9.]*\).*/\1/p'; }
 hostyaw() { unesc "$(ev "$H" "(function(){var r=window.MATAMNA.remoteChefs(); var k=Object.keys(r)[0]; if(!k) return 'none'; return (+r[k].rotation.y).toFixed(3);})()")" | tr -d '"'; }
 facedir() { # label mx my
-  local b a bx bz ax az want got
+  local b a bx bz ax az want got attempt px py
   b=$(unesc "$(gpos)"); bx=$(gx "$b"); bz=$(gz "$b")
-  "$ADB" -s "$G" shell input motionevent DOWN "$DX" "$DY" >/dev/null 2>&1
-  for i in 1 2 3 4 5 6; do
-    "$ADB" -s "$G" shell input motionevent MOVE "$(( DX + $2 * i ))" "$(( DY + $3 * i ))" >/dev/null 2>&1
-    sleep 0.12
+  for attempt in 1 2; do
+    if [ "$attempt" = "1" ]; then px=$DX; py=$DY; else px=$(( PNGW / 8 )); py=$(( PNGH * 82 / 100 )); fi
+    "$ADB" -s "$G" shell input motionevent UP 5 5 >/dev/null 2>&1
+    sleep 0.2
+    "$ADB" -s "$G" shell input motionevent DOWN "$px" "$py" >/dev/null 2>&1
+    for i in 1 2 3 4 5 6; do
+      "$ADB" -s "$G" shell input motionevent MOVE "$(( px + $2 * i ))" "$(( py + $3 * i ))" >/dev/null 2>&1
+      sleep 0.12
+    done
+    "$ADB" -s "$G" shell input motionevent UP "$(( px + $2 * 6 ))" "$(( py + $3 * 6 ))" >/dev/null 2>&1
+    sleep 0.4
+    a=$(unesc "$(gpos)"); ax=$(gx "$a"); az=$(gz "$a")
+    if [ "$ax" != "$bx" ] || [ "$az" != "$bz" ]; then break; fi
+    say "- $1: nothing moved from \`$px,$py\`, trying the bottom corner"
   done
-  "$ADB" -s "$G" shell input motionevent UP "$(( DX + $2 * 6 ))" "$(( DY + $3 * 6 ))" >/dev/null 2>&1
-  sleep 0.4
-  a=$(unesc "$(gpos)"); ax=$(gx "$a"); az=$(gz "$a")
   want=$(awk -v ax="$ax" -v bx="$bx" -v az="$az" -v bz="$bz" 'BEGIN{dx=ax-bx; dz=az-bz; if (dx*dx+dz*dz < 0.0009) {print "still"; exit} printf "%.3f", atan2(dx,dz)}')
   got=$(hostyaw)
   say "- $1: walked ($bx,$bz) -> ($ax,$az), travel facing $want, host shows $got"
