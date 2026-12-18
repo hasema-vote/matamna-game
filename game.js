@@ -3523,7 +3523,9 @@
           pans: cooks.map(function (c) {
             return { slot: c.slot, dish: c.dish, t: c.t, flipped: c.flipped, ready: c.ready, burn: c.burn, fire: panFire[c.slot] || 0 };
           }),
-          floorFires: floorFires, stains: stains, radioLock: radioLock
+          floorFires: floorFires, stains: stains, radioLock: radioLock,
+          stock: rest.stock, store: rest.store,
+          music: (window.MATAMNA_RADIO && window.MATAMNA_RADIO.now) ? window.MATAMNA_RADIO.now() : null
         };
       },
       applyWorld: applyNetWorld
@@ -3760,7 +3762,23 @@
       if (p.hy !== undefined) m.userData.hy = p.hy;
       if (p.look) { window.__DBG = window.__DBG || {}; window.__DBG.lookIn = (p.look.gender || '?') + '|' + (p.look.outfit || '?'); }
       if (p.name) m.userData.name = p.name;
-      if (m.userData.plate && p.name && m.userData.plate.userData.name !== p.name) {
+      var carryTxt = '';
+      if (p.carrying) {
+        var cbits = String(p.carrying).split('|'), cd = null;
+        for (var cdi = 0; cdi < DISHES.length; cdi++) if (DISHES[cdi].id === cbits[0]) cd = DISHES[cdi];
+        var stg = cbits[1] === 'cooked' ? 'مستوي' : (cbits[1] === 'chopped' ? 'مقطع' : 'خام');
+        if (cd) carryTxt = cd.name + ' ' + stg;
+      }
+      var plateTxt = (p.name || 'الشيف') + (carryTxt ? ' · ' + carryTxt : '');
+      if (m.userData.plate && m.userData.plate.userData.name !== plateTxt) {
+        var freshP = makeNamePlate(plateTxt);
+        var oldP = m.userData.plate.material.map;
+        m.userData.plate.material.map = freshP.material.map;
+        m.userData.plate.material.needsUpdate = true;
+        m.userData.plate.userData.name = plateTxt;
+        if (oldP && oldP.dispose) oldP.dispose();
+      }
+      if (false) {
         var fresh = makeNamePlate(p.name);
         var oldTex = m.userData.plate.material.map;
         m.userData.plate.material.map = fresh.material.map;
@@ -3836,6 +3854,24 @@
     customers.push(c);
     return c;
   }
+
+  /* اللي بيشغّل إيه على الراديو: اسم الأغنية وحالتها، مش الصوت نفسه */
+  var lastMusicKey = '';
+  function applyNetMusic(m) {
+    var key = m ? (m.name + '|' + (m.playing ? 1 : 0)) : '';
+    if (key === lastMusicKey) return;
+    lastMusicKey = key;
+    var el = document.getElementById('netMusic');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'netMusic';
+      el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:78px;z-index:9998;background:rgba(0,0,0,.62);color:#ffe6b8;font:13px system-ui;padding:5px 12px;border-radius:14px;direction:rtl;pointer-events:none';
+      document.body.appendChild(el);
+    }
+    if (!m || !m.name) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    el.textContent = (m.by || 'صاحبك') + (m.playing ? ' بيشغّل: ' : ' وقّف: ') + m.name;
+  }
   function applyNetWorld(s) {
     if (s && s.radioLock !== undefined) radioLock = s.radioLock;
     if (!s) return;
@@ -3882,6 +3918,26 @@
       if (Math.abs(pv.x - player.x) < 0.6 && Math.abs(pv.z - player.z) < 0.6 && (pv.name || '') === (save.name || '')) continue;
       plSelf[pk] = pv;
     }
+    /* التذاكر: الضيف يشوف طلبات المضيف زي ما هي */
+    if (s.tickets) {
+      var nt = [];
+      for (var ti = 0; ti < s.tickets.length; ti++) {
+        var ts = s.tickets[ti], dsh = null, cc = null;
+        for (var di = 0; di < DISHES.length; di++) if (DISHES[di].id === ts.dish) dsh = DISHES[di];
+        if (!dsh) continue;
+        for (var ci = 0; ci < customers.length; ci++) if (customers[ci].id === ts.cid) cc = customers[ci];
+        nt.push({ c: cc, dish: dsh, state: ts.state });
+      }
+      var sig = nt.map(function (t) { return (t.dish ? t.dish.id : '?') + ':' + t.state + ':' + (t.c ? t.c.id : '?'); }).join(',');
+      if (sig !== window.__tickSig) { window.__tickSig = sig; tickets = nt; refreshTickets(); }
+    }
+    /* التلاجة: المضيف هو اللي بيملك المخزون */
+    if (s.stock && window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client') {
+      rest.stock = s.stock;
+      if (s.store) rest.store = s.store;
+    }
+    /* الموسيقى: مين بيشغّل إيه */
+    if (s.music !== undefined) applyNetMusic(s.music);
     applyRemotePlayers(plSelf);
   }
 
