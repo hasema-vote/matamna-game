@@ -104,3 +104,10 @@ Override size: 720x1600`
 ## D. the auto-search shows one room, not two
 - the search list after two scans: `"{"rows":1,"items":["مطعم MIZO | 10.0.2.2:8080"]}"`
 - **one room, listed once**
+- screenshot: `proof-shots/10-one-room-only.png`
+
+## F. the body faces the way it walks, in all four directions
+- the stick is at `134,586` for this press
+- right: walked (0,-3.6) -> (-6.66,-3.6), travel facing -1.571, host shows -1.571
+- **right: the body faces the way it walks**
+- the stick is at `134,586` for this press
