@@ -75,3 +75,22 @@ Override size: 720x1600`
 - screenshot: `proof-shots/5-before-walk.png`
 - frame 1 (a) · `"{\"legs\":[0.058,-0.058],\"arms\":[-0.052,0.052],\"walk\":0.1,\"y\":0.003}"`
 - frame 2 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 3 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 4 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 5 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 6 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 7 (d) · `"{\"legs\":[-0.479,0.479],\"arms\":[0.425,-0.425],\"walk\":0.99,\"y\":0.027}"`
+- frame 8 (d) · `"{\"legs\":[-0.419,0.419],\"arms\":[0.372,-0.372],\"walk\":0.94,\"y\":0.024}"`
+- frame 9 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 10 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 11 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 12 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 13 (a) · `"{\"legs\":[-0.235,0.235],\"arms\":[0.208,-0.208],\"walk\":0.71,\"y\":0.013}"`
+- frame 14 (a) · `"{\"legs\":[-0.145,0.145],\"arms\":[0.129,-0.129],\"walk\":0.74,\"y\":0.008}"`
+- frame 15 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 16 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- captured 16 frames from the host's screen while the guest walked
+- the guest's own position now: `"{"x":6.65,"z":0}"`
+- the host's copy of the guest now: `"{"x":6.65,"z":0}"`
+
+## C. both avatars on the same spot: nothing may float
