@@ -126,3 +126,6 @@ Override size: 720x1600`
 - chefs left on the host: `0`
 - screenshot: `proof-shots/13-guest-left.png`
 - **the host dropped the departed guest**
+- emulator-5558: "name set and start pressed"
+- emulator-5558: "slot: كمّل"
+- emulator-5558: "tutorial hidden"
