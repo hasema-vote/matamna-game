@@ -258,7 +258,16 @@
     /* المسح نفسه: 64 عنوان في نفس الوقت عشان يخلص في ثواني على واي فاي بطيء */
     function sweep(cands, why) {
       var found = [], idx = 0, active = 0, done = false;
-      function finish() { if (done) return; done = true; cb(found, why); }
+      function dedupeRooms(list) {
+        var out = [], seen = {};
+        for (var di = 0; di < list.length; di++) {
+          var key = String((list[di] && list[di].addr) || '').toLowerCase();
+          if (!key || seen[key]) continue;
+          seen[key] = 1; out.push(list[di]);
+        }
+        return out;
+      }
+      function finish() { if (done) return; done = true; cb(dedupeRooms(found), why); }
       if (!cands.length) { finish(); return; }
       function worker() {
         if (done) return;
@@ -278,7 +287,12 @@
       /* آخر غرفة اشتغلت: بنجربها الأول عشان اللقاء يبقى سريع على واي فاي بطيء */
       if (lastRoom) {
         probeName(lastRoom, 1500).then(function (nm) {
-          if (nm && !done) { found.push({ name: nm, addr: lastRoom }); finish(); }
+          if (nm && !done) {
+            var hasLast = false;
+            for (var lq = 0; lq < found.length; lq++) if (found[lq].addr === lastRoom) hasLast = true;
+            if (!hasLast) found.push({ name: nm, addr: lastRoom });
+            finish();
+          }
         });
       }
       for (var k = 0; k < 64; k++) worker();
