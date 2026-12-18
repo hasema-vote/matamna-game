@@ -30,3 +30,25 @@ code under test: game.js `723329fd1d871984` Â· character.js `eb68084118a0b894` Â
 
 ## the host opens the restaurant, the guest joins from the friends screen
 - host server: `"{\"err\":null,\"urls\":[\"http://10.0.2.16:8080\",\"http://10.0.2.15:8080\"]}"`
+- host's guest list: `"{\"g1\":{\"x\":0,\"z\":-3.6,\"yaw\":3.14,\"name\":\"BRO\"}}"`
+- **the guest joined the host's restaurant**
+
+## S. where the guest lands, and whether they can move
+- the guest spawned at: `"{"x":1.6,"z":-3.6,"yaw":3.14}"`
+- screenshot: `proof-shots/8-guest-spawn.png`
+- guest framebuffer: `2340x1080`
+- the on-screen stick rect: `918,-67,851,393`
+- pushing the stick at `187,842` (bottom-left) toward `327,842`
+- now the guest stands at: `"{"x":1.6,"z":-3.6,"yaw":3.14}"`
+- pushing the stick at `187,734` (stick) toward `327,734`
+- now the guest stands at: `"{"x":1.6,"z":-3.6,"yaw":3.14}"`
+- pushing the stick at `304,918` (stick) toward `444,918`
+- now the guest stands at: `"{"x":1.6,"z":-3.6,"yaw":3.14}"`
+- the host's copy of the guest: `"{"x":1.6,"z":-3.6}"`
+- **FAIL**: the guest did not move when the stick was pushed at any of the three points
+- **the host sees the guest move**
+- screenshot: `proof-shots/9-guest-after-stick.png`
+
+## A. the names
+- the host's own guest list says: `"{\"g1\":{\"x\":1.6,\"z\":-3.6,\"yaw\":3.14,\"name\":\"BRO\"}}"`
+- **the host sees the guest's real name: BRO**
