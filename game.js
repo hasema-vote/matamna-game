@@ -3635,11 +3635,15 @@
     /* صاحب اللعبة بيرسم كل الضيوف — سواء جو من الشبكة المحلية أو بالكود */
     var amHost = window.MATAMNA_NET.isHostLocal ? window.MATAMNA_NET.isHostLocal() : (window.MATAMNA_NET.role() === 'host');
     if (amHost) {
-      if (window.MATAMNA_NET.guestPlayers) applyRemotePlayers(window.MATAMNA_NET.guestPlayers());
+      /* خريطة واحدة: الضيوف من الشبكة المحلية واللي جاي بالكود، عشان التنضيف ما يمسحش حد غلط */
+      var merged = {};
+      if (window.MATAMNA_NET.guestPlayers) {
+        var gp0 = window.MATAMNA_NET.guestPlayers() || {};
+        for (var gk in gp0) merged[gk] = gp0[gk];
+      }
       var r2 = window.MATAMNA_NET.remotes() || {};
-      var p2map = {};
-      for (var rk in r2) { if (r2[rk]) p2map[rk === 'p2' ? 'g1' : rk] = r2[rk]; }
-      applyRemotePlayers(p2map);
+      for (var rk in r2) { if (r2[rk]) merged[rk === 'p2' ? 'g1' : rk] = r2[rk]; }
+      applyRemotePlayers(merged);
     }
   };
 
