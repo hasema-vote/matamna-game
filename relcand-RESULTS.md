@@ -1,9 +1,9 @@
 # release candidate check (published 3.9 -> dual-signed candidate)
 
-run: 16 · commit: 0153011fb9d3378f144f041982109b3e3b3f7498
-code under test: net.js `09da2e64aa53ebbf` · netsrv.js `b272798aa75094c3` · game.js `4ed9ed7563cd567a`
+run: 17 · commit: 52b2f9fe2def657a9ecb1f33915b0ec0a102fbf4
+code under test: net.js `d2d4c4c1a58614c8` · netsrv.js `b272798aa75094c3` · game.js `21b7083a5560baf4`
 tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager` sdkmanager=`/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager`
-- kvm: crw-rw-rw- 1 root kvm 10, 232 Dec 17 19:31 /dev/kvm
+- kvm: crw-rw-rw- 1 root kvm 10, 232 Dec 18 09:36 /dev/kvm
 - apks: installed-base=ok release-candidate=ok
 
 - sdkmanager exit: 0 · log bytes: 31835
@@ -17,32 +17,4 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - files in AVD home: narrow30.avd narrow30.ini 
 - emulator -list-avds: `narrow30 `
 - **emulator lists narrow30** — same effective environment, safe to boot
-- emulator started (pid 3508), log /tmp/emu.log
-- boot_completed after ~45s: 1
-- **emulator booted** (API 30, headless)
-- install the published 3.9 (what players have): 0 · Success
-- screenshot: `relcand-shots/1-start-screen.png`
-- screen size (landscape): 2340x1080
-- screenshot: `relcand-shots/2-slot-screen.png`
-- screenshot: `relcand-shots/3-name-field-focused.png`
-- screenshot: `relcand-shots/4-name-typed.png`
-- screenshot: `relcand-shots/5-name-ready.png`
-- screenshot: `relcand-shots/6-after-start-new.png`
-- screenshot: `relcand-shots/7-gameplay.png`
-- storage listing: total 52 drwx------ 2 u0_a167 u0_a167 4096 2026-12-17 19:35 . drwx------ 3 u0_a167 u0_a167 4096 2026-12-17 19:35 .. -rw------- 1 u0_a167 u0_a167 1572 2026-12-17 19:37 000003.log -rw------- 1 u0_a167 u0_a167   16 2026-12-17 19:35 CURRENT -rw------- 1 u0_a167 u0_a167    0 2026-12-17 19:35 LOCK -rw----
-- right after the UI save: `TESTSAVE1` count `0` · slot-key count `3`
-- screenshot: `relcand-shots/8-start-after-restart.png`
-- screenshot: `relcand-shots/9-slot-after-restart.png`
-- after cold restart on the old-key build: `TESTSAVE1` count `0` · slot-key count `3`
-- install release candidate over 3.9: Install command complete in 596 ms
-- **release candidate accepted in place over 3.9**
-- badge on the candidate's start screen: ``
-- screenshot: `relcand-shots/10-start-after-candidate.png`
-- the bridge returned an empty badge string (Arabic is dropped on that path); the start-screen screenshot 10-start-after-candidate is the check
-- screenshot: `relcand-shots/10-slot-after-candidate.png`
-- after the candidate install: slot-key count `3`
-- **save survived the candidate install**
-- installed:     versionCode=126 minSdk=23 targetSdk=35
-- installed:     versionName=3.9.4
-
-## summary
+- emulator started (pid 3581), log /tmp/emu.log
