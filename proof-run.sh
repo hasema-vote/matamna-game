@@ -382,7 +382,7 @@ spot() {
   "$ADB" -s "$G" shell input motionevent UP 5 5 >/dev/null 2>&1
   "$ADB" -s "$G" shell input keyevent 4 >/dev/null 2>&1
   sleep 0.4
-  ev "$G" "(function(){var p=document.getElementById('friendsPanel'); if(p && p.offsetParent!==null){var b=document.getElementById('friendsBack')||document.getElementById('friendsClose'); if(b){b.click(); return 'panel closed';} } return 'no panel';})()" >/dev/null
+  ev "$G" "(function(){var p=document.getElementById('friendsScreen'); if(p && p.className.indexOf('hidden')<0){var b=document.getElementById('friendsBack'); if(b){b.click(); return 'closed';} } return 'no panel';})()" >/dev/null
   sleep 0.5
   local j2 jcx jcy jvw jvh
   j2=$(unesc "$(ev "$G" "(function(){var j=document.getElementById('joy'); if(!j) return 'none'; var r=j.getBoundingClientRect(); return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2),window.innerWidth,window.innerHeight].join(',');})()")" | tr -d '"')
