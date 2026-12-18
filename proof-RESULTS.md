@@ -109,3 +109,10 @@ Override size: 720x1600`
 - **FAIL**: right: the guest did not move or the host has no chef
 - left: walked (0,-3.6) -> (0,-3.6), travel facing still, host shows -2.932
 - **FAIL**: left: the guest did not move or the host has no chef
+- up: walked (0,-3.6) -> (0,-3.6), travel facing still, host shows -2.932
+- **FAIL**: up: the guest did not move or the host has no chef
+- down: walked (0,-3.6) -> (0,-3.6), travel facing still, host shows -2.932
+- **FAIL**: down: the guest did not move or the host has no chef
+- screenshot: `proof-shots/11-facing.png`
+
+## X. the guest avatar only moves forward while it walks
