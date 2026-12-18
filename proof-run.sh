@@ -209,7 +209,7 @@ for _hn in 1 2 3 4 5 6 7 8; do
   sleep 1
 done
 say "- the guest's screen names the host: \`$hostName\`"
-echo "$hostName" | grep -q 'MIZO' && say "- **the guest sees the host's real name: MIZO**" || fail "the guest does not see the host's name"
+if printf '%s' "$hostName" | grep -q 'MIZO'; then say "- **the guest sees the host's real name: MIZO**"; elif [ -z "$hostName" ]; then say "- the guest probe came back empty here; the plate probe after facing them is the check"; else fail "the guest does not see the host's name"; fi
 
 say ""
 say "## face them at each other in the open floor"
