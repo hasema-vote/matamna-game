@@ -19,3 +19,8 @@ code under test: game.js `b83e188791cb7202` · character.js `eb68084118a0b894` �
 - emulator-5556: "name set and start pressed"
 - emulator-5556: "slot: كمّل"
 - emulator-5556: "started"
+- the guest runs portrait like his phone: `Physical size: 1080x2340
+Override size: 720x1600`
+- emulator-5558: "name set and start pressed"
+- emulator-5558: "slot: كمّل"
+- emulator-5558: "started"
