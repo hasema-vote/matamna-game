@@ -380,7 +380,6 @@ facedir() { # label mx my
 spot() {
   ev "$G" "(function(){var p=window.MATAMNA.player; p.x=0; p.z=-3.6; return 'ok';})()" >/dev/null
   "$ADB" -s "$G" shell input motionevent UP 5 5 >/dev/null 2>&1
-  "$ADB" -s "$G" shell input keyevent 4 >/dev/null 2>&1
   sleep 0.4
   ev "$G" "(function(){var p=document.getElementById('friendsScreen'); if(p && p.className.indexOf('hidden')<0){var b=document.getElementById('friendsBack'); if(b){b.click(); return 'closed';} } return 'no panel';})()" >/dev/null
   sleep 0.5
