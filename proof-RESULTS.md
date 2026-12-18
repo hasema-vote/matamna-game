@@ -35,3 +35,31 @@ code under test: game.js `723329fd1d871984` Â· character.js `eb68084118a0b894` Â
 
 ## S. where the guest lands, and whether they can move
 - the guest spawned at: `"{"x":1.6,"z":-3.6,"yaw":3.14}"`
+- screenshot: `proof-shots/8-guest-spawn.png`
+- guest screen: `1080x2340`
+- the on-screen stick centre and viewport: `"918,-67,851,393"`
+- screenshot: `proof-shots/9-guest-after-stick.png`
+
+## A. the names
+- the host's own guest list says: `"{\"g1\":{\"x\":1.6,\"z\":-3.6,\"yaw\":3.14,\"name\":\"BRO\"}}"`
+- **the host sees the guest's real name: BRO**
+- the guest's screen names the host: `"no tag"`
+- **FAIL**: the guest does not see the host's name
+
+## face them at each other in the open floor
+- host looking at the guest: `"{\"facing\":1}"`
+- guest looking at the host: `"{\"facing\":1}"`
+- the host's tag element: `"no tag element"`
+- the guest's tag element: `"no tag element"`
+- legacy html name tags on the host: `"0"`
+- legacy html name tags on the guest: `"0"`
+- **one plate per player: no html name tag is left**
+- screenshot: `proof-shots/3-host-sees-guest-name.png`
+- screenshot: `proof-shots/4-guest-sees-host-name.png`
+
+## where the guest can actually walk
+- spot 0,0: before `"{"x":0,"z":0}"` after `"{"x":4.2,"z":0}"`
+- **the guest walks, at spot 0 0**
+
+## B. walking on real key input
+- standing still: `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0.02,\"y\":0}"`
