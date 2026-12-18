@@ -117,3 +117,16 @@ Override size: 720x1600`
 - up: walked (0,-3.6) -> (0,-2.78), travel facing 0.000, host shows -6.283
 - **up: the body faces the way it walks**
 - the stick is at `134,586` for this press
+- down: walked (0,-3.6) -> (0,-4.04), travel facing 3.142, host shows -9.425
+- **down: the body faces the way it walks**
+- screenshot: `proof-shots/11-facing.png`
+
+## X. the guest avatar only moves forward while it walks
+- the stick is at `134,586` for this press
+- host samples (screen x, visible): ` 425,1 421,1 409,1 386,1 336,1 257,1 214,1 214,1 214,1 214,1 214,1 214,1`
+- backward jumps or invisible frames: `0`
+- distinct positions seen while walking: `7`
+- **the avatar moves forward only and never disappears while walking**
+- screenshot: `proof-shots/12-no-flicker.png`
+
+## L. the guest leaves, and comes back wearing what they arrived in
