@@ -256,41 +256,57 @@
     var lastRoom = '';
     try { lastRoom = localStorage.getItem('matamna_last_room') || ''; } catch (e) {}
     /* المسح نفسه: 64 عنوان في نفس الوقت عشان يخلص في ثواني على واي فاي بطيء */
-    function sweep(cands, why) {
+    function sweep(cands, why, myIp) {
       var found = [], idx = 0, active = 0, done = false;
+      /* الغرفة بتتعرف بكودها: نفس المطعم ممكن يرد على أكتر من عنوان، وده غرفة واحدة */
+      function roomKey(r) {
+        if (!r) return '';
+        if (r.code) return 'code:' + String(r.code);
+        return 'addr:' + String(r.addr || '').toLowerCase();
+      }
       function dedupeRooms(list) {
         var out = [], seen = {};
         for (var di = 0; di < list.length; di++) {
-          var key = String((list[di] && list[di].addr) || '').toLowerCase();
-          if (!key || seen[key]) continue;
-          seen[key] = 1; out.push(list[di]);
+          var k = roomKey(list[di]);
+          if (!k || k === 'addr:' || seen[k]) continue;
+          seen[k] = 1; out.push(list[di]);
         }
         return out;
       }
       function finish() { if (done) return; done = true; cb(dedupeRooms(found), why); }
       if (!cands.length) { finish(); return; }
+      var myCode = '';
+      try { myCode = (Net.localCode && Net.localCode()) || ''; } catch (e) {}
+      function keep(host, r) {
+        if (!r || !r.name) return false;
+        if (myIp && host === myIp) return false;
+        if (r.code && myCode && String(r.code) === String(myCode)) return false;
+        return true;
+      }
       function worker() {
         if (done) return;
         if (idx >= cands.length) { if (!active) finish(); return; }
         var h = cands[idx++]; active++;
-        probeName(h + ':' + LP, 1200).then(function (nm) {
+        probeName(h + ':' + LP, 1200).then(function (r) {
           active--;
           if (done) return;
-          if (nm) {
-            for (var z = 0; z < found.length; z++) if (found[z].addr === h + ':' + LP) return;
-            found.push({ name: nm, addr: h + ':' + LP });
-            try { localStorage.setItem('matamna_last_room', h + ':' + LP); } catch (e) {}
+          if (keep(h, r)) {
+            var key = roomKey({ code: r.code, addr: h + ':' + LP });
+            var dup = false;
+            for (var z = 0; z < found.length; z++) if (roomKey(found[z]) === key) dup = true;
+            if (!dup) {
+              found.push({ name: r.name, addr: h + ':' + LP, code: r.code || '' });
+              try { localStorage.setItem('matamna_last_room', h + ':' + LP); } catch (e) {}
+            }
           }
           if (idx >= cands.length && !active) finish(); else worker();
         });
       }
       /* آخر غرفة اشتغلت: بنجربها الأول عشان اللقاء يبقى سريع على واي فاي بطيء */
       if (lastRoom) {
-        probeName(lastRoom, 1500).then(function (nm) {
-          if (nm && !done) {
-            var hasLast = false;
-            for (var lq = 0; lq < found.length; lq++) if (found[lq].addr === lastRoom) hasLast = true;
-            if (!hasLast) found.push({ name: nm, addr: lastRoom });
+        probeName(lastRoom, 1500).then(function (r) {
+          if (!done && keep(String(lastRoom).replace(/:.*$/, ''), r)) {
+            found.push({ name: r.name, addr: lastRoom, code: r.code || '' });
             finish();
           }
         });
@@ -306,11 +322,11 @@
       if (gw) add(gw);
       var m = String(myIp).match(/^(\d+\.\d+\.\d+)\.\d+$/);
       if (m) for (var i = 1; i <= 254; i++) add(m[1] + '.' + i);
-      if (!cands.length) { sweep(fallbackGateways(), 'nogw'); return; }
-      sweep(cands, 'ok');
+      if (!cands.length) { sweep(fallbackGateways(), 'nogw', myIp); return; }
+      sweep(cands, 'ok', myIp);
     }).catch(function (e) {
       /* الجسر مش متاح أو رفض: بنجرب آخر غرفة وعناوين الجيت واي المشهورة بدل ما نرجع بلا حاجة */
-      sweep(fallbackGateways(), 'bridge');
+      sweep(fallbackGateways(), 'bridge', '');
     });
   };
 
@@ -321,7 +337,7 @@
       var t = setTimeout(function () { if (!done) { done = true; try { ctl && ctl.abort(); } catch (e) {} resolve(null); } }, ms || 700);
       fetch('http://' + host + '/ping', { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
         .then(function (r) { return r.json(); })
-        .then(function (j) { if (done) return; done = true; clearTimeout(t); resolve(j && j.ok ? (j.name || 'مطعم') : null); })
+        .then(function (j) { if (done) return; done = true; clearTimeout(t); resolve(j && j.ok ? { name: (j.name || 'مطعم'), code: (j.code || '') } : null); })
         .catch(function () { if (done) return; done = true; clearTimeout(t); resolve(null); });
     });
   }
