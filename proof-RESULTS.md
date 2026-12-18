@@ -129,3 +129,9 @@ Override size: 720x1600`
 - emulator-5558: "name set and start pressed"
 - emulator-5558: "slot: كمّل"
 - emulator-5558: "tutorial hidden"
+- the returning guest as the host draws them: `no chef`
+- **FAIL**: the rejoin kept a cached look (no chef)
+- screenshot: `proof-shots/14-guest-rejoined.png`
+
+## summary
+at least one proof did not come out (see the FAIL lines)
