@@ -9,3 +9,12 @@ code under test: game.js `ae5da4591d8ade16` · character.js `eb68084118a0b894` �
 - avd proofhost create exit: 0 · list-avds: `proofhost `
 - **emulator-5556 booted**
 - avd proofguest create exit: 0 · list-avds: `proofguest proofhost `
+- **emulator-5558 booted**
+
+## install and launch on both
+- install on emulator-5556: 0 · Install command complete in 564 ms
+- install on emulator-5558: 0 · Install command complete in 3124 ms
+
+## names through the game's own start screen (field filled, real button pressed)
+- emulator-5556: "name set and start pressed"
+- emulator-5556: "slot: كمّل"
