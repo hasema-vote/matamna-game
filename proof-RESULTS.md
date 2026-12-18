@@ -38,3 +38,8 @@ Override size: 720x1600`
 - **the guest joined the host's restaurant**
 
 ## S. the guest lands by the door, and moves the way he plays
+- the guest spawned at: `"{"x":1.6,"z":-3.6,"yaw":3.14}"`
+- screenshot: `proof-shots/8-guest-spawn.png`
+- guest framebuffer: `1600x720`
+- the on-screen stick: `67,293,106,106,800,360,block`
+- pressing the stick at `134,586` and dragging right, real touch
