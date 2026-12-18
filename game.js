@@ -84,7 +84,11 @@
   function persistSettings() {
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ quality: save.quality, sound: save.sound, musicVol: save.musicVol, sfxVol: save.sfxVol, sens: save.sens, fps: save.fps || 0 })); } catch (e) {}
   }
-  function persistRest() { rest.money = game.money; rest.day = game.day; persist(); }
+  function persistRest() {
+    /* الضيف ميكتبش عالم المضيف على جهازه */
+    if (window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client') return;
+    rest.money = game.money; rest.day = game.day; persist();
+  }
   function resetAll() {
     try {
       for (var i = 0; i < SLOT_COUNT; i++) localStorage.removeItem(slotKey(i));
@@ -2171,7 +2175,7 @@
       if (c.state === 'wait_order' || c.state === 'wait_food' || c.state === 'walk_in') stillInside++;
     });
     customers.slice().forEach(function (c) { removeCustomer(c, false); });
-    game.expenses += RENT + stains.length * 6;
+    if (!(window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client')) game.expenses += RENT + stains.length * 6;
     var net = game.sales - game.expenses;
     $('eSales').textContent = game.sales + ' جنيه';
     $('eExpenses').textContent = game.expenses + ' جنيه';
@@ -2197,7 +2201,8 @@
       $('eStars').innerHTML = sh;
     }
     var beforeUnlock = nextUnlock();
-    rest.stars = (rest.stars || 0) + starsN;
+    var endGuest = !!(window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client');
+    if (!endGuest) rest.stars = (rest.stars || 0) + starsN;
     rest.starsDays = rest.starsDays || {};
     var prevStars = rest.starsDays[game.day] || 0;
     if (starsN > prevStars) rest.starsDays[game.day] = starsN;
@@ -2522,6 +2527,10 @@
     if (b.disabled && !owned) b.style.opacity = '.55';
     b.addEventListener('click', function () {
       if (owned || full || locked || game.money < u.price) return;
+      if (window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client') {
+        toast('التطوير من عند صاحب المطعم — قوله يشتريه', 3);
+        return;
+      }
       game.money -= u.price;
       game.expenses += u.price;
       rest.upgrades[u.id] = u.repeat ? (upCount(u.id) + 1) : 1;
@@ -2597,6 +2606,15 @@
       list.push({ id: it.id, qty: q, name: g2.name, delay: arrivalDelay(g2) });
     });
     if (!list.length) return false;
+    /* الضيف بيطلب من المضيف: الفلوس والمخزون عند المضيف مش عنده */
+    if (window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client') {
+      try { window.MATAMNA_NET.sendAct('order', { items: list.map(function (x) { return { id: x.id, qty: x.qty }; }), name: save.name || 'الشيف' }); } catch (e) {}
+      cart = {};
+      try { paintCartBar(); paintComputer(); } catch (e2) {}
+      toast('طلبك راح للمطبخ — صاحبك بيستلمه', 2.4);
+      try { beep(700, 0.07); } catch (e3) {}
+      return true;
+    }
     if (total > game.money) { toast('معاكش فلوس كفاية', 1.8); return false; }
     game.money -= total;
     game.expenses += total;
@@ -2607,9 +2625,6 @@
     persistRest(); updateHUD(); paintCartBar();
     try { beep(700, 0.07); } catch (e) {}
     toast('طلبك في الطريق — أول حاجة توصل بعد ' + Math.round(Math.min.apply(null, list.map(function (x) { return x.delay; }))) + ' ثانية', 2.4);
-    if (window.MATAMNA_NET && window.MATAMNA_NET.role() === 'client') {
-      try { window.MATAMNA_NET.sendAct('buy', { name: save.name || 'الشيف', text: 'طلب ' + list.length + ' صنف' }); } catch (e) {}
-    }
     return true;
   }
   function updateDeliveries(dt) {
@@ -3535,6 +3550,9 @@
         return {
           day: game.day, time: game.time, money: game.money, sales: game.sales,
           served: game.served, missed: game.missed, burns: game.burns,
+          expenses: game.expenses, arrivals: game.arrivals, tips: game.tips || 0,
+          ratingSum: game.ratingSum, ratingCount: game.ratingCount,
+          stars: rest.stars || 0, upgrades: rest.upgrades || {},
           customers: customers, tickets: tickets,
           pans: cooks.map(function (c) {
             return { slot: c.slot, dish: c.dish, t: c.t, flipped: c.flipped, ready: c.ready, burn: c.burn, fire: panFire[c.slot] || 0 };
@@ -3554,6 +3572,13 @@
     window.MATAMNA_NET.onRemoteAction = function (id, type, data) {
       if (type === 'radio_lock') { radioLock = { name: (data && data.name) || 'الشيف', t: Date.now() }; return; }
       if (type === 'radio_unlock') { radioLock = null; return; }
+      /* طلب من الكمبيوتر: المضيف هو اللي بيدفع ويستلم */
+      if (type === 'order') {
+        var items = (data && data.items) || [];
+        var got = placeOrder(items);
+        if (got) toast('صاحبك طلب ' + items.length + ' صنف من الكمبيوتر', 3);
+        return;
+      }
       var rp = window.MATAMNA_NET.remotes()[id];
       /* الضيف ممكن يكون جاي من الشبكة المحلية (مفتاح g1/g2) مش من قناة الكود */
       if (!rp && window.MATAMNA_NET.guestPlayers) rp = window.MATAMNA_NET.guestPlayers()[id];
@@ -3951,6 +3976,26 @@
     game.day = s.day; game.time = s.time; game.money = s.money;
     game.sales = s.sales; game.served = s.served; game.missed = s.missed;
     if (s.burns !== undefined) game.burns = s.burns;
+    /* أرقام نهاية اليوم عند المضيف هي الصح — الضيف يشوف نفس الحساب */
+    if (s.expenses !== undefined) game.expenses = s.expenses;
+    if (s.arrivals !== undefined) game.arrivals = s.arrivals;
+    if (s.tips !== undefined) game.tips = s.tips;
+    if (s.ratingSum !== undefined) game.ratingSum = s.ratingSum;
+    if (s.ratingCount !== undefined) game.ratingCount = s.ratingCount;
+    /* نجوم المطعم وتطويراته من المضيف: الضيف يشوف نفس القائمة ونفس الترابيزات */
+    if (s.stars !== undefined) rest.stars = s.stars;
+    if (s.upgrades && JSON.stringify(s.upgrades) !== window.__upSig) {
+      var oldUp = rest.upgrades || {};
+      window.__upSig = JSON.stringify(s.upgrades);
+      rest.upgrades = s.upgrades;
+      rest.upgradesDay = {};
+      Object.keys(rest.upgrades).forEach(function (uid) {
+        for (var rep = (+oldUp[uid] || 0); rep < (+rest.upgrades[uid] || 0); rep++) {
+          try { applyUpgradeGeometry(uid); } catch (e4) {}
+        }
+      });
+      try { if (typeof paintComputer === 'function') paintComputer(); } catch (e5) {}
+    }
     updateHUD();
     /* الزباين */
     var alive = {};
