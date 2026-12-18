@@ -110,3 +110,10 @@ Override size: 720x1600`
 - the stick is at `134,586` for this press
 - right: walked (0,-3.6) -> (-6.65,-3.6), travel facing -1.571, host shows -1.571
 - **right: the body faces the way it walks**
+- the stick is at `134,586` for this press
+- left: walked (0,-3.6) -> (6.62,-3.6), travel facing 1.571, host shows -4.712
+- **left: the body faces the way it walks**
+- the stick is at `134,586` for this press
+- up: walked (0,-3.6) -> (0,-2.79), travel facing 0.000, host shows -6.283
+- **up: the body faces the way it walks**
+- the stick is at `134,586` for this press
