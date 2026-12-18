@@ -3507,6 +3507,10 @@
       },
       applyWorld: applyNetWorld
     });
+    window.MATAMNA_NET.onPeerLeave = function () {
+      try { var rm = window.MATAMNA_NET.remotes && window.MATAMNA_NET.remotes(); if (rm) delete rm.p2; } catch (e) {}
+      applyRemotePlayers({});
+    };
     /* أفعال اللاعب التاني: المضيف ينفّذها من مكانه هو */
     window.MATAMNA_NET.onRemoteAction = function (id, type, data) {
       if (type === 'radio_lock') { radioLock = { name: (data && data.name) || 'الشيف', t: Date.now() }; return; }
@@ -3627,6 +3631,7 @@
     /* الاسم واللون بيتقراوا كل نبضة: اللاعب بيكتب اسمه بعد ما اللعبة قامت */
     lp.name = (save && save.name) || 'الشيف';
     if (save && save.shirt) lp.color = save.shirt;
+    lp.look = { gender: save.gender || 'boy', outfit: save.outfit || 'chef', shirt: save.shirt, skin: save.skin, hat: save.hat };
     /* صاحب اللعبة بيرسم كل الضيوف — سواء جو من الشبكة المحلية أو بالكود */
     var amHost = window.MATAMNA_NET.isHostLocal ? window.MATAMNA_NET.isHostLocal() : (window.MATAMNA_NET.role() === 'host');
     if (amHost) {
@@ -3678,7 +3683,9 @@
   var remoteChefs = {};   // id -> mesh
   var playerTagV = new THREE.Vector3();
   function makeRemoteChef(id, info) {
-    var mesh = buildCharacter({ gender: 'boy', outfit: (window.OUTFITS && window.OUTFITS[0]) ? window.OUTFITS[0].id : 'chef' });
+    var lk = (info && info.look) || null;
+    var mesh = buildCharacter(lk ? { gender: lk.gender || 'boy', outfit: lk.outfit || ((window.OUTFITS && window.OUTFITS[0]) ? window.OUTFITS[0].id : 'chef'), shirt: lk.shirt, skin: lk.skin, hat: lk.hat } : { gender: 'boy', outfit: (window.OUTFITS && window.OUTFITS[0]) ? window.OUTFITS[0].id : 'chef' });
+    mesh.userData.lookKey = lk ? [lk.gender, lk.outfit, lk.shirt, lk.skin, lk.hat].join('|') : '';
     mesh.position.set(info.x || 0, 0, info.z || 0);
     mesh.userData.tx = info.x || 0;
     mesh.userData.tz = info.z || 0;
@@ -3702,9 +3709,25 @@
         continue;
       }
       var m = remoteChefs[id] || makeRemoteChef(id, p);
+      if (p.look) {
+        var wantKey = [p.look.gender, p.look.outfit, p.look.shirt, p.look.skin, p.look.hat].join('|');
+        if (m.userData.lookKey && m.userData.lookKey !== wantKey) {
+          var keepX = m.position.x, keepZ = m.position.z;
+          try { scene.remove(m); } catch (e) {}
+          delete remoteChefs[id];
+          m = makeRemoteChef(id, { x: keepX, z: keepZ, name: p.name, look: p.look });
+        }
+      }
       /* الهدف بس هنا: الحركة نفسها بتتم في اللوب عشان يمشي ناعم مش ينط */
       m.userData.tx = p.x; m.userData.tz = p.z;
-      if (p.yaw !== undefined) m.userData.tyaw = p.yaw;
+      var nowT = Date.now();
+      var lx = m.userData.lastNetX, lz = m.userData.lastNetZ, lt = m.userData.lastNetT;
+      if (lx !== undefined && lt && nowT > lt) {
+        var nd = Math.sqrt((p.x - lx) * (p.x - lx) + (p.z - lz) * (p.z - lz));
+        var nv = nd / ((nowT - lt) / 1000);
+        m.userData.netSpeed = (m.userData.netSpeed === undefined) ? nv : (m.userData.netSpeed * 0.55 + nv * 0.45);
+      }
+      m.userData.lastNetX = p.x; m.userData.lastNetZ = p.z; m.userData.lastNetT = nowT;
       if (p.name) m.userData.name = p.name;
       if (m.userData.plate && p.name && m.userData.plate.userData.name !== p.name) {
         var fresh = makeNamePlate(p.name);
@@ -3714,6 +3737,9 @@
         m.userData.plate.userData.name = p.name;
         if (oldTex && oldTex.dispose) oldTex.dispose();
       }
+    }
+    for (var rid in remoteChefs) {
+      if (!map[rid]) { try { scene.remove(remoteChefs[rid]); } catch (e) {} delete remoteChefs[rid]; }
     }
   }
   /* اللاعب التاني: بنحركه ناعم ناحية آخر مكان جاله، وبنمشيه لما يكون بيتحرك */
@@ -3734,11 +3760,12 @@
         ud.tyaw = Math.atan2(dx, dz);
       }
       if (ud.tyaw !== undefined) {
-        var want = ud.tyaw + Math.PI;
+        var want = ud.tyaw;
         var diff = ((want - m.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
         m.rotation.y += diff * Math.min(1, dt * 12);
       }
-      var target = speed > 0.25 ? Math.min(1, speed / 2.4) : 0;
+      var netV = ud.netSpeed || 0;
+      var target = netV > 0.35 ? Math.min(1, netV / 2.4) : 0;
       ud.walkAmt = (ud.walkAmt || 0) + (target - (ud.walkAmt || 0)) * Math.min(1, dt * 9);
       if (ud.walkAmt > 0.03) {
         ud.phase = (ud.phase || 0) + dt * (6.2 + 3.4 * ud.walkAmt);
