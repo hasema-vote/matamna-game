@@ -409,7 +409,9 @@ shot "$H" "13-guest-left"
 if [ "$left" = "0" ]; then say "- **the host dropped the departed guest**"; else fail "the departed guest is still drawn on the host ($left)"; fi
 "$ADB" -s "$G" shell am start -n "$APP_ID/$APP_ID.MainActivity" >/dev/null 2>&1
 sleep 8
-ev "$G" "(function(){try{for(var k in localStorage){if(k.indexOf('matamna_slot')===0){var v=JSON.parse(localStorage.getItem(k)); if(v){v.outfit='cook'; localStorage.setItem(k, JSON.stringify(v));}}}}catch(e){} return 'outfit set';})()" >/dev/null
+ev "$G" "(function(){try{var out=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i); if(k&&k.indexOf('matamna_slot')===0){var v=JSON.parse(localStorage.getItem(k)); if(v){v.outfit='cook'; localStorage.setItem(k, JSON.stringify(v)); out.push(k+'='+v.outfit);}}} return out.join(',')||'no slot key';}catch(e){return 'err '+e;}})()" >/dev/null
+after=$(unesc "$(ev "$G" "(function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i); if(k&&k.indexOf('matamna_slot')===0){return k+'='+((JSON.parse(localStorage.getItem(k))||{}).outfit||'?');}}}catch(e){} return 'none';})()")" | tr -d '"')
+say "- the guest's own save now says: \`$after\`"
 "$ADB" -s "$G" shell am force-stop "$APP_ID" >/dev/null 2>&1
 sleep 2
 "$ADB" -s "$G" shell am start -n "$APP_ID/$APP_ID.MainActivity" >/dev/null 2>&1
