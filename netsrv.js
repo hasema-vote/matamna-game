@@ -30,7 +30,7 @@
     Object.keys(guests).forEach(function (ip) {
       var g = guests[ip];
       if (now - (g.seen || 0) > 6000) return;
-      out[guestId(ip)] = { x: g.x, z: g.z, yaw: g.yaw, name: g.name || 'الشيف', look: g.look || null };
+      out[guestId(ip)] = { x: g.x, z: g.z, yaw: g.yaw, hy: g.hy, name: g.name || 'الشيف', look: g.look || null };
     });
     return out;
   }
@@ -150,7 +150,7 @@
       var body = {};
       try { body = JSON.parse(req.bodyText || '{}'); } catch (e) {}
       var ip = req.remoteAddress || 'guest';
-      if (body.pos) guests[ip] = { x: body.pos.x, z: body.pos.z, yaw: body.pos.yaw, name: body.pos.name, look: body.pos.look || null, seen: Date.now() };
+      if (body.pos) guests[ip] = { x: body.pos.x, z: body.pos.z, yaw: body.pos.yaw, hy: body.pos.hy, name: body.pos.name, look: body.pos.look || null, seen: Date.now() };
       if (body.type === 'buy') {
         var nm = (guests[ip] && guests[ip].name) || (body.data && body.data.name) || 'الشيف';
         pushNotice({ kind: 'buy', name: nm, text: (body.data && body.data.text) || 'حاجة' });
@@ -162,7 +162,7 @@
       var b2 = {};
       try { b2 = JSON.parse(req.bodyText || '{}'); } catch (e) {}
       var ip2 = req.remoteAddress || 'guest';
-      guests[ip2] = { x: b2.x, z: b2.z, yaw: b2.yaw, name: b2.name, look: b2.look || null, seen: Date.now(), rtt: b2.rtt || 0 };
+      guests[ip2] = { x: b2.x, z: b2.z, yaw: b2.yaw, hy: b2.hy, name: b2.name, look: b2.look || null, seen: Date.now(), rtt: b2.rtt || 0 };
       /* الرد نفسه فيه اللقطة — الضيف مش محتاج طلب تاني (نص اللفة) */
       return jsonResp(req, { ok: true, s: snapshotFor(req) });
     }
@@ -331,7 +331,7 @@
       var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
       fetch(base + '/pos?since=' + noticeSince, {
         method: 'POST', headers: { 'content-type': 'application/json' }, cache: 'no-store',
-        body: JSON.stringify({ x: lp.x, z: lp.z, yaw: lp.yaw, name: lp.name, carrying: lp.carrying, look: lp.look || null, rtt: Net.lastRtt })
+        body: JSON.stringify({ x: lp.x, z: lp.z, yaw: lp.yaw, hy: lp.hy, name: lp.name, carrying: lp.carrying, look: lp.look || null, rtt: Net.lastRtt })
       }).then(function (r) { return r.json(); })
         .then(function (d) {
           var t1 = (window.performance && performance.now) ? performance.now() : Date.now();

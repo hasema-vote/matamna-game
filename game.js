@@ -855,6 +855,9 @@
       // forward = (-sin, -cos), right = (cos, -sin)
       var vx = (-s * my + c * mx) * sp;
       var vz = (-c * my - s * mx) * sp;
+      window.__DBG = window.__DBG || {};
+      window.__DBG.stick = [mx, my];
+      if (Math.abs(vx) + Math.abs(vz) > 1e-5) window.__DBG.trav = Math.atan2(vx, vz);
       var nx = player.x + vx, nz = player.z + vz;
       if (!blocked(nx, player.z)) player.x = nx;
       if (!blocked(player.x, nz)) player.z = nz;
@@ -870,6 +873,21 @@
     camera.rotation.z = player.moving ? Math.sin(player.bob * 0.5) * 0.008 : 0;
 
     hands.position.y = player.moving ? Math.sin(player.bob * 2) * 0.014 : 0;
+    if (!window.__dbgT || performance.now() - window.__dbgT > 150) {
+      window.__dbgT = performance.now();
+      var dEl = document.getElementById('dbg');
+      if (dEl) {
+        var db = window.__DBG || {};
+        var rc = null; for (var dk in remoteChefs) { rc = remoteChefs[dk]; break; }
+        dEl.textContent = 'st ' + (db.stick ? db.stick[0].toFixed(2) + ' ' + db.stick[1].toFixed(2) : '-') +
+          '\ncam ' + player.yaw.toFixed(2) +
+          '\ntrav ' + (db.trav === undefined ? '-' : db.trav.toFixed(2)) +
+          '\nbody ' + (rc ? rc.rotation.y.toFixed(2) : '-') +
+          '\nhead ' + (rc && rc.userData && rc.userData.headY ? rc.userData.headY.rotation.y.toFixed(2) : '-') +
+          '\nhy ' + (db.hySent === undefined ? '-' : db.hySent.toFixed(2)) + ' / ' + (rc && rc.userData && rc.userData.hy !== undefined ? (+rc.userData.hy).toFixed(2) : '-') +
+          '\nout ' + (db.lookOut || '-') + '\nin ' + (db.lookIn || '-');
+      }
+    }
     hands.position.x = player.moving ? Math.cos(player.bob) * 0.008 : 0;
     heldItem.position.y = -0.30 + hands.position.y;
   }
@@ -3632,6 +3650,10 @@
     lp.name = (save && save.name) || 'الشيف';
     if (save && save.shirt) lp.color = save.shirt;
     lp.look = { gender: save.gender || 'boy', outfit: save.outfit || 'chef', shirt: save.shirt, skin: save.skin, hat: save.hat };
+    lp.hy = player.yaw;
+    window.__DBG = window.__DBG || {};
+    window.__DBG.hySent = player.yaw;
+    window.__DBG.lookOut = (save.gender || 'boy') + '|' + (save.outfit || 'chef');
     /* صاحب اللعبة بيرسم كل الضيوف — سواء جو من الشبكة المحلية أو بالكود */
     var amHost = window.MATAMNA_NET.isHostLocal ? window.MATAMNA_NET.isHostLocal() : (window.MATAMNA_NET.role() === 'host');
     if (amHost) {
@@ -3715,7 +3737,7 @@
       var m = remoteChefs[id] || makeRemoteChef(id, p);
       if (p.look) {
         var wantKey = [p.look.gender, p.look.outfit, p.look.shirt, p.look.skin, p.look.hat].join('|');
-        if (m.userData.lookKey && m.userData.lookKey !== wantKey) {
+        if (m.userData.lookKey === undefined || m.userData.lookKey !== wantKey) {
           var keepX = m.position.x, keepZ = m.position.z;
           try { scene.remove(m); } catch (e) {}
           delete remoteChefs[id];
@@ -3732,6 +3754,8 @@
         m.userData.netSpeed = (m.userData.netSpeed === undefined) ? nv : (m.userData.netSpeed * 0.55 + nv * 0.45);
       }
       m.userData.lastNetX = p.x; m.userData.lastNetZ = p.z; m.userData.lastNetT = nowT;
+      if (p.hy !== undefined) m.userData.hy = p.hy;
+      if (p.look) { window.__DBG = window.__DBG || {}; window.__DBG.lookIn = (p.look.gender || '?') + '|' + (p.look.outfit || '?'); }
       if (p.name) m.userData.name = p.name;
       if (m.userData.plate && p.name && m.userData.plate.userData.name !== p.name) {
         var fresh = makeNamePlate(p.name);
@@ -3767,6 +3791,11 @@
         var want = ud.tyaw;
         var diff = ((want - m.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
         m.rotation.y += diff * Math.min(1, dt * 12);
+      }
+      if (ud.headY && ud.hy !== undefined) {
+        var hd = ((ud.hy - m.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        if (hd > 1.15) hd = 1.15; else if (hd < -1.15) hd = -1.15;
+        ud.headY.rotation.y = hd;
       }
       var netV = ud.netSpeed || 0;
       var target = netV > 0.35 ? Math.min(1, netV / 2.4) : 0;
@@ -3843,7 +3872,14 @@
       pf.visible = true;
       if (panFlame[ps.slot]) panFlame[ps.slot].visible = !!ps.fire;
     });
-    applyRemotePlayers(s.players);
+    var plSelf = {};
+    for (var pk in (s.players || {})) {
+      var pv = s.players[pk];
+      if (!pv || pv.x === undefined) continue;
+      if (Math.abs(pv.x - player.x) < 0.6 && Math.abs(pv.z - player.z) < 0.6 && (pv.name || '') === (save.name || '')) continue;
+      plSelf[pk] = pv;
+    }
+    applyRemotePlayers(plSelf);
   }
 
   window.MATAMNA = { perf: function () { return { fps: Math.round(fpsAvg), scale: Math.round(renderScale * 100) / 100, quality: save.quality, auto: autoQuality, manual: perfManual, target: save.fps, fAcc: Math.round(frameAcc*1000)/1000, ready: fpsReady, maxfps: detectedMaxFps, err: (window.__LOOPERR||''), calls: renderer.info.render.calls, pr: Math.round(renderer.getPixelRatio() * 100) / 100, lights: (function () { var n = 0; scene.traverse(function (o) { if (o.isLight) n++; }); return n; })() }; }, camera: camera, radioLock: function () { return radioLock; }, radioBusy: radioBusy, enterPrep: enterPrep, prepMode: function () { return prepMode; }, placeOrder: placeOrder, deliveries: function () { return deliveries; }, openInv: openInv, paintInv: paintInv, ingIds: function () { return INGREDIENTS.map(function (x) { return x.id + ':' + x.price; }); }, loadSlot: function (i) { loadSlot(i); }, activeSlot: function () { return activeSlot; }, dishIds: function () { return DISHES.map(function (d) { return d.id; }); }, renderer: renderer, scene: scene, dir: dir, state: game, player: player, customers: customers, tickets: tickets, action: doAction, cooks: cooks, rest: rest, openComp: openComputer, closeComp: closeComputer, stains: function () { return stains; }, stainTest: function (x, z) { addStain(x, z); }, floorFires: function () { return floorFires; }, floorFireTest: function (x, z) { spawnFloorFire(x, z); }, fire: function () { return panFire.slice(); }, panTest: function (i, d) {

@@ -59,13 +59,13 @@
     if (!conn || !conn.open) return;
     var lp = Net.players.local;
     if (!lp) return;
-    try { conn.send({ k: 'pos', x: lp.x, z: lp.z, yaw: lp.yaw, carrying: lp.carrying, name: lp.name, look: lp.look || null }); } catch (e) {}
+    try { conn.send({ k: 'pos', x: lp.x, z: lp.z, yaw: lp.yaw, hy: lp.hy, carrying: lp.carrying, name: lp.name, look: lp.look || null }); } catch (e) {}
   }
 
   function onData(d) {
     if (!d || !d.k) return;
     if (d.k === 'pos') {
-      remotes.p2 = { x: d.x, z: d.z, yaw: d.yaw, name: d.name, carrying: d.carrying, look: d.look || null, seen: Date.now() };
+      remotes.p2 = { x: d.x, z: d.z, yaw: d.yaw, hy: d.hy, name: d.name, carrying: d.carrying, look: d.look || null, seen: Date.now() };
       if (Net.onRemotePos) Net.onRemotePos('p2', remotes.p2);
     } else if (d.k === 'act') {
       /* المعرّف ممكن يوصل من مسار مختلف — نرجّعه للمفتاح اللي اللعبة بتعرفه */
