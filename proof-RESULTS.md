@@ -94,3 +94,15 @@ code under test: game.js `723329fd1d871984` · character.js `eb68084118a0b894` �
 - the host's copy of the guest now: `"{"x":6.49,"z":0}"`
 
 ## C. both avatars on the same spot: nothing may float
+- the host's view of the guest when they stand together: `"[{\"id\":\"g1\",\"visible\":false}]"`
+- **the guest's avatar is hidden when the camera is inside it**
+- screenshot: `proof-shots/6-same-spot-nothing-floating.png`
+- screenshot: `proof-shots/7-guest-beside-the-host.png`
+
+## D. the auto-search shows one room, not two
+- the search list after two scans: `"{"rows":1,"items":["مطعم MIZO | 10.0.2.2:8080"]}"`
+- **one room, listed once**
+- screenshot: `proof-shots/10-one-room-only.png`
+
+## summary
+at least one proof did not come out (see the FAIL lines)
