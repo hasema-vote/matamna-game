@@ -3573,6 +3573,15 @@
         }
         if (!placedFree) { player.x = 0; player.z = -3.6; }
         player.yaw = Math.PI; player.pitch = -0.02;
+        /* الضيف كان بياخد شاشة من غير عصاية الحركة: نثبتها هي وأزرار اللعب على الشاشة */
+        try {
+          var jyEl = document.getElementById('joy');
+          if (jyEl) { jyEl.style.position = 'fixed'; jyEl.style.left = '14px'; jyEl.style.right = 'auto'; jyEl.style.bottom = '14px'; jyEl.style.top = 'auto'; jyEl.style.display = ''; }
+          var ubEl = document.getElementById('useBtn');
+          if (ubEl) { ubEl.style.position = 'fixed'; ubEl.style.right = '18px'; ubEl.style.left = 'auto'; ubEl.style.bottom = '22px'; ubEl.style.top = 'auto'; ubEl.style.display = ''; }
+          var ibEl = document.getElementById('invBtn');
+          if (ibEl) { ibEl.style.display = ''; }
+        } catch (e3) {}
       } catch (e) {
         /* الدخول فشل: نشيل العلامة عشان المحاولة الجاية تشتغل، ونقول للمستخدم */
         window.MATAMNA_NET_ENTERED = false;
