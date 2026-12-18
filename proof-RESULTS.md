@@ -90,3 +90,17 @@ Override size: 720x1600`
 - frame 13 (a) · `"{\"legs\":[0.215,-0.215],\"arms\":[-0.191,0.191],\"walk\":0.48,\"y\":0.012}"`
 - frame 14 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
 - frame 15 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 16 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- captured 16 frames from the host's screen while the guest walked
+- the guest's own position now: `"{"x":6.63,"z":0}"`
+- the host's copy of the guest now: `"{"x":6.63,"z":0}"`
+
+## C. both avatars on the same spot: nothing may float
+- the host's view of the guest when they stand together: `"[{\"id\":\"g1\",\"visible\":false}]"`
+- **the guest's avatar is hidden when the camera is inside it**
+- screenshot: `proof-shots/6-same-spot-nothing-floating.png`
+- screenshot: `proof-shots/7-guest-beside-the-host.png`
+
+## D. the auto-search shows one room, not two
+- the search list after two scans: `"{"rows":1,"items":["مطعم MIZO | 10.0.2.2:8080"]}"`
+- **one room, listed once**
