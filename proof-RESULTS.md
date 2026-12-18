@@ -107,3 +107,4 @@ Override size: 720x1600`
 ## F. the body faces the way it walks, in all four directions
 - cdp returned nothing on emulator-5558 (err: no targets on webview_devtools_remote_4262 )
 - cdp returned nothing on emulator-5558 (err: no targets on webview_devtools_remote_4262 )
+- cdp returned nothing on emulator-5558 (err: no targets on webview_devtools_remote_4262 )
