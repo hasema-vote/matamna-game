@@ -77,3 +77,19 @@ code under test: game.js `723329fd1d871984` · character.js `eb68084118a0b894` �
 - frame 11 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
 - frame 12 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
 - frame 13 (a) · `"{\"legs\":[0.007,-0.007],\"arms\":[-0.006,0.006],\"walk\":0.16,\"y\":0}"`
+- frame 14 (a) · `"{\"legs\":[-0.508,0.508],\"arms\":[0.45,-0.45],\"walk\":0.82,\"y\":0.029}"`
+- frame 15 (a) · `"{\"legs\":[-0.237,0.237],\"arms\":[0.21,-0.21],\"walk\":0.92,\"y\":0.013}"`
+- frame 16 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- captured 16 frames from the host's screen while the guest walked
+- the guest's own position now: `"{"x":6.64,"z":0}"`
+- the host's copy of the guest now: `"{"x":6.64,"z":0}"`
+
+## C. both avatars on the same spot: nothing may float
+- the host's view of the guest when they stand together: `"[{\"id\":\"g1\",\"visible\":false}]"`
+- **the guest's avatar is hidden when the camera is inside it**
+- screenshot: `proof-shots/6-same-spot-nothing-floating.png`
+- screenshot: `proof-shots/7-guest-beside-the-host.png`
+
+## D. the auto-search shows one room, not two
+- the search list after two scans: `"{"rows":3,"items":["مطعم MIZO | 10.0.2.2:8080","مطعم MIZO | 10.0.2.16:8080","مطعم BRO | 10.0.2.17:8080"]}"`
+- **FAIL**: the search list shows more than one row for one room
