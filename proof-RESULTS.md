@@ -80,3 +80,23 @@ Override size: 720x1600`
 - frame 5 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
 - frame 6 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
 - frame 7 (d) · `"{\"legs\":[-0.543,0.543],\"arms\":[0.482,-0.482],\"walk\":0.91,\"y\":0.031}"`
+- frame 8 (d) · `"{\"legs\":[-0.057,0.057],\"arms\":[0.051,-0.051],\"walk\":0.45,\"y\":0.003}"`
+- frame 9 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 10 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 11 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 12 (d) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 13 (a) · `"{\"legs\":[-0.31,0.31],\"arms\":[0.275,-0.275],\"walk\":0.57,\"y\":0.018}"`
+- frame 14 (a) · `"{\"legs\":[-0.109,0.109],\"arms\":[0.097,-0.097],\"walk\":0.73,\"y\":0.006}"`
+- frame 15 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- frame 16 (a) · `"{\"legs\":[0,0],\"arms\":[0,0],\"walk\":0,\"y\":0}"`
+- captured 16 frames from the host's screen while the guest walked
+- the guest's own position now: `"{"x":6.65,"z":0}"`
+- the host's copy of the guest now: `"{"x":6.65,"z":0}"`
+
+## C. both avatars on the same spot: nothing may float
+- the host's view of the guest when they stand together: `"[{\"id\":\"g1\",\"visible\":false}]"`
+- **the guest's avatar is hidden when the camera is inside it**
+- screenshot: `proof-shots/6-same-spot-nothing-floating.png`
+- screenshot: `proof-shots/7-guest-beside-the-host.png`
+
+## D. the auto-search shows one room, not two
