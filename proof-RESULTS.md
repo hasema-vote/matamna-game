@@ -107,3 +107,12 @@ Override size: 720x1600`
 ## F. the body faces the way it walks, in all four directions
 - right: walked (1.7,4.4) -> (1.7,4.4), travel facing still, host shows none
 - **FAIL**: right: the guest did not move or the host has no chef
+- left: walked (1.7,4.4) -> (1.7,4.4), travel facing still, host shows none
+- **FAIL**: left: the guest did not move or the host has no chef
+- up: walked (1.7,4.4) -> (1.7,4.4), travel facing still, host shows none
+- **FAIL**: up: the guest did not move or the host has no chef
+- down: walked (1.7,4.4) -> (1.7,4.4), travel facing still, host shows none
+- **FAIL**: down: the guest did not move or the host has no chef
+- screenshot: `proof-shots/11-facing.png`
+
+## X. the guest avatar only moves forward while it walks
