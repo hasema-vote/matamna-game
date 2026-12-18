@@ -126,8 +126,11 @@ say "## names through the game's own start screen (field filled, real button pre
 start_with_name() { # serial name
   local S=$1 N=$2
   local r1 r2 r3
-  r1=$(ev "$S" "(function(){var n=document.getElementById('nameInput'); if(!n) return 'no name field'; n.value='$N'; n.dispatchEvent(new Event('input',{bubbles:true})); var b=document.getElementById('startBtn'); if(!b) return 'no start button'; b.click(); return 'name set and start pressed';})()")
+  r1=$(ev "$S" "(function(){var n=document.getElementById('nameInput'); if(!n) return 'no name field'; n.value='$N'; n.dispatchEvent(new Event('input',{bubbles:true})); n.dispatchEvent(new Event('change',{bubbles:true})); var ok=(n.value==='$N'); var b=document.getElementById('startBtn'); if(!b) return 'no start button'; b.click(); return 'name '+(ok?'set':'NOT set')+' and start pressed';})()")
   say "- $S: $r1"
+  sleep 1
+  snm=$(unesc "$(ev "$S" "(function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i); if(k&&k.indexOf('matamna_slot')===0){var v=JSON.parse(localStorage.getItem(k)); if(v&&v.name) return v.name;}}}catch(e){} return 'none';})()")" | tr -d '"')
+  say "- $S: saved name \`$snm\`"
   sleep 3
   r2=$(ev "$S" "(function(){var g=document.querySelector('#slotList .slotRow .go'); if(!g) return 'no slot button'; g.click(); return 'slot: ' + g.textContent;})()")
   say "- $S: $r2"
@@ -415,7 +418,7 @@ for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
 done
 "$ADB" -s "$G" shell input motionevent UP "$(( DX + 120 ))" "$DY" >/dev/null 2>&1
 say "- host samples (screen x, visible): \`$samples\`"
-backs=$(printf '%s' "$samples" | awk '{prev=""; bad=0; for(i=1;i<=NF;i++){split($i,p,","); if(p[2]!="1") bad+=100; if(prev!="" && p[1]+3 < prev) bad+=1; prev=p[1]}} END{print bad}')
+backs=$(printf '%s' "$samples" | awk '{n=0; bad=0; for(i=1;i<=NF;i++){split($i,p,","); if(p[2]!="1") bad+=100; v[++n]=p[1]} if(n<2){print 99; exit} sgn=(v[n]>v[1])?1:-1; prev=v[1]; for(i=2;i<=n;i++){ if(sgn>0){ if(v[i]+3<prev) bad+=1 } else { if(v[i]-3>prev) bad+=1 } prev=v[i] } print bad+0}')
 say "- backward jumps or invisible frames: \`$backs\`"
 distinct=$(printf '%s' "$samples" | awk '{for(i=1;i<=NF;i++){split($i,p,","); seen[p[1]]=1}} END{print length(seen)}')
 say "- distinct positions seen while walking: \`$distinct\`"
