@@ -138,6 +138,30 @@
     if (method === 'OPTIONS') {
       return P.respond({ requestId: req.requestId, status: 204, headers: CORS, bodyText: '' });
     }
+
+      /* ---------- الراديو: بنبعت الأغنية نفسها للضيف على أجزاء ---------- */
+      if (req.path && req.path.indexOf('/radio') === 0) {
+        var rq = String(req.path).split('?')[1] || '';
+        var mFrom = /(?:^|&)from=(\d+)/.exec(rq), mLen = /(?:^|&)len=(\d+)/.exec(rq);
+        var from = mFrom ? parseInt(mFrom[1], 10) : 0;
+        var len = mLen ? parseInt(mLen[1], 10) : 262144;
+        var tr = (window.MATAMNA_RADIO && window.MATAMNA_RADIO.cur) ? window.MATAMNA_RADIO.cur() : null;
+        var bl = (window.MATAMNA_RADIO && window.MATAMNA_RADIO.blob) ? window.MATAMNA_RADIO.blob() : null;
+        if (!tr || !bl) return jsonResp(req, { ok: false, err: 'no-track' });
+        if (!window.__radioBuf || window.__radioBufId !== tr.id) {
+          window.__radioBufId = tr.id; window.__radioBuf = null;
+          var fr = new FileReader();
+          fr.onload = function () { window.__radioBuf = fr.result; };
+          fr.readAsArrayBuffer(bl);
+          return jsonResp(req, { ok: false, err: 'warming', size: bl.size, id: tr.id });
+        }
+        var total = window.__radioBuf.byteLength;
+        var end = Math.min(total, from + len);
+        var part = new Uint8Array(window.__radioBuf, from, end - from);
+        var s = '';
+        for (var bi = 0; bi < part.length; bi += 8192) s += String.fromCharCode.apply(null, part.subarray(bi, Math.min(part.length, bi + 8192)));
+        return jsonResp(req, { ok: true, from: from, total: total, type: tr.type, id: tr.id, data: btoa(s) });
+      }
     if (path === '/ping') {
       var pn = (Net.players && Net.players.local && Net.players.local.name) || '';
       pn = String(pn).trim();
@@ -298,6 +322,7 @@
       base = base.replace(/^(https?:\/\/[^\/]+)$/, '$1:' + (window.__LAN_PORT || 8080));
     }
     Net.mode = 'client';
+    Net.radioBase = function () { return base; };
     var lastOk = Date.now(), lost = false, joinedOnce = false, noticeSince = 0, busy = false;
     var nullSince = 0, warned = false;
     Net.lastRtt = 0;

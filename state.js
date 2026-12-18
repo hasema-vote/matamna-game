@@ -62,6 +62,9 @@
         served: w.served,
         missed: w.missed,
         burns: w.burns,
+        expenses: w.expenses, arrivals: w.arrivals, tips: w.tips || 0,
+        ratingSum: w.ratingSum, ratingCount: w.ratingCount,
+        stars: w.stars || 0, upgrades: w.upgrades || {},
         customers: w.customers.map(function (c) {
           return {
             id: c.id, seat: c.seat, dish: c.dish.id, state: c.state,
@@ -85,7 +88,7 @@
         stains: w.stains.map(function (s) {
           return { x: Math.round(s.x * 100) / 100, z: Math.round(s.z * 100) / 100 };
         }),
-        stock: w.stock, store: w.store, music: w.music,
+        stock: w.stock, store: w.store, music: w.music, mode: w.mode,
         players: this.players
       };
     },

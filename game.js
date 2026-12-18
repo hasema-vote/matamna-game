@@ -84,7 +84,11 @@
   function persistSettings() {
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ quality: save.quality, sound: save.sound, musicVol: save.musicVol, sfxVol: save.sfxVol, sens: save.sens, fps: save.fps || 0 })); } catch (e) {}
   }
-  function persistRest() { rest.money = game.money; rest.day = game.day; persist(); }
+  function persistRest() {
+    /* الضيف ميكتبش عالم المضيف على جهازه */
+    if (window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client') return;
+    rest.money = game.money; rest.day = game.day; persist();
+  }
   function resetAll() {
     try {
       for (var i = 0; i < SLOT_COUNT; i++) localStorage.removeItem(slotKey(i));
@@ -1162,10 +1166,26 @@
     c.plate = g;
   }
 
+
+  /* بنفك اللي على الـGPU لما نشيل حاجة من المشهد، وإلا الذاكرة بتتراكم لحد ما الجهاز يقتل التطبيق */
+  function disposeObj(o) {
+    if (!o) return;
+    try {
+      o.traverse(function (n) {
+        if (n.geometry && n.geometry.dispose) n.geometry.dispose();
+        var ms = n.material;
+        if (ms) {
+          if (Array.isArray(ms)) ms.forEach(function (m) { if (m) { if (m.map && m.map.dispose) m.map.dispose(); if (m.dispose) m.dispose(); } });
+          else { if (ms.map && ms.map.dispose) ms.map.dispose(); if (ms.dispose) ms.dispose(); }
+        }
+      });
+    } catch (e) {}
+  }
   function removeCustomer(c, angry) {
     scene.remove(c.mesh);
-    if (c.blob) { scene.remove(c.blob); c.blob = null; }
-    if (c.plate) { scene.remove(c.plate); c.plate = null; }
+    disposeObj(c.mesh);
+    if (c.blob) { scene.remove(c.blob); disposeObj(c.blob); c.blob = null; }
+    if (c.plate) { scene.remove(c.plate); disposeObj(c.plate); c.plate = null; }
     if (c.el.parentNode) c.el.parentNode.removeChild(c.el);
     if (c.tagEl && c.tagEl.parentNode) c.tagEl.parentNode.removeChild(c.tagEl);
     var i = customers.indexOf(c);
@@ -1390,7 +1410,8 @@
       f.t -= dt;
       var kk = 1 + Math.sin(performance.now() * 0.012 + i * 2) * 0.1;
       f.mesh.scale.set(kk, 1 + Math.sin(performance.now() * 0.02 + i) * 0.18, kk);
-      if (f.t <= 0) {
+      /* عمر النار وفلوسها عند المضيف — الضيف بيشوفها بس */
+      if (f.t <= 0 && !(window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client')) {
         addStain(f.x, f.z);
         game.money = Math.max(0, game.money - 10);
         toast('النار على الأرض كلت ١٠ جنيه');
@@ -2155,7 +2176,7 @@
       if (c.state === 'wait_order' || c.state === 'wait_food' || c.state === 'walk_in') stillInside++;
     });
     customers.slice().forEach(function (c) { removeCustomer(c, false); });
-    game.expenses += RENT + stains.length * 6;
+    if (!(window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client')) game.expenses += RENT + stains.length * 6;
     var net = game.sales - game.expenses;
     $('eSales').textContent = game.sales + ' جنيه';
     $('eExpenses').textContent = game.expenses + ' جنيه';
@@ -2181,7 +2202,8 @@
       $('eStars').innerHTML = sh;
     }
     var beforeUnlock = nextUnlock();
-    rest.stars = (rest.stars || 0) + starsN;
+    var endGuest = !!(window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client');
+    if (!endGuest) rest.stars = (rest.stars || 0) + starsN;
     rest.starsDays = rest.starsDays || {};
     var prevStars = rest.starsDays[game.day] || 0;
     if (starsN > prevStars) rest.starsDays[game.day] = starsN;
@@ -2506,6 +2528,10 @@
     if (b.disabled && !owned) b.style.opacity = '.55';
     b.addEventListener('click', function () {
       if (owned || full || locked || game.money < u.price) return;
+      if (window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client') {
+        toast('التطوير من عند صاحب المطعم — قوله يشتريه', 3);
+        return;
+      }
       game.money -= u.price;
       game.expenses += u.price;
       rest.upgrades[u.id] = u.repeat ? (upCount(u.id) + 1) : 1;
@@ -2581,6 +2607,15 @@
       list.push({ id: it.id, qty: q, name: g2.name, delay: arrivalDelay(g2) });
     });
     if (!list.length) return false;
+    /* الضيف بيطلب من المضيف: الفلوس والمخزون عند المضيف مش عنده */
+    if (window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client') {
+      try { window.MATAMNA_NET.sendAct('order', { items: list.map(function (x) { return { id: x.id, qty: x.qty }; }), name: save.name || 'الشيف' }); } catch (e) {}
+      cart = {};
+      try { paintCartBar(); paintComputer(); } catch (e2) {}
+      toast('طلبك راح للمطبخ — صاحبك بيستلمه', 2.4);
+      try { beep(700, 0.07); } catch (e3) {}
+      return true;
+    }
     if (total > game.money) { toast('معاكش فلوس كفاية', 1.8); return false; }
     game.money -= total;
     game.expenses += total;
@@ -2591,9 +2626,6 @@
     persistRest(); updateHUD(); paintCartBar();
     try { beep(700, 0.07); } catch (e) {}
     toast('طلبك في الطريق — أول حاجة توصل بعد ' + Math.round(Math.min.apply(null, list.map(function (x) { return x.delay; }))) + ' ثانية', 2.4);
-    if (window.MATAMNA_NET && window.MATAMNA_NET.role() === 'client') {
-      try { window.MATAMNA_NET.sendAct('buy', { name: save.name || 'الشيف', text: 'طلب ' + list.length + ' صنف' }); } catch (e) {}
-    }
     return true;
   }
   function updateDeliveries(dt) {
@@ -3406,13 +3438,15 @@
         game.time = 0; updateHUD();
         /* اليوم بيخلص لما كل الزباين يمشوا — حتى لو الوقت خلص وفيه زباين لسه */
         dayClosing = true;
-        if (!customers.length) endGame();
+        /* نهاية اليوم بيقررها المضيف — الضيف يمشي معاه */
+        if (!customers.length && !(window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client')) endGame();
       }
       else {
         game.spawnTimer -= dt;
         if (dayClosing) { /* مفيش زباين جداد بعد ما الوقت يخلص */ }
         else if (game.spawnTimer <= 0) {
-          if (customers.length < maxCustomers) spawnCustomer();
+          /* الزباين بيتولدوا عند المضيف بس — الضيف يستقبلهم في اللقطة */
+          if (customers.length < maxCustomers && !(window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client')) spawnCustomer();
           game.spawnTimer = dayGap(game.day) + Math.random() * 2.5;
         }
         var tgt = nearestTarget();
@@ -3519,12 +3553,15 @@
         return {
           day: game.day, time: game.time, money: game.money, sales: game.sales,
           served: game.served, missed: game.missed, burns: game.burns,
+          expenses: game.expenses, arrivals: game.arrivals, tips: game.tips || 0,
+          ratingSum: game.ratingSum, ratingCount: game.ratingCount,
+          stars: rest.stars || 0, upgrades: rest.upgrades || {},
           customers: customers, tickets: tickets,
           pans: cooks.map(function (c) {
             return { slot: c.slot, dish: c.dish, t: c.t, flipped: c.flipped, ready: c.ready, burn: c.burn, fire: panFire[c.slot] || 0 };
           }),
           floorFires: floorFires, stains: stains, radioLock: radioLock,
-          stock: rest.stock, store: rest.store,
+          stock: rest.stock, store: rest.store, mode: game.mode,
           music: (window.MATAMNA_RADIO && window.MATAMNA_RADIO.now) ? window.MATAMNA_RADIO.now() : null
         };
       },
@@ -3538,6 +3575,13 @@
     window.MATAMNA_NET.onRemoteAction = function (id, type, data) {
       if (type === 'radio_lock') { radioLock = { name: (data && data.name) || 'الشيف', t: Date.now() }; return; }
       if (type === 'radio_unlock') { radioLock = null; return; }
+      /* طلب من الكمبيوتر: المضيف هو اللي بيدفع ويستلم */
+      if (type === 'order') {
+        var items = (data && data.items) || [];
+        var got = placeOrder(items);
+        if (got) toast('صاحبك طلب ' + items.length + ' صنف من الكمبيوتر', 3);
+        return;
+      }
       var rp = window.MATAMNA_NET.remotes()[id];
       /* الضيف ممكن يكون جاي من الشبكة المحلية (مفتاح g1/g2) مش من قناة الكود */
       if (!rp && window.MATAMNA_NET.guestPlayers) rp = window.MATAMNA_NET.guestPlayers()[id];
@@ -3735,7 +3779,7 @@
       var p = map[id];
       if (!p || p.x === undefined) {
         if (remoteChefs[id]) {
-          scene.remove(remoteChefs[id]); delete remoteChefs[id];
+          scene.remove(remoteChefs[id]); disposeObj(remoteChefs[id]); delete remoteChefs[id];
         }
         continue;
       }
@@ -3744,7 +3788,7 @@
         var wantKey = [p.look.gender, p.look.outfit, p.look.shirt, p.look.skin, p.look.hat].join('|');
         if (m.userData.lookKey === undefined || m.userData.lookKey !== wantKey) {
           var keepX = m.position.x, keepZ = m.position.z;
-          try { scene.remove(m); } catch (e) {}
+          try { scene.remove(m); disposeObj(m); } catch (e) {}
           delete remoteChefs[id];
           m = makeRemoteChef(id, { x: keepX, z: keepZ, name: p.name, look: p.look });
         }
@@ -3788,7 +3832,7 @@
       }
     }
     for (var rid in remoteChefs) {
-      if (!map[rid]) { try { scene.remove(remoteChefs[rid]); } catch (e) {} delete remoteChefs[rid]; }
+      if (!map[rid]) { try { scene.remove(remoteChefs[rid]); disposeObj(remoteChefs[rid]); } catch (e) {} delete remoteChefs[rid]; }
     }
   }
   /* اللاعب التاني: بنحركه ناعم ناحية آخر مكان جاله، وبنمشيه لما يكون بيتحرك */
@@ -3855,22 +3899,79 @@
     return c;
   }
 
-  /* اللي بيشغّل إيه على الراديو: اسم الأغنية وحالتها، مش الصوت نفسه */
-  var lastMusicKey = '';
-  function applyNetMusic(m) {
-    var key = m ? (m.name + '|' + (m.playing ? 1 : 0)) : '';
-    if (key === lastMusicKey) return;
-    lastMusicKey = key;
+
+  /* ---------- الراديو: الضيف بيستقبل الأغنية نفسها ---------- */
+  var lastRadio = { id: '', playing: false }, radioBusy = '', radioUrl = '';
+  function radioLine(txt) {
     var el = document.getElementById('netMusic');
     if (!el) {
       el = document.createElement('div');
       el.id = 'netMusic';
-      el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:78px;z-index:9998;background:rgba(0,0,0,.62);color:#ffe6b8;font:13px system-ui;padding:5px 12px;border-radius:14px;direction:rtl;pointer-events:none';
+      el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:78px;z-index:9998;background:rgba(0,0,0,.66);color:#ffe6b8;font:13px system-ui;padding:5px 12px;border-radius:14px;direction:rtl;pointer-events:none';
       document.body.appendChild(el);
     }
-    if (!m || !m.name) { el.style.display = 'none'; return; }
+    if (!txt) { el.style.display = 'none'; return; }
     el.style.display = 'block';
-    el.textContent = (m.by || 'صاحبك') + (m.playing ? ' بيشغّل: ' : ' وقّف: ') + m.name;
+    el.textContent = txt;
+  }
+  var RADIO_CAP = 20 * 1024 * 1024;
+  function radioDownload(m) {
+    if (radioBusy === m.id) return;
+    radioBusy = m.id;
+    if (!window.MATAMNA_NET || !window.MATAMNA_NET.radioBase) { radioLine('مش عارف أوصل للراديو'); return; }
+    var base = window.MATAMNA_NET.radioBase();
+    var chunks = [], got = 0, total = m.size || 0;
+    function step(from) {
+      fetch(base + '/radio?from=' + from + '&len=262144', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || !d.ok) {
+            if (d && d.err === 'warming') { setTimeout(function () { step(from); }, 400); return; }
+            radioLine('الأغنية مش جاية من صاحبك');
+            radioBusy = '';
+            return;
+          }
+          total = d.total || total;
+          var bin = atob(d.data || '');
+          var u = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+          chunks.push(u); got += u.length;
+          if (total) radioLine('بنزّل الأغنية من صاحبك… ' + Math.min(100, Math.round(got * 100 / total)) + '%');
+          if (got < total) { step(got); return; }
+          var blob = new Blob(chunks, { type: d.type || 'audio/mpeg' });
+          if (radioUrl) { try { URL.revokeObjectURL(radioUrl); } catch (e) {} }
+          radioUrl = URL.createObjectURL(blob);
+          if (window.MATAMNA_RADIO && window.MATAMNA_RADIO.remotePlay) window.MATAMNA_RADIO.remotePlay(radioUrl, m.name, m.t, m.playing);
+          radioLine('من صاحبك: ' + (m.name || 'أغنية'));
+          radioBusy = '';
+        })
+        .catch(function () { radioLine('الاتصال اتقطع وانت بتنزّل الأغنية'); radioBusy = ''; });
+    }
+    radioLine('بنزّل الأغنية من صاحبك… 0%');
+    step(0);
+  }
+  function applyNetMusic(m) {
+    if (!m || !m.id) {
+      if (lastRadio.id) { if (window.MATAMNA_RADIO && window.MATAMNA_RADIO.remoteStop) window.MATAMNA_RADIO.remoteStop(); radioLine(''); }
+      lastRadio = { id: '', playing: false };
+      return;
+    }
+    if (m.size && m.size > RADIO_CAP) {
+      if (lastRadio.id !== m.id) radioLine('«' + (m.name || 'الأغنية') + '» كبيرة أوي — مش هتتنقل (' + Math.round(m.size / 1048576) + ' ميجا)');
+      lastRadio = { id: m.id, playing: !!m.playing };
+      return;
+    }
+    if (m.id !== lastRadio.id) {
+      lastRadio = { id: m.id, playing: !!m.playing };
+      radioDownload(m);
+      return;
+    }
+    if (!!m.playing !== lastRadio.playing) {
+      lastRadio.playing = !!m.playing;
+      if (window.MATAMNA_RADIO && window.MATAMNA_RADIO.remoteSetPlaying) window.MATAMNA_RADIO.remoteSetPlaying(!!m.playing);
+      radioLine('من صاحبك: ' + (m.name || 'أغنية') + (m.playing ? '' : ' (واقفة)'));
+    }
+    if (window.MATAMNA_RADIO && window.MATAMNA_RADIO.remoteSync) window.MATAMNA_RADIO.remoteSync(m.t, !!m.playing);
   }
   function applyNetWorld(s) {
     if (s && s.radioLock !== undefined) radioLock = s.radioLock;
@@ -3878,6 +3979,26 @@
     game.day = s.day; game.time = s.time; game.money = s.money;
     game.sales = s.sales; game.served = s.served; game.missed = s.missed;
     if (s.burns !== undefined) game.burns = s.burns;
+    /* أرقام نهاية اليوم عند المضيف هي الصح — الضيف يشوف نفس الحساب */
+    if (s.expenses !== undefined) game.expenses = s.expenses;
+    if (s.arrivals !== undefined) game.arrivals = s.arrivals;
+    if (s.tips !== undefined) game.tips = s.tips;
+    if (s.ratingSum !== undefined) game.ratingSum = s.ratingSum;
+    if (s.ratingCount !== undefined) game.ratingCount = s.ratingCount;
+    /* نجوم المطعم وتطويراته من المضيف: الضيف يشوف نفس القائمة ونفس الترابيزات */
+    if (s.stars !== undefined) rest.stars = s.stars;
+    if (s.upgrades && JSON.stringify(s.upgrades) !== window.__upSig) {
+      var oldUp = rest.upgrades || {};
+      window.__upSig = JSON.stringify(s.upgrades);
+      rest.upgrades = s.upgrades;
+      rest.upgradesDay = {};
+      Object.keys(rest.upgrades).forEach(function (uid) {
+        for (var rep = (+oldUp[uid] || 0); rep < (+rest.upgrades[uid] || 0); rep++) {
+          try { applyUpgradeGeometry(uid); } catch (e4) {}
+        }
+      });
+      try { if (typeof paintComputer === 'function') paintComputer(); } catch (e5) {}
+    }
     updateHUD();
     /* الزباين */
     var alive = {};
@@ -3911,6 +4032,37 @@
       pf.visible = true;
       if (panFlame[ps.slot]) panFlame[ps.slot].visible = !!ps.fire;
     });
+    /* النار والبقع على الأرض: الضيف بيشوف نار المضيف وبقعه */
+    if (s.floorFires) {
+      var fsig = s.floorFires.map(function (q) { return Math.round(q.x * 4) + ',' + Math.round(q.z * 4); }).join(';');
+      if (fsig !== window.__ffSig) {
+        window.__ffSig = fsig;
+        for (var fi = floorFires.length - 1; fi >= 0; fi--) {
+          var ff = floorFires[fi], keepF = false;
+          for (var fj = 0; fj < s.floorFires.length; fj++) if (Math.abs(s.floorFires[fj].x - ff.x) < 0.3 && Math.abs(s.floorFires[fj].z - ff.z) < 0.3) keepF = true;
+          if (!keepF) clearFloorFire(ff);
+        }
+        s.floorFires.forEach(function (q) {
+          for (var k2 = 0; k2 < floorFires.length; k2++) if (Math.abs(floorFires[k2].x - q.x) < 0.3 && Math.abs(floorFires[k2].z - q.z) < 0.3) return;
+          spawnFloorFire(q.x, q.z);
+        });
+      }
+    }
+    if (s.stains) {
+      var ssig = s.stains.map(function (q) { return Math.round(q.x * 4) + ',' + Math.round(q.z * 4); }).join(';');
+      if (ssig !== window.__stSig) {
+        window.__stSig = ssig;
+        for (var si3 = stains.length - 1; si3 >= 0; si3--) {
+          var st2 = stains[si3], keepS = false;
+          for (var sj = 0; sj < s.stains.length; sj++) if (Math.abs(s.stains[sj].x - st2.x) < 0.3 && Math.abs(s.stains[sj].z - st2.z) < 0.3) keepS = true;
+          if (!keepS) clearStain(st2);
+        }
+        s.stains.forEach(function (q) {
+          for (var k3 = 0; k3 < stains.length; k3++) if (Math.abs(stains[k3].x - q.x) < 0.3 && Math.abs(stains[k3].z - q.z) < 0.3) return;
+          addStain(q.x, q.z);
+        });
+      }
+    }
     var plSelf = {};
     for (var pk in (s.players || {})) {
       var pv = s.players[pk];
@@ -3930,6 +4082,13 @@
       }
       var sig = nt.map(function (t) { return (t.dish ? t.dish.id : '?') + ':' + t.state + ':' + (t.c ? t.c.id : '?'); }).join(',');
       if (sig !== window.__tickSig) { window.__tickSig = sig; tickets = nt; refreshTickets(); }
+    }
+    /* نهاية اليوم: الضيف بيمشي مع المضيف، مش لوحده */
+    if (s.mode && window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client' && s.mode !== game.mode) {
+      try {
+        if (s.mode === 'end' && game.mode === 'play') endGame();
+        else if (s.mode === 'play' && game.mode === 'end') nextDay();
+      } catch (e) {}
     }
     /* التلاجة: المضيف هو اللي بيملك المخزون */
     if (s.stock && window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() === 'client') {

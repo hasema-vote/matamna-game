@@ -268,10 +268,57 @@
     volume: function (v) { if (v !== undefined) { vol = v; applyVol(); } return vol; },
     count: function () { return files.length; },
     debug: function () { return { db: !!db, files: files.length, err: lastErr, ready: ready }; } };
-  /* اللي بيتشغّل دلوقتي — بيتقرا في اللقطة عشان التاني يشوفه */
-  window.MATAMNA_RADIO = { now: function () {
+
+
+  /* ---------- الراديو عبر الشبكة: الأغنية نفسها بتتنقل للطرف التاني ---------- */
+  var remoteMode = false, remoteName = '';
+  function curTrack() {
     var f = files[cur];
     if (!f || !audioEl) return null;
-    return { name: f.name || 'أغنية', playing: !audioEl.paused, t: Math.round((audioEl.currentTime || 0) * 10) / 10 };
-  } };
+    return {
+      id: String(f.id || 0) + '|' + (f.name || ''),
+      name: f.name || 'أغنية',
+      type: f.type || 'audio/mpeg',
+      size: f.blob ? f.blob.size : 0,
+      t: Math.round((audioEl.currentTime || 0) * 10) / 10,
+      playing: !audioEl.paused
+    };
+  }
+  function curBlob() { var f = files[cur]; return f ? f.blob : null; }
+  function remotePlay(url, name, t, playing) {
+    if (!audioEl) return false;
+    remoteMode = true; remoteName = name || 'أغنية';
+    try {
+      if (audioEl.src !== url) audioEl.src = url;
+      audioEl.currentTime = Math.max(0, t || 0);
+      if (playing) { var pr = audioEl.play(); if (pr && pr.catch) pr.catch(function () {}); }
+      else audioEl.pause();
+      setNowText('من صاحبك: ' + remoteName);
+      return true;
+    } catch (e) { return false; }
+  }
+  function remoteSetPlaying(on) {
+    if (!audioEl || !remoteMode) return;
+    try {
+      if (on) { var pr = audioEl.play(); if (pr && pr.catch) pr.catch(function () {}); }
+      else audioEl.pause();
+    } catch (e) {}
+  }
+  function remoteSync(t, playing) {
+    if (!audioEl || !remoteMode || !playing) return;
+    var d = Math.abs((audioEl.currentTime || 0) - (t || 0));
+    if (d > 1.2) { try { audioEl.currentTime = t; } catch (e) {} }
+  }
+  function remoteStop() {
+    if (!audioEl || !remoteMode) return;
+    remoteMode = false;
+    try { audioEl.pause(); audioEl.removeAttribute('src'); } catch (e) {}
+    setNowText('');
+  }
+
+  window.MATAMNA_RADIO = {
+    now: function () { var t = curTrack(); return t ? { id: t.id, name: t.name, playing: t.playing, t: t.t, size: t.size } : null; },
+    cur: curTrack, blob: curBlob,
+    remotePlay: remotePlay, remoteSetPlaying: remoteSetPlaying, remoteSync: remoteSync, remoteStop: remoteStop
+  };
 })();
