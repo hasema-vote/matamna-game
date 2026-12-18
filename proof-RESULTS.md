@@ -117,3 +117,9 @@ Override size: 720x1600`
 - up: walked (0,-3.6) -> (0,-2.79), travel facing 0.000, host shows -6.283
 - **up: the body faces the way it walks**
 - the stick is at `134,586` for this press
+- down: walked (0,-3.6) -> (0,-4.04), travel facing 3.142, host shows -9.425
+- **down: the body faces the way it walks**
+- screenshot: `proof-shots/11-facing.png`
+
+## X. the guest avatar only moves forward while it walks
+- the stick is at `134,586` for this press
