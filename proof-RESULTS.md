@@ -137,3 +137,18 @@ Override size: 720x1600`
 - the guest's own save now says: `matamna_slot1=cook`
 - emulator-5558: "name set and start pressed"
 - emulator-5558: saved name `BRO`
+- emulator-5558: "slot: كمّل"
+- emulator-5558: "tutorial hidden"
+- the returning guest as the host draws them: `boy|cook|#f6f3ea|#d8a87a|#f6f3ea`
+- **the rejoin wears the outfit the guest actually arrived in**
+- screenshot: `proof-shots/14-guest-rejoined.png`
+
+## M. the guest changes outfit while standing in the room, no rejoin
+- before: the host draws the guest as `boy|cook|#f6f3ea|#d8a87a|#f6f3ea`
+- the guest picked: `"no chips"`
+- after: the host draws the guest as `boy|cook|#f6f3ea|#d8a87a|#f6f3ea`
+- **FAIL**: the outfit change did not reach the host live (before boy|cook|#f6f3ea|#d8a87a|#f6f3ea, after boy|cook|#f6f3ea|#d8a87a|#f6f3ea)
+- screenshot: `proof-shots/15-outfit-live.png`
+
+## summary
+at least one proof did not come out (see the FAIL lines)
