@@ -93,3 +93,7 @@ code under test: game.js `723329fd1d871984` · character.js `eb68084118a0b894` �
 ## D. the auto-search shows one room, not two
 - the search list after two scans: `"{"rows":3,"items":["مطعم MIZO | 10.0.2.2:8080","مطعم MIZO | 10.0.2.16:8080","مطعم BRO | 10.0.2.17:8080"]}"`
 - **FAIL**: the search list shows more than one row for one room
+- screenshot: `proof-shots/10-one-room-only.png`
+
+## summary
+at least one proof did not come out (see the FAIL lines)
