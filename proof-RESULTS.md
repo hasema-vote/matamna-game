@@ -116,3 +116,13 @@ Override size: 720x1600`
 - screenshot: `proof-shots/11-facing.png`
 
 ## X. the guest avatar only moves forward while it walks
+- host samples (screen x, visible): ` none none none none none none none none none none none none`
+- backward jumps or invisible frames: `1211`
+- **FAIL**: the avatar jumps back or vanishes while walking (1211)
+- screenshot: `proof-shots/12-no-flicker.png`
+
+## L. the guest leaves, and comes back wearing what they arrived in
+- the guest app was stopped; waiting for the host to drop the avatar
+- chefs left on the host: `0`
+- screenshot: `proof-shots/13-guest-left.png`
+- **the host dropped the departed guest**
