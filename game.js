@@ -885,7 +885,10 @@
           '\nbody ' + (rc ? rc.rotation.y.toFixed(2) : '-') +
           '\nhead ' + (rc && rc.userData && rc.userData.headY ? rc.userData.headY.rotation.y.toFixed(2) : '-') +
           '\nhy ' + (db.hySent === undefined ? '-' : db.hySent.toFixed(2)) + ' / ' + (rc && rc.userData && rc.userData.hy !== undefined ? (+rc.userData.hy).toFixed(2) : '-') +
-          '\nout ' + (db.lookOut || '-') + '\nin ' + (db.lookIn || '-');
+          '\nout ' + (db.lookOut || '-') + '\nin ' + (db.lookIn || '-') +
+          '\nrem ' + Object.keys(remoteChefs).length +
+          '\nself ' + (function () { var n = 0; scene.traverse(function (o) { if (o.userData && o.userData.plate && o.userData.plate.userData && o.userData.plate.userData.name === (save.name || '')) n++; }); return n; })() +
+          '\nms ' + (dt * 1000).toFixed(1) + '  calls ' + renderer.info.render.calls;
       }
     }
     hands.position.x = player.moving ? Math.cos(player.bob) * 0.008 : 0;
