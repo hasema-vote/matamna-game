@@ -25,3 +25,16 @@ Override size: 720x1600`
 - emulator-5558: "name set and start pressed"
 - emulator-5558: saved name `none`
 - emulator-5558: "slot: كمّل"
+- emulator-5558: "started"
+- host's own saved name: `"{\"active\":\"0\",\"names\":{\"matamna_slot1\":\"MIZO\"}}"`
+- guest's own saved name: `"{\"active\":\"0\",\"names\":{\"matamna_slot1\":\"الشيف\"}}"`
+- host mode: `"play"` · guest mode: `"play"`
+- screenshot: `proof-shots/1-host-in-game.png`
+- screenshot: `proof-shots/2-guest-in-game.png`
+
+## the host opens the restaurant, the guest joins from the friends screen
+- host server: `"{\"err\":null,\"urls\":[\"http://10.0.2.16:8080\",\"http://10.0.2.15:8080\"]}"`
+- host's guest list: `"{\"g1\":{\"x\":0,\"z\":-3.6,\"yaw\":3.14,\"name\":\"الشيف\",\"look\":{\"gender\":\"boy\",\"outfit\":\"chef\",\"shirt\":\"#f6f3ea\",\"skin\":\"#d8a87a\",\"hat\":\"#f6f3ea\"}}}"`
+- **the guest joined the host's restaurant**
+
+## S. the guest lands by the door, and moves the way he plays
