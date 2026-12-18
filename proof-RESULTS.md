@@ -100,3 +100,12 @@ Override size: 720x1600`
 - screenshot: `proof-shots/7-guest-beside-the-host.png`
 
 ## D. the auto-search shows one room, not two
+- the search list after two scans: `"{"rows":1,"items":["مطعم MIZO | 10.0.2.2:8080"]}"`
+- **one room, listed once**
+- screenshot: `proof-shots/10-one-room-only.png`
+
+## F. the body faces the way it walks, in all four directions
+- right: walked (0,0) -> (0,0), travel facing still, host shows -2.773
+- **FAIL**: right: the guest did not move or the host has no chef
+- left: walked (0,0) -> (0,0), travel facing still, host shows -2.773
+- **FAIL**: left: the guest did not move or the host has no chef
