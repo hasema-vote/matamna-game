@@ -460,6 +460,23 @@ if printf '%s' "$look" | grep -q 'cook'; then say "- **the rejoin wears the outf
 shot "$H" "14-guest-rejoined"
 
 say ""
+say "## M. the guest changes outfit while standing in the room, no rejoin"
+looknow() { unesc "$(ev "$H" "(function(){var r=window.MATAMNA.remoteChefs(); var k=Object.keys(r)[0]; if(!k) return 'no chef'; return String(r[k].userData.lookKey||'');})()")" | tr -d '"'; }
+mb=$(looknow)
+say "- before: the host draws the guest as \`$mb\`"
+picked=$(ev "$G" "(function(){var b=document.querySelectorAll('#outfitChips button'); if(!b.length) return 'no chips'; for(var i=0;i<b.length;i++){ if(b[i].textContent.indexOf('توصيل')>=0){ b[i].click(); return b[i].textContent; } } b[b.length-1].click(); return b[b.length-1].textContent;})()")
+say "- the guest picked: \`$picked\`"
+sleep 3
+ma=$(looknow)
+say "- after: the host draws the guest as \`$ma\`"
+if [ -n "$ma" ] && [ "$ma" != "no chef" ] && [ "$ma" != "$mb" ]; then
+  say "- **the new outfit reaches the host while both are in the room, no rejoin**"
+else
+  fail "the outfit change did not reach the host live (before $mb, after $ma)"
+fi
+shot "$H" "15-outfit-live"
+
+say ""
 say "## summary"
 [ "$FAILED" = "0" ] && say "all three proofs came out" || say "at least one proof did not come out (see the FAIL lines)"
 exit 0
