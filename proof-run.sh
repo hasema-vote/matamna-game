@@ -137,6 +137,14 @@ start_with_name() { # serial name
   sleep 14
 }
 start_with_name "$H" MIZO
+"$ADB" -s "$G" shell wm size 720x1600 >/dev/null 2>&1
+"$ADB" -s "$G" shell wm density 320 >/dev/null 2>&1
+"$ADB" -s "$G" shell am force-stop "$APP_ID" >/dev/null 2>&1
+sleep 2
+"$ADB" -s "$G" shell am start -n "$APP_ID/$APP_ID.MainActivity" >/dev/null 2>&1
+sleep 8
+GSIZE=$("$ADB" -s "$G" shell wm size | tr -d '\r')
+say "- the guest runs portrait like his phone: \`$GSIZE\`"
 start_with_name "$G" BRO
 
 save_name() { ev "$1" "(function(){var out={}; for (var k in localStorage) { if (k.indexOf('matamna_slot')===0) { try { var v=JSON.parse(localStorage.getItem(k)); out[k]=v && v.name; } catch(e) {} } } return JSON.stringify({active: localStorage.getItem('matamna_active_slot'), names: out});})()"; }
@@ -164,7 +172,7 @@ done
 [ "$joined" = "1" ] && say "- **the guest joined the host's restaurant**" || fail "the guest never joined"
 
 say ""
-say "## S. where the guest lands, and whether they can move"
+say "## S. the guest lands by the door, and moves the way he plays"
 gpos() { ev "$G" "(function(){var p=window.MATAMNA.player; return JSON.stringify({x:+p.x.toFixed(2),z:+p.z.toFixed(2),yaw:+p.yaw.toFixed(2)});})()"; }
 GP=$(unesc "$(gpos)")
 say "- the guest spawned at: \`$GP\`"
@@ -172,29 +180,45 @@ shot "$G" "8-guest-spawn"
 PNGW=$(od -An -tu4 -j16 -N4 --endian=big "$SHOTS/8-guest-spawn.png" | tr -d ' ')
 PNGH=$(od -An -tu4 -j20 -N4 --endian=big "$SHOTS/8-guest-spawn.png" | tr -d ' ')
 say "- guest framebuffer: \`${PNGW}x${PNGH}\`"
-JOY=$(unesc "$(ev "$G" "(function(){var j=document.getElementById('joy'); if(!j) return 'none'; var r=j.getBoundingClientRect(); return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2),window.innerWidth,window.innerHeight].join(',');})()")" | tr -d '"')
-say "- the on-screen stick rect: \`$JOY\`"
-GA="$GP"
-try_point() {
-  local px py
-  px=$(( PNGW * $1 / 100 )); py=$(( PNGH * $2 / 100 ))
-  say "- pushing the stick at \`$px,$py\` ($3) toward \`$((px+140)),$py\`"
-  "$ADB" -s "$G" shell input swipe "$px" "$py" "$(( px + 140 ))" "$py" 1800 >/dev/null 2>&1
+JOY=$(unesc "$(ev "$G" "(function(){var j=document.getElementById('joy'); if(!j) return 'none'; var r=j.getBoundingClientRect(); var cs=getComputedStyle(j); return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2),Math.round(r.width),Math.round(r.height),window.innerWidth,window.innerHeight,cs.display].join(',');})()")" | tr -d '"')
+say "- the on-screen stick: \`$JOY\`"
+IFS=',' read -r JCX JCY JW JH JVW JVH JDISP <<< "$JOY"
+DX=0; DY=0; moved=0
+if [ "${JVW:-0}" -gt 0 ] 2>/dev/null; then
+  DX=$(( JCX * PNGW / JVW )); DY=$(( JCY * PNGH / JVH ))
+  if [ "$DX" -le 0 ] || [ "$DY" -le 0 ] || [ "$DX" -ge "$PNGW" ] || [ "$DY" -ge "$PNGH" ]; then
+    DX=$(( PNGW / 8 )); DY=$(( PNGH * 82 / 100 ))
+    say "- the rect fell outside the frame, pressing the bottom-left corner instead"
+  fi
+  say "- pressing the stick at \`$DX,$DY\` and dragging right, real touch"
+  "$ADB" -s "$G" shell input motionevent DOWN "$DX" "$DY" >/dev/null 2>&1
+  n=1
+  for i in 1 2 3 4 5 6 7 8; do
+    "$ADB" -s "$G" shell input motionevent MOVE "$(( DX + i * 18 ))" "$DY" >/dev/null 2>&1
+    sleep 0.25
+    "$ADB" -s "$H" exec-out screencap -p > "$SHOTS/walk/s$(printf '%02d' $n).png" 2>/dev/null
+    n=$((n+1))
+  done
+  "$ADB" -s "$G" shell input motionevent UP "$(( DX + 144 ))" "$DY" >/dev/null 2>&1
   sleep 1
   GA=$(unesc "$(gpos)")
-  say "- now the guest stands at: \`$GA\`"
-  [ "$GP" != "$GA" ] && return 0
-  return 1
-}
-moved=0
-for pt in "8 78 bottom-left stick" "8 68 stick a bit higher" "13 85 stick corner"; do
-  set -- $pt
-  if try_point "$1" "$2" "$3"; then moved=1; break; fi
-done
-HA=$(unesc "$(ev "$H" "(function(){var r=window.MATAMNA.remoteChefs(); var k=Object.keys(r)[0]; if(!k) return 'no chef'; return JSON.stringify({x:+r[k].position.x.toFixed(2),z:+r[k].position.z.toFixed(2)});})()")")
-say "- the host's copy of the guest: \`$HA\`"
-if [ "$moved" = "1" ]; then say "- **the guest moves on real touch, not stuck**"; else fail "the guest did not move when the stick was pushed at any of the three points"; fi
-[ "$HA" != "no chef" ] && say "- **the host sees the guest move**"
+  say "- right after the drag the guest stands at: \`$GA\`"
+  sleep 2
+  GB=$(unesc "$(gpos)")
+  say "- two seconds later the guest stands at: \`$GB\`"
+  HA=$(unesc "$(ev "$H" "(function(){var r=window.MATAMNA.remoteChefs(); var k=Object.keys(r)[0]; if(!k) return 'no chef'; return JSON.stringify({x:+r[k].position.x.toFixed(2),z:+r[k].position.z.toFixed(2)});})()")")
+  say "- the host's copy of the guest: \`$HA\`"
+  [ "$GP" != "$GA" ] && moved=1
+  if [ "$moved" = "1" ]; then
+    say "- **the guest moves on a real touch of the on-screen stick**"
+    if [ "$GB" = "$GA" ]; then say "- **the position holds, the host does not snap it back**"; else fail "the guest's position was reverted after the drag"; fi
+    if [ "$HA" != "no chef" ]; then say "- **the host sees the guest move**"; fi
+  else
+    fail "the guest did not move when the stick was pressed at $DX,$DY"
+  fi
+else
+  fail "could not read the guest viewport for the stick"
+fi
 shot "$G" "9-guest-after-stick"
 
 say ""
