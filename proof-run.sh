@@ -169,25 +169,38 @@ gpos() { ev "$G" "(function(){var p=window.MATAMNA.player; return JSON.stringify
 GP=$(unesc "$(gpos)")
 say "- the guest spawned at: \`$GP\`"
 shot "$G" "8-guest-spawn"
-SIZE=$("$ADB" -s "$G" shell wm size 2>/dev/null | tr -d '\r' | tail -1 | awk -F': ' '{print $2}')
-SW=${SIZE%x*}; SH=${SIZE#*x}
-say "- guest screen: \`$SIZE\`"
+PNGW=$(od -An -tu4 -j16 -N4 --endian=big "$SHOTS/8-guest-spawn.png" | tr -d ' ')
+PNGH=$(od -An -tu4 -j20 -N4 --endian=big "$SHOTS/8-guest-spawn.png" | tr -d ' ')
+say "- guest framebuffer: \`${PNGW}x${PNGH}\`"
 JOY=$(unesc "$(ev "$G" "(function(){var j=document.getElementById('joy'); if(!j) return '0,0,0,0'; var r=j.getBoundingClientRect(); return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2),window.innerWidth,window.innerHeight].join(',');})()")")
 say "- the on-screen stick centre and viewport: \`$JOY\`"
 IFS=',' read -r JCX JCY JVW JVH <<< "$JOY"
-if [ "${JVW:-0}" -gt 0 ] 2>/dev/null && [ "${SW:-0}" -gt 0 ] 2>/dev/null; then
-  DX=$(( JCX * SW / JVW )); DY=$(( JCY * SH / JVH ))
-  say "- pushing the stick at device \`$DX,$DY\` toward \`$((DX+110)),$DY\`"
-  "$ADB" -s "$G" shell input swipe "$DX" "$DY" "$((DX+110))" "$DY" 1800 >/dev/null 2>&1
+push_and_check() {
+  "$ADB" -s "$G" shell input swipe "$1" "$2" "$(( $1 + 130 ))" "$2" 1800 >/dev/null 2>&1
   sleep 1
+}
+if [ "${JVW:-0}" -gt 0 ] 2>/dev/null && [ "${PNGW:-0}" -gt 0 ] 2>/dev/null; then
+  DX=$(( JCX * PNGW / JVW )); DY=$(( JCY * PNGH / JVH ))
+  if [ "$DY" -lt 0 ] || [ "$DY" -gt "$PNGH" ] || [ "$DX" -lt 0 ] || [ "$DX" -gt "$PNGW" ]; then
+    DX=$(( PNGW / 8 )); DY=$(( PNGH * 3 / 4 ))
+    say "- the stick rect fell outside the frame, using the bottom-left corner instead"
+  fi
+  say "- pushing the stick at device \`$DX,$DY\` toward \`$((DX+130)),$DY\`"
+  push_and_check "$DX" "$DY"
   GA=$(unesc "$(gpos)")
-  say "- after pushing the stick the guest stands at: \`$GA\`"
+  say "- after the push the guest stands at: \`$GA\`"
+  if [ "$GP" = "$GA" ]; then
+    say "- the stick did not take that point, trying the bottom-left corner"
+    push_and_check $(( PNGW / 8 )) $(( PNGH * 3 / 4 ))
+    GA=$(unesc "$(gpos)")
+    say "- after the second push the guest stands at: \`$GA\`"
+  fi
   HA=$(unesc "$(ev "$H" "(function(){var r=window.MATAMNA.remoteChefs(); var k=Object.keys(r)[0]; if(!k) return 'no chef'; return JSON.stringify({x:+r[k].position.x.toFixed(2),z:+r[k].position.z.toFixed(2)});})()")")
   say "- the host's copy of the guest: \`$HA\`"
   if [ "$GP" != "$GA" ]; then say "- **the guest moves on real touch, not stuck**"; else fail "the guest did not move when the stick was pushed"; fi
   if [ "$HA" != "no chef" ]; then say "- **the host sees the guest move**"; fi
 else
-  fail "could not read the guest screen size or the stick position"
+  fail "could not read the guest framebuffer or the stick position"
 fi
 shot "$G" "9-guest-after-stick"
 
@@ -196,7 +209,7 @@ say "## A. the names"
 gp=$(ev "$H" "JSON.stringify(window.MATAMNA_NET.guestPlayers ? window.MATAMNA_NET.guestPlayers() : {})")
 say "- the host's own guest list says: \`$gp\`"
 echo "$gp" | grep -q 'BRO' && say "- **the host sees the guest's real name: BRO**" || fail "the host does not see the guest's name"
-hostName=$(ev "$G" "(function(){var t=document.querySelector('.tag.ptag'); return t ? t.textContent : 'no tag';})()")
+hostName=$(unesc "$(tagprobe "$G")")
 say "- the guest's screen names the host: \`$hostName\`"
 echo "$hostName" | grep -q 'MIZO' && say "- **the guest sees the host's real name: MIZO**" || fail "the guest does not see the host's name"
 
@@ -213,7 +226,7 @@ face() { # serial targetX targetZ
 }
 say "- host looking at the guest: \`$(face "$H" 0 2.0)\`"
 say "- guest looking at the host: \`$(face "$G" 0 5.2)\`"
-tagprobe() { ev "$1" "(function(){var t=document.querySelector('.tag.ptag'); if(!t) return 'no tag element'; var cs=getComputedStyle(t), r=t.getBoundingClientRect(), p=getComputedStyle(t.parentNode); return JSON.stringify({text:t.textContent,display:cs.display,opacity:cs.opacity,left:cs.left,top:cs.top,font:cs.fontSize,rect:[Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)],parentDisplay:p.display,parentZ:p.zIndex,view:[window.innerWidth,window.innerHeight]});})()"; }
+tagprobe() { ev "$1" "(function(){var r=window.MATAMNA.remoteChefs(); var k=Object.keys(r)[0]; if(!k) return 'no chef'; var p=r[k].userData && r[k].userData.plate; if(!p) return 'no plate'; return JSON.stringify({text:(p.userData&&p.userData.name)||'', visible:!!p.visible, y:+p.position.y.toFixed(2), w:+p.scale.x.toFixed(2), h:+p.scale.y.toFixed(2), htmlTags:document.querySelectorAll('.tag.ptag').length});})()"; }
 HTAG=$(tagprobe "$H")
 GTAG=$(tagprobe "$G")
 say "- the host's tag element: \`$(unesc "$HTAG")\`"
