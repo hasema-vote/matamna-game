@@ -172,36 +172,29 @@ shot "$G" "8-guest-spawn"
 PNGW=$(od -An -tu4 -j16 -N4 --endian=big "$SHOTS/8-guest-spawn.png" | tr -d ' ')
 PNGH=$(od -An -tu4 -j20 -N4 --endian=big "$SHOTS/8-guest-spawn.png" | tr -d ' ')
 say "- guest framebuffer: \`${PNGW}x${PNGH}\`"
-JOY=$(unesc "$(ev "$G" "(function(){var j=document.getElementById('joy'); if(!j) return '0,0,0,0'; var r=j.getBoundingClientRect(); return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2),window.innerWidth,window.innerHeight].join(',');})()")")
-say "- the on-screen stick centre and viewport: \`$JOY\`"
-IFS=',' read -r JCX JCY JVW JVH <<< "$JOY"
-push_and_check() {
-  "$ADB" -s "$G" shell input swipe "$1" "$2" "$(( $1 + 130 ))" "$2" 1800 >/dev/null 2>&1
+JOY=$(unesc "$(ev "$G" "(function(){var j=document.getElementById('joy'); if(!j) return 'none'; var r=j.getBoundingClientRect(); return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2),window.innerWidth,window.innerHeight].join(',');})()")" | tr -d '"')
+say "- the on-screen stick rect: \`$JOY\`"
+GA="$GP"
+try_point() {
+  local px py
+  px=$(( PNGW * $1 / 100 )); py=$(( PNGH * $2 / 100 ))
+  say "- pushing the stick at \`$px,$py\` ($3) toward \`$((px+140)),$py\`"
+  "$ADB" -s "$G" shell input swipe "$px" "$py" "$(( px + 140 ))" "$py" 1800 >/dev/null 2>&1
   sleep 1
-}
-if [ "${JVW:-0}" -gt 0 ] 2>/dev/null && [ "${PNGW:-0}" -gt 0 ] 2>/dev/null; then
-  DX=$(( JCX * PNGW / JVW )); DY=$(( JCY * PNGH / JVH ))
-  if [ "$DY" -lt 0 ] || [ "$DY" -gt "$PNGH" ] || [ "$DX" -lt 0 ] || [ "$DX" -gt "$PNGW" ]; then
-    DX=$(( PNGW / 8 )); DY=$(( PNGH * 3 / 4 ))
-    say "- the stick rect fell outside the frame, using the bottom-left corner instead"
-  fi
-  say "- pushing the stick at device \`$DX,$DY\` toward \`$((DX+130)),$DY\`"
-  push_and_check "$DX" "$DY"
   GA=$(unesc "$(gpos)")
-  say "- after the push the guest stands at: \`$GA\`"
-  if [ "$GP" = "$GA" ]; then
-    say "- the stick did not take that point, trying the bottom-left corner"
-    push_and_check $(( PNGW / 8 )) $(( PNGH * 3 / 4 ))
-    GA=$(unesc "$(gpos)")
-    say "- after the second push the guest stands at: \`$GA\`"
-  fi
-  HA=$(unesc "$(ev "$H" "(function(){var r=window.MATAMNA.remoteChefs(); var k=Object.keys(r)[0]; if(!k) return 'no chef'; return JSON.stringify({x:+r[k].position.x.toFixed(2),z:+r[k].position.z.toFixed(2)});})()")")
-  say "- the host's copy of the guest: \`$HA\`"
-  if [ "$GP" != "$GA" ]; then say "- **the guest moves on real touch, not stuck**"; else fail "the guest did not move when the stick was pushed"; fi
-  if [ "$HA" != "no chef" ]; then say "- **the host sees the guest move**"; fi
-else
-  fail "could not read the guest framebuffer or the stick position"
-fi
+  say "- now the guest stands at: \`$GA\`"
+  [ "$GP" != "$GA" ] && return 0
+  return 1
+}
+moved=0
+for pt in "8 78 bottom-left stick" "8 68 stick a bit higher" "13 85 stick corner"; do
+  set -- $pt
+  if try_point "$1" "$2" "$3"; then moved=1; break; fi
+done
+HA=$(unesc "$(ev "$H" "(function(){var r=window.MATAMNA.remoteChefs(); var k=Object.keys(r)[0]; if(!k) return 'no chef'; return JSON.stringify({x:+r[k].position.x.toFixed(2),z:+r[k].position.z.toFixed(2)});})()")")
+say "- the host's copy of the guest: \`$HA\`"
+if [ "$moved" = "1" ]; then say "- **the guest moves on real touch, not stuck**"; else fail "the guest did not move when the stick was pushed at any of the three points"; fi
+[ "$HA" != "no chef" ] && say "- **the host sees the guest move**"
 shot "$G" "9-guest-after-stick"
 
 say ""
@@ -209,7 +202,12 @@ say "## A. the names"
 gp=$(ev "$H" "JSON.stringify(window.MATAMNA_NET.guestPlayers ? window.MATAMNA_NET.guestPlayers() : {})")
 say "- the host's own guest list says: \`$gp\`"
 echo "$gp" | grep -q 'BRO' && say "- **the host sees the guest's real name: BRO**" || fail "the host does not see the guest's name"
-hostName=$(unesc "$(tagprobe "$G")")
+hostName=""
+for _hn in 1 2 3 4 5 6 7 8; do
+  hostName=$(unesc "$(tagprobe "$G")")
+  printf '%s' "$hostName" | grep -q 'MIZO' && break
+  sleep 1
+done
 say "- the guest's screen names the host: \`$hostName\`"
 echo "$hostName" | grep -q 'MIZO' && say "- **the guest sees the host's real name: MIZO**" || fail "the guest does not see the host's name"
 
