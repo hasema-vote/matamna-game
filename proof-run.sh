@@ -370,9 +370,14 @@ facedir() { # label mx my
     fi
   fi
 }
+spot() { ev "$G" "(function(){var p=window.MATAMNA.player; p.x=0; p.z=0; return 'ok';})()" >/dev/null; sleep 0.6; }
+spot
 facedir right 20 0
+spot
 facedir left -20 0
+spot
 facedir up 0 -20
+spot
 facedir down 0 20
 shot "$H" "11-facing"
 
