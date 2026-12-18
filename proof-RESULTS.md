@@ -3,3 +3,7 @@
 run: 12 · commit: 33fc8bfbcbf1e70e815001656b6a0b34d5504a9a
 code under test: game.js `b83e188791cb7202` · character.js `eb68084118a0b894` · net.js `a38c2043c71c1bc1`
 - animateWalk in character.js: 1 · updateRemoteChefs in game.js: 1 · join sends the player name: 5
+- sdkmanager exit: 0
+- app under test: `package: name='com.hasema.rottest' versionCode='126' versionName='proof126' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15' `
+- signed with a disposable key: 4470762 bytes
+- avd proofhost create exit: 0 · list-avds: `proofhost `
