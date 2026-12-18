@@ -135,3 +135,13 @@ Override size: 720x1600`
 - screenshot: `proof-shots/13-guest-left.png`
 - **the host dropped the departed guest**
 - the guest's own save now says: `matamna_slot1=cook`
+- emulator-5558: "name set and start pressed"
+- emulator-5558: saved name `BRO`
+- emulator-5558: "slot: كمّل"
+- emulator-5558: "tutorial hidden"
+- the returning guest as the host draws them: `boy|cook|#f6f3ea|#d8a87a|#f6f3ea`
+- **the rejoin wears the outfit the guest actually arrived in**
+- screenshot: `proof-shots/14-guest-rejoined.png`
+
+## summary
+all three proofs came out
