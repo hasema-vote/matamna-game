@@ -370,7 +370,19 @@ facedir() { # label mx my
     fi
   fi
 }
-spot() { ev "$G" "(function(){var p=window.MATAMNA.player; p.x=0; p.z=-3.6; return 'ok';})()" >/dev/null; sleep 0.7; }
+spot() {
+  ev "$G" "(function(){var p=window.MATAMNA.player; p.x=0; p.z=-3.6; return 'ok';})()" >/dev/null
+  "$ADB" -s "$G" shell input motionevent UP 5 5 >/dev/null 2>&1
+  sleep 0.5
+  local j2 jcx jcy jvw jvh
+  j2=$(unesc "$(ev "$G" "(function(){var j=document.getElementById('joy'); if(!j) return 'none'; var r=j.getBoundingClientRect(); return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2),window.innerWidth,window.innerHeight].join(',');})()")" | tr -d '"')
+  IFS=',' read -r jcx jcy jvw jvh <<< "$j2"
+  if [ "${jvw:-0}" -gt 0 ] 2>/dev/null; then
+    DX=$(( jcx * PNGW / jvw )); DY=$(( jcy * PNGH / jvh ))
+    say "- the stick is at \`$DX,$DY\` for this press"
+  fi
+  sleep 0.3
+}
 spot
 facedir right 20 0
 spot
