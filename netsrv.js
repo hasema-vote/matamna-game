@@ -30,7 +30,7 @@
     Object.keys(guests).forEach(function (ip) {
       var g = guests[ip];
       if (now - (g.seen || 0) > 6000) return;
-      out[guestId(ip)] = { x: g.x, z: g.z, yaw: g.yaw, hy: g.hy, name: g.name || 'الشيف', look: g.look || null };
+      out[guestId(ip)] = { x: g.x, z: g.z, yaw: g.yaw, hy: g.hy, name: g.name || 'الشيف', look: g.look || null, carrying: g.carrying || null };
     });
     return out;
   }
@@ -65,6 +65,11 @@
     });
   }
   Net.tickGuests = tickGuests;
+  /* قبل كده الدالة دي مكانت بتتنادى من أي مكان — الضيف الغايب ماكانش بيتشال
+     ولا إشعار «خرج» بيطلع، وكان بيفضل واقف على الباب للأبد. دلوقتي ليها ساعة خاصة بيها. */
+  if (!Net.__guestTimer) {
+    Net.__guestTimer = setInterval(function () { try { tickGuests(Date.now()); } catch (e) {} }, 1000);
+  }
   Net.notices = notices;
   var CORS = {
     'access-control-allow-origin': '*',
@@ -186,7 +191,7 @@
       var b2 = {};
       try { b2 = JSON.parse(req.bodyText || '{}'); } catch (e) {}
       var ip2 = req.remoteAddress || 'guest';
-      guests[ip2] = { x: b2.x, z: b2.z, yaw: b2.yaw, hy: b2.hy, name: b2.name, look: b2.look || null, seen: Date.now(), rtt: b2.rtt || 0 };
+      guests[ip2] = { x: b2.x, z: b2.z, yaw: b2.yaw, hy: b2.hy, name: b2.name, look: b2.look || null, carrying: b2.carrying || null, seen: Date.now(), rtt: b2.rtt || 0 };
       /* الرد نفسه فيه اللقطة — الضيف مش محتاج طلب تاني (نص اللفة) */
       return jsonResp(req, { ok: true, s: snapshotFor(req) });
     }
@@ -365,8 +370,10 @@
         })
         .catch(function () {})
         .then(function () { busy = false; });
-      if (!lost && Date.now() - lastOk > 20000) {
+      /* المضيف سكت؟ الضيف يمشي في ٦ ثواني — مش ٢٠ زي الأول */
+      if (!lost && Date.now() - lastOk > 6000) {
         lost = true;
+        try { Net.stopPoll(); } catch (e) {}
         if (Net.onLost) { try { Net.onLost(); } catch (e) {} }
       }
     }

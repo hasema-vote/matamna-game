@@ -892,7 +892,9 @@
           '\nout ' + (db.lookOut || '-') + '\nin ' + (db.lookIn || '-') +
           '\nrem ' + Object.keys(remoteChefs).length +
           '\nself ' + (function () { var n = 0; scene.traverse(function (o) { if (o.userData && o.userData.plate && o.userData.plate.userData && o.userData.plate.userData.name === (save.name || '')) n++; }); return n; })() +
-          '\nms ' + (dt * 1000).toFixed(1) + '  calls ' + renderer.info.render.calls;
+          '\nms ' + (dt * 1000).toFixed(1) + '  calls ' + renderer.info.render.calls +
+          '\nmd ' + game.mode + '  pos ' + player.x.toFixed(1) + ',' + player.z.toFixed(1) +
+          (window.__LOOPERR ? ('\nerr ' + String(window.__LOOPERR).slice(0, 80)) : '');
       }
     }
     hands.position.x = player.moving ? Math.cos(player.bob) * 0.008 : 0;
@@ -1864,7 +1866,9 @@
   function updateCustomers(dt) {
     for (var i = customers.length - 1; i >= 0; i--) {
       var c = customers[i];
-      var s = SEATS[c.seat];
+      /* الزبون ممكن يجي من لقطة المضيف بمقعد مش موجود عندنا — منكسرش اللعبة */
+      var s = SEATS[c.seat] || SEATS[0];
+      if (!s) { removeCustomer(c, false); continue; }
       if (c.state === 'walk_in') {
         var tx = s.x, tz = s.z;
         if (c.wp < s.path.length) { tx = s.path[c.wp][0]; tz = s.path[c.wp][1]; }
@@ -3346,7 +3350,18 @@
     }, true);
   } catch (e) {}
 
+  /* أي غلطة في فريم متقتلش اللعبة: بنسجّل اسمها ونكمّل */
+  function safe(name, fn, arg) {
+    if (!fn) return;
+    try { fn(arg); }
+    catch (e) {
+      if (!window.__LOOPERR) window.__LOOPERR = name + ': ' + ((e && e.message) || e);
+      try { if (!window.__LOOPERR2) window.__LOOPERR2 = (e && e.stack) ? String(e.stack).split('\n').slice(0, 3).join(' << ') : ''; } catch (e2) {}
+    }
+  }
   function loopBody(now) {
+    /* الفريم الجاي بيتحجز الأول — كده أي استثناء ميقفلش اللعبة خلاص */
+    requestAnimationFrame(loop);
     var rawDt = (now - clock) / 1000;
     var dt = rawDt;
     clock = now;
@@ -3385,15 +3400,15 @@
 
     updateDeliveries(dt);
     if (game.mode === 'play') {
-      updatePlayer(dt);
-      updateCustomers(dt);
-      updateRemoteChefs(dt);
-      updateCook(dt);
-      updateChop(dt);
-      updateKnife(dt);
-      updatePans(dt);
-      updateFloorFires(dt);
-      if (window.MATAMNA_NET_TICK) window.MATAMNA_NET_TICK();
+      safe('player', updatePlayer, dt);
+      safe('cust', updateCustomers, dt);
+      safe('rem', updateRemoteChefs, dt);
+      safe('cook', updateCook, dt);
+      safe('chop', updateChop, dt);
+      safe('knife', updateKnife, dt);
+      safe('pans', updatePans, dt);
+      safe('fire', updateFloorFires, dt);
+      safe('net', window.MATAMNA_NET_TICK, null);
       var nowMs = performance.now();
       if (panFire[0] > 0 || panFire[1] > 0 || floorFires.length) {
         if (nowMs - lastCrackle > 170) { lastCrackle = nowMs; noiseBurst(0.13, 800 + Math.random() * 900, 0.05, 0.7); }
@@ -3524,7 +3539,6 @@
       });
     }
   }
-  requestAnimationFrame(loop);
   }
 
   /* أول تشغيل على موبايل ضعيف: نبدأ بدقة أقل وظلال مقفولة من غير ما نغيّر شكل المطعم */
@@ -3678,6 +3692,17 @@
       renderSlots();
       paintShopField();
       showScreen('menu');
+    };
+    /* خروج الضيف بنفسه من مطعم صاحبه — ميفضلش محبوس في شاشة */
+    window.MATAMNA_NET_LEAVE_GAME = function (msg) {
+      window.MATAMNA_NET_ENTERED = false;
+      try { toast(msg || 'خرجت من مطعم صاحبك', 4, true); } catch (e) {}
+      try { window.MATAMNA_NET.stop(); } catch (e) {}
+      game.mode = 'menu';
+      if ($('helpBtn')) $('helpBtn').classList.add('hidden');
+      try { renderSlots(); } catch (e) {}
+      try { paintShopField(); } catch (e) {}
+      try { showScreen('menu'); } catch (e) {}
     };
     window.MATAMNA_NET.setLocalPlayer('local', {
       x: player.x, z: player.z, yaw: player.yaw,
@@ -3890,8 +3915,11 @@
     var tagEl = document.createElement('div');
     tagEl.className = 'tag'; tagEl.textContent = 'زبون';
     tagsEl.appendChild(tagEl);
+    var seatNo = +cs.seat;
+    if (!SEATS[seatNo]) seatNo = 0;
     var c = {
-      id: cs.id, mesh: mesh, blob: bl, seat: cs.seat, dish: dish, state: cs.state,
+      id: cs.id, mesh: mesh, blob: bl, seat: seatNo, dish: dish, state: cs.state,
+      eatT: 0, hopT: 0,
       x: cs.x, z: cs.z, patience: cs.patience, maxPatience: cs.max || cs.patience || 30,
       el: b.el, tx: b.tx, fill: b.fill, tagEl: tagEl, y: 0, wp: 99, path: []
     };
@@ -3976,6 +4004,11 @@
   function applyNetWorld(s) {
     if (s && s.radioLock !== undefined) radioLock = s.radioLock;
     if (!s) return;
+    /* الضيف ميدخلش اللعب غير لما المضيف يبقى فاتح المطبخ فعلاً — مش قبل كده على شاشة ميتة */
+    if (!window.MATAMNA_NET_ENTERED && game.mode === 'menu' && s.mode === 'play' && window.MATAMNA_NET_ENTER_GAME) {
+      try { if (window.MATAMNA_NET && window.MATAMNA_NET.__waitTimer) clearTimeout(window.MATAMNA_NET.__waitTimer); } catch (e0) {}
+      window.MATAMNA_NET_ENTER_GAME((window.MATAMNA_NET && window.MATAMNA_NET.hostName) || 'صاحبك');
+    }
     game.day = s.day; game.time = s.time; game.money = s.money;
     game.sales = s.sales; game.served = s.served; game.missed = s.missed;
     if (s.burns !== undefined) game.burns = s.burns;

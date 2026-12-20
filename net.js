@@ -576,6 +576,11 @@
     });
     $('netClose').addEventListener('click', function () {
       d.classList.add('hidden');
+      if (Net.mode === 'client' && window.MATAMNA_NET_LEAVE_GAME) {
+        try { if (Net.__waitTimer) clearTimeout(Net.__waitTimer); } catch (e) {}
+        window.MATAMNA_NET_LEAVE_GAME();
+        return;
+      }
       /* نرجّع الشاشة اللي كانت مفتوحة — عشان مايفضلش شاشة فاضية */
       try {
         if (window.MATAMNA_NET_ONCLOSE) { window.MATAMNA_NET_ONCLOSE(prevScreen, prevHud); prevScreen = null; prevHud = false; }
@@ -956,13 +961,20 @@
 
   /* أول ما الاتصال يقوم: اقفل الشاشة وابدأ اللعب */
   Net.onConnect = function (r) {
-    if (window.MATAMNA_NET_STATUS) window.MATAMNA_NET_STATUS('متصلين');
-    if (window.MATAMNA_NET_HIDE) window.MATAMNA_NET_HIDE();
-    /* الضيف يدخل اللعب على طول — المضيف بيكمّل لعبه عادي */
-    if (r === 'client' && window.MATAMNA_NET_ENTER_GAME) {
-      window.MATAMNA_NET_ENTER_GAME(Net.hostName || 'صاحبك');
+    /* الضيف: مفيش دخلوة على شاشة اللعب قبل ما المضيف يفتح المطبخ ويبعت أول لقطة.
+       قبل كده كان بيدخل على مطعم ميت ما بيتحركش فيه حاجة، ومفيش أي مهلة ولا رجوع. */
+    if (r === 'client') {
+      if (window.MATAMNA_NET_STATUS) window.MATAMNA_NET_STATUS('وصلنا لصاحبك — بنستنى يفتح المطبخ…');
+      if (Net.__waitTimer) { try { clearTimeout(Net.__waitTimer); } catch (e) {} }
+      Net.__waitTimer = setTimeout(function () {
+        if (window.MATAMNA_NET_ENTERED) return;
+        if (window.MATAMNA_NET_STATUS) window.MATAMNA_NET_STATUS('صاحبك لسه مش فاتح المطبخ. استنى شوية أو دوس «رجوع» وادخل تاني');
+        if (window.MATAMNA_NET_TOAST) window.MATAMNA_NET_TOAST('صاحبك لسه مش فاتح المطبخ — استنى أو ارجع');
+      }, 12000);
       return;
     }
+    if (window.MATAMNA_NET_STATUS) window.MATAMNA_NET_STATUS('متصلين');
+    if (window.MATAMNA_NET_HIDE) window.MATAMNA_NET_HIDE();
     if (r === 'host') return;
   };
   Net.onCode = function (c) { if (window.MATAMNA_NET_CODE) window.MATAMNA_NET_CODE(c); };
