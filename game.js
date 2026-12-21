@@ -1968,8 +1968,10 @@
   function updateBubble(c) {
     updateNameTag(c);
     if (!c.el) return;
-    if (c.state === 'walk_in' || c.state === 'walk_out') { c.el.style.display = 'none'; return; }
-    projV.set(c.x, c.mesh.position.y + 2.0, c.z);
+    if (c.state === 'walk_in' || c.state === 'walk_out' || c.state === 'eat') { c.el.style.display = 'none'; return; }
+    /* الزبون البعيد كلامه بيتشال بدل ما يلزق في حرف الشاشة */
+    if (Math.abs(c.x - player.x) > 8.5 || Math.abs(c.z - player.z) > 8.5) { c.el.style.display = 'none'; return; }
+    projV.set(c.x, c.mesh.position.y + 1.92, c.z);
     projV.project(camera);
     if (projV.z > 1 || projV.z < -1) { c.el.style.display = 'none'; return; }
     c.el.style.display = 'block';
@@ -3368,6 +3370,10 @@
   function loopBody(now) {
     /* الفريم الجاي بيتحجز الأول — كده أي استثناء ميقفلش اللعبة خلاص */
     requestAnimationFrame(loop);
+    try { frameWork(now); }
+    catch (e) { if (!window.__LOOPERR) window.__LOOPERR = 'frame: ' + ((e && e.message) || e); }
+  }
+  function frameWork(now) {
     var rawDt = (now - clock) / 1000;
     var dt = rawDt;
     clock = now;
@@ -3476,7 +3482,6 @@
         if (p && p !== goalTxt) { elPrompt.textContent = p; elPrompt.classList.remove('hidden'); }
         else elPrompt.classList.add('hidden');
         updateGoal();
-        paintOrderCard();
         var cw = $('cookWrap');
         if (cw) {
           if (cooks.length) {
