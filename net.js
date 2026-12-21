@@ -52,6 +52,7 @@
     var s = Net.snapshot();
     if (!s) return;
     s.players = { host: Net.players.local, guest: remotes.p2 || null };
+    s.youId = 'p2';   /* الضيف ميرسمش نفسه على شاشة نفسه */
     try { conn.send({ k: 'world', s: s }); } catch (e) {}
   }
 
