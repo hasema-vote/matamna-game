@@ -18,3 +18,8 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - emulator -list-avds: `narrow30 `
 - **emulator lists narrow30** — same effective environment, safe to boot
 - emulator started (pid 3252), log /tmp/emu.log
+- boot_completed after ~45s: 1
+- **emulator booted** (API 30, headless)
+- install the published 3.9 (what players have): 0 · Success
+- screenshot: `relcand-shots/1-start-screen.png`
+- screen size (landscape): 2340x1080
