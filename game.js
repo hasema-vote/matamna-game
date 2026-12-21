@@ -877,26 +877,6 @@
     camera.rotation.z = player.moving ? Math.sin(player.bob * 0.5) * 0.008 : 0;
 
     hands.position.y = player.moving ? Math.sin(player.bob * 2) * 0.014 : 0;
-    if (!window.__dbgT || performance.now() - window.__dbgT > 150) {
-      window.__dbgT = performance.now();
-      var dEl = document.getElementById('dbg');
-      if (dEl) {
-        var db = window.__DBG || {};
-        var rc = null; for (var dk in remoteChefs) { rc = remoteChefs[dk]; break; }
-        dEl.textContent = 'st ' + (db.stick ? db.stick[0].toFixed(2) + ' ' + db.stick[1].toFixed(2) : '-') +
-          '\ncam ' + player.yaw.toFixed(2) +
-          '\ntrav ' + (db.trav === undefined ? '-' : db.trav.toFixed(2)) +
-          '\nbody ' + (rc ? rc.rotation.y.toFixed(2) : '-') +
-          '\nhead ' + (rc && rc.userData && rc.userData.headY ? rc.userData.headY.rotation.y.toFixed(2) : '-') +
-          '\nhy ' + (db.hySent === undefined ? '-' : db.hySent.toFixed(2)) + ' / ' + (rc && rc.userData && rc.userData.hy !== undefined ? (+rc.userData.hy).toFixed(2) : '-') +
-          '\nout ' + (db.lookOut || '-') + '\nin ' + (db.lookIn || '-') +
-          '\nrem ' + Object.keys(remoteChefs).length +
-          '\nself ' + (function () { var n = 0; scene.traverse(function (o) { if (o.userData && o.userData.plate && o.userData.plate.userData && o.userData.plate.userData.name === (save.name || '')) n++; }); return n; })() +
-          '\nms ' + (dt * 1000).toFixed(1) + '  calls ' + renderer.info.render.calls +
-          '\nmd ' + game.mode + '  pos ' + player.x.toFixed(1) + ',' + player.z.toFixed(1) +
-          (window.__LOOPERR ? ('\nerr ' + String(window.__LOOPERR).slice(0, 80)) : '');
-      }
-    }
     hands.position.x = player.moving ? Math.cos(player.bob) * 0.008 : 0;
     heldItem.position.y = -0.30 + hands.position.y;
   }
@@ -2010,6 +1990,32 @@
     }
     c.fill.style.width = (pct * 100) + '%';
     if (pct < 0.3) c.el.classList.add('late'); else c.el.classList.remove('late');
+  }
+
+  /* كارت الطلب: ثابت على الشاشة، مش بيلف مع الكاميرا */
+  function paintOrderCard() {
+    var el = $('orderCard');
+    if (!el) return;
+    if (game.mode !== 'play') { el.classList.add('hidden'); return; }
+    var best = null, bestD = 1e9;
+    for (var i = 0; i < customers.length; i++) {
+      var c = customers[i];
+      if (c.state !== 'wait_order' && c.state !== 'wait_food') continue;
+      var dd = (c.x - player.x) * (c.x - player.x) + (c.z - player.z) * (c.z - player.z);
+      if (dd < bestD) { bestD = dd; best = c; }
+    }
+    if (!best) { el.classList.add('hidden'); return; }
+    el.classList.remove('hidden');
+    var who = best.tagEl ? (best.tagEl.textContent || '') : '';
+    var txt = best.state === 'wait_order'
+      ? ((who || 'الزبون') + ' عايز يطلب')
+      : ((who ? who + ': ' : '') + 'مستني ' + best.dish.name + ' — اطبخه الأول');
+    var sp = $('orderWho');
+    if (sp && sp.textContent !== txt) sp.textContent = txt;
+    var pct = Math.max(0, Math.min(1, best.patience / best.maxPatience));
+    var f = $('orderFill');
+    if (f) f.style.width = (pct * 100) + '%';
+    if (pct < 0.3) el.classList.add('late'); else el.classList.remove('late');
   }
 
   /* ---------- واجهة اللعب ---------- */
@@ -3470,6 +3476,7 @@
         if (p && p !== goalTxt) { elPrompt.textContent = p; elPrompt.classList.remove('hidden'); }
         else elPrompt.classList.add('hidden');
         updateGoal();
+        paintOrderCard();
         var cw = $('cookWrap');
         if (cw) {
           if (cooks.length) {
@@ -3883,7 +3890,7 @@
         m.rotation.y += diff * Math.min(1, dt * 12);
       }
       if (ud.headY && ud.hy !== undefined) {
-        var hd = ((ud.hy - m.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        var hd = ((ud.hy + Math.PI - m.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
         if (hd > 1.15) hd = 1.15; else if (hd < -1.15) hd = -1.15;
         ud.headY.rotation.y = hd;
       }
@@ -4100,6 +4107,7 @@
     for (var pk in (s.players || {})) {
       var pv = s.players[pk];
       if (!pv || pv.x === undefined) continue;
+      if (s.youId && pk === s.youId) continue;
       if (Math.abs(pv.x - player.x) < 0.6 && Math.abs(pv.z - player.z) < 0.6 && (pv.name || '') === (save.name || '')) continue;
       plSelf[pk] = pv;
     }
