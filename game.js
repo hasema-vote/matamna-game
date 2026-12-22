@@ -1555,8 +1555,9 @@
 
   function nearestTarget() {
     var best = null, bestD = 1e9;
-    function consider(t, x, z, r) {
-      var d = dist2(x, z);
+    function consider(t, x, z, r, bias) {
+      var d = dist2(x, z) - (bias || 0);
+      if (d < 0) d = 0;
       if (d < r && d < bestD) { best = t; bestD = d; }
     }
     consider({ type: 'stove', slot: stoveSlot() }, 0, -4.6, 1.9);
@@ -1570,7 +1571,8 @@
     for (var i = 0; i < customers.length; i++) {
       var c = customers[i];
       if (c.state !== 'wait_order' && c.state !== 'wait_food') continue;
-      consider({ type: 'customer', c: c }, c.x, c.z, 2.4);
+      /* الزبون ليه أولوية بسيطة على الأجهزة: لو واقف جنبه ودوست استخدم، بياخد طلبه */
+      consider({ type: 'customer', c: c }, c.x, c.z, 2.4, 0.7);
     }
     for (var ffi = 0; ffi < floorFires.length; ffi++) {
       consider({ type: 'floorfire', f: floorFires[ffi] }, floorFires[ffi].x, floorFires[ffi].z, 1.7);
@@ -1791,6 +1793,10 @@
       c.patience = patienceFor(game.day); c.maxPatience = c.patience;
       beep(560, 0.08);
       refreshTickets();
+      try { floatEmoji(c.x, 2.15, c.z, '📝'); } catch (e9) {}
+      try { sayText(c.x, c.mesh.position.y + 2.95, c.z, 'تمام، مستني ' + c.dish.name); } catch (e8) {}
+      toast('خدت طلب ' + (c.tagEl ? (c.tagEl.textContent || 'الزبون') : 'الزبون') + ' — اعمل ' + c.dish.name, 2.6);
+      updateBubble(c);
       return;
     }
     if (c.state === 'wait_food') {
@@ -1985,10 +1991,13 @@
     var who = c.tagEl ? (c.tagEl.textContent || '') : '';
     if (c.state === 'wait_order') {
       c.tx.textContent = who ? (who + ' عايز يطلب') : 'عايز يطلب';
+      c.el.classList.remove('waiting');
     } else if (c.state === 'eat') {
       c.tx.textContent = 'لذيذ! 😋';
+      c.el.classList.remove('waiting');
     } else {
-      c.tx.textContent = (who ? who + ': ' : '') + 'مستني ' + c.dish.name;
+      c.tx.textContent = 'مستني ' + c.dish.name + ' 🍳';
+      c.el.classList.add('waiting');
     }
     c.fill.style.width = (pct * 100) + '%';
     if (pct < 0.3) c.el.classList.add('late'); else c.el.classList.remove('late');
@@ -3588,6 +3597,7 @@
           }),
           floorFires: floorFires, stains: stains, radioLock: radioLock,
           stock: rest.stock, store: rest.store, mode: game.mode,
+          radioLib: (window.MATAMNA_RADIO && window.MATAMNA_RADIO.list) ? window.MATAMNA_RADIO.list() : [],
           music: (window.MATAMNA_RADIO && window.MATAMNA_RADIO.now) ? window.MATAMNA_RADIO.now() : null
         };
       },
@@ -3723,6 +3733,34 @@
   }
 
   window.MATAMNA_NET_TOAST = function (m) { try { toast(String(m || ''), 3); } catch (e) {} };
+
+  window.MATAMNA_RADIO_PLAY_SHARED = function (id, name, size, type) {
+    radioDownload({ id: id, name: name || 'أغنية', size: size || 0, type: type || 'audio/mpeg', t: 0, playing: true });
+  };
+  window.MATAMNA_RADIO_ON_ADD = function (tracks) {
+    var N = window.MATAMNA_NET;
+    if (!N || !N.radioBase || !N.role || N.role() !== 'client') return;
+    (tracks || []).forEach(function (t) {
+      if (!t || !t.blob) return;
+      var base = N.radioBase(), size = t.blob.size, CH = 200000, off = 0;
+      var key = String(t.id) + '|' + (t.name || 'أغنية');
+      function step() {
+        var fr = new FileReader();
+        fr.onload = function () {
+          var b64 = String(fr.result || '').split(',')[1] || '';
+          fetch(base + '/radio/put', {
+            method: 'POST', headers: { 'content-type': 'application/json' }, cache: 'no-store',
+            body: JSON.stringify({ id: key, name: t.name || 'أغنية', size: size, type: t.type || 'audio/mpeg', offset: off, data: b64 })
+          }).then(function (r) { return r.json(); })
+            .then(function (d) { off += CH; if (off < size) { step(); return; } radioLine('الأغنية بقت في مكتبة صاحبك: ' + (t.name || 'أغنية')); })
+            .catch(function () { radioLine('مقدرتش أبعت الأغنية لصاحبك'); });
+        };
+        fr.readAsDataURL(t.blob.slice(off, Math.min(size, off + CH)));
+      }
+      radioLine('بنبعت الأغنية لصاحبك…');
+      step();
+    });
+  };
 
   window.MATAMNA_NET_TICK = function () {
     if (!window.MATAMNA_NET) return;
@@ -3941,7 +3979,7 @@
 
 
   /* ---------- الراديو: الضيف بيستقبل الأغنية نفسها ---------- */
-  var lastRadio = { id: '', playing: false }, radioBusy = '', radioUrl = '';
+  var lastRadio = { id: '', playing: false }, radioDl = '', radioUrl = '';
   function radioLine(txt) {
     var el = document.getElementById('netMusic');
     if (!el) {
@@ -3956,8 +3994,8 @@
   }
   var RADIO_CAP = 20 * 1024 * 1024;
   function radioDownload(m) {
-    if (radioBusy === m.id) return;
-    radioBusy = m.id;
+    if (radioDl === m.id) return;
+    radioDl = m.id;
     if (!window.MATAMNA_NET || !window.MATAMNA_NET.radioBase) { radioLine('مش عارف أوصل للراديو'); return; }
     var base = window.MATAMNA_NET.radioBase();
     var chunks = [], got = 0, total = m.size || 0;
@@ -3968,7 +4006,7 @@
           if (!d || !d.ok) {
             if (d && d.err === 'warming') { setTimeout(function () { step(from); }, 400); return; }
             radioLine('الأغنية مش جاية من صاحبك');
-            radioBusy = '';
+            radioDl = '';
             return;
           }
           total = d.total || total;
@@ -3983,9 +4021,9 @@
           radioUrl = URL.createObjectURL(blob);
           if (window.MATAMNA_RADIO && window.MATAMNA_RADIO.remotePlay) window.MATAMNA_RADIO.remotePlay(radioUrl, m.name, m.t, m.playing);
           radioLine('من صاحبك: ' + (m.name || 'أغنية'));
-          radioBusy = '';
+          radioDl = '';
         })
-        .catch(function () { radioLine('الاتصال اتقطع وانت بتنزّل الأغنية'); radioBusy = ''; });
+        .catch(function () { radioLine('الاتصال اتقطع وانت بتنزّل الأغنية'); radioDl = ''; });
     }
     radioLine('بنزّل الأغنية من صاحبك… 0%');
     step(0);
@@ -4016,6 +4054,10 @@
   function applyNetWorld(s) {
     if (s && s.radioLock !== undefined) radioLock = s.radioLock;
     if (!s) return;
+    if (s.radioLib) {
+      window.__radioLib = s.radioLib;
+      try { if (window.RADIO && window.RADIO.repaint) window.RADIO.repaint(); } catch (er) {}
+    }
     /* الضيف ميدخلش اللعب غير لما المضيف يبقى فاتح المطبخ فعلاً — مش قبل كده على شاشة ميتة */
     if (!window.MATAMNA_NET_ENTERED && game.mode === 'menu' && s.mode === 'play' && window.MATAMNA_NET_ENTER_GAME) {
       try { if (window.MATAMNA_NET && window.MATAMNA_NET.__waitTimer) clearTimeout(window.MATAMNA_NET.__waitTimer); } catch (e0) {}
