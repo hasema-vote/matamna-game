@@ -1555,8 +1555,9 @@
 
   function nearestTarget() {
     var best = null, bestD = 1e9;
-    function consider(t, x, z, r) {
-      var d = dist2(x, z);
+    function consider(t, x, z, r, bias) {
+      var d = dist2(x, z) - (bias || 0);
+      if (d < 0) d = 0;
       if (d < r && d < bestD) { best = t; bestD = d; }
     }
     consider({ type: 'stove', slot: stoveSlot() }, 0, -4.6, 1.9);
@@ -1570,7 +1571,8 @@
     for (var i = 0; i < customers.length; i++) {
       var c = customers[i];
       if (c.state !== 'wait_order' && c.state !== 'wait_food') continue;
-      consider({ type: 'customer', c: c }, c.x, c.z, 2.4);
+      /* الزبون ليه أولوية بسيطة على الأجهزة: لو واقف جنبه ودوست استخدم، بياخد طلبه */
+      consider({ type: 'customer', c: c }, c.x, c.z, 2.4, 0.7);
     }
     for (var ffi = 0; ffi < floorFires.length; ffi++) {
       consider({ type: 'floorfire', f: floorFires[ffi] }, floorFires[ffi].x, floorFires[ffi].z, 1.7);
@@ -1791,6 +1793,10 @@
       c.patience = patienceFor(game.day); c.maxPatience = c.patience;
       beep(560, 0.08);
       refreshTickets();
+      try { floatEmoji(c.x, 2.15, c.z, '📝'); } catch (e9) {}
+      try { sayText(c.x, c.mesh.position.y + 2.95, c.z, 'تمام، مستني ' + c.dish.name); } catch (e8) {}
+      toast('خدت طلب ' + (c.tagEl ? (c.tagEl.textContent || 'الزبون') : 'الزبون') + ' — اعمل ' + c.dish.name, 2.6);
+      updateBubble(c);
       return;
     }
     if (c.state === 'wait_food') {
@@ -1985,10 +1991,13 @@
     var who = c.tagEl ? (c.tagEl.textContent || '') : '';
     if (c.state === 'wait_order') {
       c.tx.textContent = who ? (who + ' عايز يطلب') : 'عايز يطلب';
+      c.el.classList.remove('waiting');
     } else if (c.state === 'eat') {
       c.tx.textContent = 'لذيذ! 😋';
+      c.el.classList.remove('waiting');
     } else {
-      c.tx.textContent = (who ? who + ': ' : '') + 'مستني ' + c.dish.name;
+      c.tx.textContent = 'مستني ' + c.dish.name + ' 🍳';
+      c.el.classList.add('waiting');
     }
     c.fill.style.width = (pct * 100) + '%';
     if (pct < 0.3) c.el.classList.add('late'); else c.el.classList.remove('late');
