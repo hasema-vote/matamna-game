@@ -28,3 +28,6 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - screenshot: `relcand-shots/4-name-typed.png`
 - screenshot: `relcand-shots/5-name-ready.png`
 - screenshot: `relcand-shots/6-after-start-new.png`
+- screenshot: `relcand-shots/7-gameplay.png`
+- storage listing: total 52 drwx------ 2 u0_a167 u0_a167 4096 2026-12-22 07:57 . drwx------ 3 u0_a167 u0_a167 4096 2026-12-22 07:57 .. -rw------- 1 u0_a167 u0_a167 1627 2026-12-22 07:59 000003.log -rw------- 1 u0_a167 u0_a167   16 2026-12-22 07:57 CURRENT -rw------- 1 u0_a167 u0_a167    0 2026-12-22 07:57 LOCK -rw----
+- right after the UI save: `TESTSAVE1` count `0` · slot-key count `3`
