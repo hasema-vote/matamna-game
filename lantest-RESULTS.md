@@ -1,6 +1,6 @@
 # LAN test on the shipped netsrv.js
 
-netsrv.js sha256: +85286da7d15b5bba6d36ae98dc90f8b311a97ee3cc7149f9b6b7d754cedc2a98
+netsrv.js sha256: +b1e86635e12cec72e74d42d89a82b3f50c454b16a23d9e5ce21e70f586ac4ade
 
 ## host: guest registers, then is dropped after 6s of silence
 ```
