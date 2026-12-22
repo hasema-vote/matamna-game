@@ -23,3 +23,8 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - install the published 3.9 (what players have): 0 · Success
 - screenshot: `relcand-shots/1-start-screen.png`
 - screen size (landscape): 2340x1080
+- screenshot: `relcand-shots/2-slot-screen.png`
+- screenshot: `relcand-shots/3-name-field-focused.png`
+- screenshot: `relcand-shots/4-name-typed.png`
+- screenshot: `relcand-shots/5-name-ready.png`
+- screenshot: `relcand-shots/6-after-start-new.png`
