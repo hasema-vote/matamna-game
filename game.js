@@ -4016,7 +4016,7 @@
     var base = window.MATAMNA_NET.radioBase();
     var chunks = [], got = 0, total = m.size || 0;
     function step(from) {
-      fetch(base + '/radio?from=' + from + '&len=262144', { cache: 'no-store' })
+      fetch(base + '/radio?id=' + encodeURIComponent(m.id || '') + '&from=' + from + '&len=262144', { cache: 'no-store' })
         .then(function (r) { return r.json(); })
         .then(function (d) {
           if (!d || !d.ok) {

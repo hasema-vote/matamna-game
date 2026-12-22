@@ -136,6 +136,24 @@
         pl.appendChild(row);
       });
     }
+    if (pl && window.__sharedRadio) {
+      var have2 = {};
+      files.forEach(function (f) { have2[String(f.id) + '|' + (f.name || '')] = 1; });
+      (window.__radioLib || []).forEach(function (t) { if (t && t.id) have2[t.id] = 1; });
+      (window.__sharedRadio || []).forEach(function (t) {
+        if (!t || !t.id || have2[t.id]) return;
+        var row2 = document.createElement('div');
+        row2.className = 'rRow';
+        var b2 = document.createElement('button');
+        b2.type = 'button'; b2.className = 'rPlay';
+        b2.textContent = '▶ ' + (t.name || 'أغنية') + (t.fromGuest ? ' · من صاحبك' : ' · في الغرفة');
+        b2.addEventListener('click', function () {
+          if (window.MATAMNA_RADIO_PLAY_SHARED) window.MATAMNA_RADIO_PLAY_SHARED(t.id, t.name, t.size, t.type);
+        });
+        row2.appendChild(b2);
+        pl.appendChild(row2);
+      });
+    }
     var vv = $('radioVolVal');
     if (vv) vv.textContent = Math.round(vol * 100) + '%';
     var vs = $('radioVol');
