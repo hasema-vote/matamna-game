@@ -17,6 +17,7 @@
 
   var server = null, urls = [], port = 0, running = false;
   var guests = {};   // ip -> { x, z, yaw, name, seen }
+  var radioLib = {}; // مكتبة الراديو المشتركة: id -> { name, size, type, b64 }
   var known = {};    // ip -> true (الضيوف اللي دخلوا ومخرجوش)
   var guestIds = {}; // ip -> معرّف ثابت للضيف (g1, g2, g3 …) — لحد ٤ لاعبين في الغرفة
   var guestSeq = 0;
@@ -167,6 +168,24 @@
         for (var bi = 0; bi < part.length; bi += 8192) s += String.fromCharCode.apply(null, part.subarray(bi, Math.min(part.length, bi + 8192)));
         return jsonResp(req, { ok: true, from: from, total: total, type: tr.type, id: tr.id, data: btoa(s) });
       }
+    if (path === '/radio/put' && method === 'POST') {
+      var rb = {};
+      try { rb = JSON.parse(req.bodyText || '{}'); } catch (e) {}
+      if (!rb.id) return jsonResp(req, { ok: false, err: 'noid' });
+      var ent = radioLib[rb.id] || (radioLib[rb.id] = { name: rb.name || 'أغنية', size: rb.size || 0, type: rb.type || 'audio/mpeg', parts: {}, got: 0 });
+      if (rb.data) {
+        ent.parts[rb.offset || 0] = rb.data;
+        ent.got += rb.data.length;
+        var totalB64 = Math.ceil((ent.size || 0) / 3) * 4;
+        if (ent.got >= totalB64 - 8) {
+          var keys = Object.keys(ent.parts).map(Number).sort(function (a, b) { return a - b; });
+          var all = '';
+          for (var ki = 0; ki < keys.length; ki++) all += ent.parts[keys[ki]];
+          ent.b64 = all; ent.parts = null; ent.got = all.length;
+        }
+      }
+      return jsonResp(req, { ok: true, got: ent.got, size: ent.size });
+    }
     if (path === '/ping') {
       var pn = (Net.players && Net.players.local && Net.players.local.name) || '';
       pn = String(pn).trim();
@@ -202,6 +221,15 @@
   function snapshotFor(req) {
     var s = Net.snapshot();
     if (!s) return null;
+    var lib = (s.radioLib || []).slice();
+    Object.keys(radioLib).forEach(function (id) {
+      var e = radioLib[id];
+      if (!e || !e.b64) return;
+      var found = false;
+      for (var i = 0; i < lib.length; i++) if (lib[i].id === id) found = true;
+      if (!found) lib.push({ id: id, name: e.name, size: e.size, type: e.type });
+    });
+    s.radioLib = lib;
     var meIp = req.remoteAddress || '';
     s.players = { host: Net.players.local };
     var gp = guestPlayers(Date.now());

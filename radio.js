@@ -120,6 +120,22 @@
         pl.appendChild(row);
       });
     }
+    if (pl && window.__radioLib) {
+      var have = {};
+      files.forEach(function (f) { have[String(f.id) + '|' + (f.name || '')] = 1; });
+      (window.__radioLib || []).forEach(function (t) {
+        if (!t || !t.id || have[t.id]) return;
+        var row = document.createElement('div');
+        row.className = 'rRow';
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'rPlay'; b.textContent = '▶ ' + (t.name || 'أغنية') + ' · من صاحبك';
+        b.addEventListener('click', function () {
+          if (window.MATAMNA_RADIO_PLAY_SHARED) window.MATAMNA_RADIO_PLAY_SHARED(t.id, t.name, t.size, t.type);
+        });
+        row.appendChild(b);
+        pl.appendChild(row);
+      });
+    }
     var vv = $('radioVolVal');
     if (vv) vv.textContent = Math.round(vol * 100) + '%';
     var vs = $('radioVol');
@@ -226,6 +242,7 @@
       inp.addEventListener('change', function () {
         addFiles(inp.files, function (n) {
           inp.value = '';
+          try { if (n && window.MATAMNA_RADIO_ON_ADD) window.MATAMNA_RADIO_ON_ADD(files.slice(-n)); } catch (eA) {}
           var now = $('radioNow');
           if (!n && now) {
             now.textContent = (lastErr === 'empty')
@@ -319,6 +336,8 @@
   window.MATAMNA_RADIO = {
     now: function () { var t = curTrack(); return t ? { id: t.id, name: t.name, playing: t.playing, t: t.t, size: t.size } : null; },
     cur: curTrack, blob: curBlob,
-    remotePlay: remotePlay, remoteSetPlaying: remoteSetPlaying, remoteSync: remoteSync, remoteStop: remoteStop
+    remotePlay: remotePlay, remoteSetPlaying: remoteSetPlaying, remoteSync: remoteSync, remoteStop: remoteStop,
+    list: function () { return files.map(function (f) { return { id: String(f.id) + '|' + (f.name || ''), name: f.name || 'أغنية', size: f.blob ? f.blob.size : 0, type: f.type || 'audio/mpeg' }; }); },
+    repaint: function () { try { paint(); } catch (e) {} }
   };
 })();

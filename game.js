@@ -3597,6 +3597,7 @@
           }),
           floorFires: floorFires, stains: stains, radioLock: radioLock,
           stock: rest.stock, store: rest.store, mode: game.mode,
+          radioLib: (window.MATAMNA_RADIO && window.MATAMNA_RADIO.list) ? window.MATAMNA_RADIO.list() : [],
           music: (window.MATAMNA_RADIO && window.MATAMNA_RADIO.now) ? window.MATAMNA_RADIO.now() : null
         };
       },
@@ -3732,6 +3733,34 @@
   }
 
   window.MATAMNA_NET_TOAST = function (m) { try { toast(String(m || ''), 3); } catch (e) {} };
+
+  window.MATAMNA_RADIO_PLAY_SHARED = function (id, name, size, type) {
+    radioDownload({ id: id, name: name || 'أغنية', size: size || 0, type: type || 'audio/mpeg', t: 0, playing: true });
+  };
+  window.MATAMNA_RADIO_ON_ADD = function (tracks) {
+    var N = window.MATAMNA_NET;
+    if (!N || !N.radioBase || !N.role || N.role() !== 'client') return;
+    (tracks || []).forEach(function (t) {
+      if (!t || !t.blob) return;
+      var base = N.radioBase(), size = t.blob.size, CH = 200000, off = 0;
+      var key = String(t.id) + '|' + (t.name || 'أغنية');
+      function step() {
+        var fr = new FileReader();
+        fr.onload = function () {
+          var b64 = String(fr.result || '').split(',')[1] || '';
+          fetch(base + '/radio/put', {
+            method: 'POST', headers: { 'content-type': 'application/json' }, cache: 'no-store',
+            body: JSON.stringify({ id: key, name: t.name || 'أغنية', size: size, type: t.type || 'audio/mpeg', offset: off, data: b64 })
+          }).then(function (r) { return r.json(); })
+            .then(function (d) { off += CH; if (off < size) { step(); return; } radioLine('الأغنية بقت في مكتبة صاحبك: ' + (t.name || 'أغنية')); })
+            .catch(function () { radioLine('مقدرتش أبعت الأغنية لصاحبك'); });
+        };
+        fr.readAsDataURL(t.blob.slice(off, Math.min(size, off + CH)));
+      }
+      radioLine('بنبعت الأغنية لصاحبك…');
+      step();
+    });
+  };
 
   window.MATAMNA_NET_TICK = function () {
     if (!window.MATAMNA_NET) return;
@@ -3950,7 +3979,7 @@
 
 
   /* ---------- الراديو: الضيف بيستقبل الأغنية نفسها ---------- */
-  var lastRadio = { id: '', playing: false }, radioBusy = '', radioUrl = '';
+  var lastRadio = { id: '', playing: false }, radioDl = '', radioUrl = '';
   function radioLine(txt) {
     var el = document.getElementById('netMusic');
     if (!el) {
@@ -3965,8 +3994,8 @@
   }
   var RADIO_CAP = 20 * 1024 * 1024;
   function radioDownload(m) {
-    if (radioBusy === m.id) return;
-    radioBusy = m.id;
+    if (radioDl === m.id) return;
+    radioDl = m.id;
     if (!window.MATAMNA_NET || !window.MATAMNA_NET.radioBase) { radioLine('مش عارف أوصل للراديو'); return; }
     var base = window.MATAMNA_NET.radioBase();
     var chunks = [], got = 0, total = m.size || 0;
@@ -3977,7 +4006,7 @@
           if (!d || !d.ok) {
             if (d && d.err === 'warming') { setTimeout(function () { step(from); }, 400); return; }
             radioLine('الأغنية مش جاية من صاحبك');
-            radioBusy = '';
+            radioDl = '';
             return;
           }
           total = d.total || total;
@@ -3992,9 +4021,9 @@
           radioUrl = URL.createObjectURL(blob);
           if (window.MATAMNA_RADIO && window.MATAMNA_RADIO.remotePlay) window.MATAMNA_RADIO.remotePlay(radioUrl, m.name, m.t, m.playing);
           radioLine('من صاحبك: ' + (m.name || 'أغنية'));
-          radioBusy = '';
+          radioDl = '';
         })
-        .catch(function () { radioLine('الاتصال اتقطع وانت بتنزّل الأغنية'); radioBusy = ''; });
+        .catch(function () { radioLine('الاتصال اتقطع وانت بتنزّل الأغنية'); radioDl = ''; });
     }
     radioLine('بنزّل الأغنية من صاحبك… 0%');
     step(0);
@@ -4025,6 +4054,10 @@
   function applyNetWorld(s) {
     if (s && s.radioLock !== undefined) radioLock = s.radioLock;
     if (!s) return;
+    if (s.radioLib) {
+      window.__radioLib = s.radioLib;
+      try { if (window.RADIO && window.RADIO.repaint) window.RADIO.repaint(); } catch (er) {}
+    }
     /* الضيف ميدخلش اللعب غير لما المضيف يبقى فاتح المطبخ فعلاً — مش قبل كده على شاشة ميتة */
     if (!window.MATAMNA_NET_ENTERED && game.mode === 'menu' && s.mode === 'play' && window.MATAMNA_NET_ENTER_GAME) {
       try { if (window.MATAMNA_NET && window.MATAMNA_NET.__waitTimer) clearTimeout(window.MATAMNA_NET.__waitTimer); } catch (e0) {}
