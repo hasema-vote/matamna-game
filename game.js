@@ -3597,7 +3597,8 @@
           }),
           floorFires: floorFires, stains: stains, radioLock: radioLock,
           stock: rest.stock, store: rest.store, mode: game.mode,
-          radioLib: (window.MATAMNA_RADIO && window.MATAMNA_RADIO.list) ? window.MATAMNA_RADIO.list() : [],
+          /* بس الأغاني اللي اللاعب شاركها في الغرفة — مش مكتبة الموبايل كلها */
+          radioLib: window.__sharedRadio || [],
           music: (window.MATAMNA_RADIO && window.MATAMNA_RADIO.now) ? window.MATAMNA_RADIO.now() : null
         };
       },
@@ -3739,7 +3740,22 @@
   };
   window.MATAMNA_RADIO_ON_ADD = function (tracks) {
     var N = window.MATAMNA_NET;
-    if (!N || !N.radioBase || !N.role || N.role() !== 'client') return;
+    if (!N || !N.role) return;
+    if (N.role() !== 'client') {
+      window.__sharedRadio = window.__sharedRadio || [];
+      window.__sharedBlobs = window.__sharedBlobs || {};
+      (tracks || []).forEach(function (t) {
+        if (!t || !t.blob) return;
+        var k = String(t.id) + '|' + (t.name || 'أغنية');
+        window.__sharedBlobs[k] = t.blob;
+        var dup = false;
+        for (var i = 0; i < window.__sharedRadio.length; i++) if (window.__sharedRadio[i].id === k) dup = true;
+        if (!dup) window.__sharedRadio.push({ id: k, name: t.name || 'أغنية', size: t.blob.size, type: t.type || 'audio/mpeg' });
+      });
+      if (window.MATAMNA_NET_TOAST && (tracks || []).length) window.MATAMNA_NET_TOAST('الأغنية بقت في راديو الغرفة — هتتبعت لصاحبك');
+      return;
+    }
+    if (!N.radioBase) return;
     (tracks || []).forEach(function (t) {
       if (!t || !t.blob) return;
       var base = N.radioBase(), size = t.blob.size, CH = 200000, off = 0;
