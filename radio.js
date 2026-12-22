@@ -243,6 +243,7 @@
         addFiles(inp.files, function (n) {
           inp.value = '';
           try { if (n && window.MATAMNA_RADIO_ON_ADD) window.MATAMNA_RADIO_ON_ADD(files.slice(-n)); } catch (eA) {}
+          try { if (n && window.MATAMNA_NET && window.MATAMNA_NET.role && window.MATAMNA_NET.role() !== 'local') setNowText('الأغنية دي هتتبعت لصاحبك عشان تسمعوها سوا'); } catch (eB) {}
           var now = $('radioNow');
           if (!n && now) {
             now.textContent = (lastErr === 'empty')

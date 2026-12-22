@@ -147,6 +147,25 @@
 
       /* ---------- الراديو: بنبعت الأغنية نفسها للضيف على أجزاء ---------- */
       if (req.path && req.path.indexOf('/radio') === 0) {
+        var qid = '';
+        try { var qi = String(req.path).indexOf('id='); if (qi >= 0) { qid = String(req.path).slice(qi + 3).split('&')[0]; qid = decodeURIComponent(qid); } } catch (eq) {}
+        if (qid && window.__sharedBlobs && window.__sharedBlobs[qid]) {
+          var bb = window.__sharedBlobs[qid];
+          var from2 = 0, len2 = 262144;
+          try {
+            var qs2 = String(req.path).split('?')[1] || '';
+            var mf = /(?:^|&)from=(\d+)/.exec(qs2); if (mf) from2 = parseInt(mf[1], 10);
+            var ml = /(?:^|&)len=(\d+)/.exec(qs2); if (ml) len2 = parseInt(ml[1], 10);
+          } catch (e2) {}
+          var end2 = Math.min(bb.size, from2 + len2);
+          var fr2 = new FileReader();
+          fr2.onload = function () {
+            var d2 = String(fr2.result || '').split(',')[1] || '';
+            try { jsonResp(req, { ok: true, from: from2, total: bb.size, type: bb.type || 'audio/mpeg', id: qid, data: d2 }); } catch (e3) {}
+          };
+          fr2.readAsDataURL(bb.slice(from2, end2));
+          return;
+        }
         var rq = String(req.path).split('?')[1] || '';
         var mFrom = /(?:^|&)from=(\d+)/.exec(rq), mLen = /(?:^|&)len=(\d+)/.exec(rq);
         var from = mFrom ? parseInt(mFrom[1], 10) : 0;
