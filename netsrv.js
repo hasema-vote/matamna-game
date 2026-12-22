@@ -146,7 +146,8 @@
     }
 
       /* ---------- الراديو: بنبعت الأغنية نفسها للضيف على أجزاء ---------- */
-      if (req.path && req.path.indexOf('/radio') === 0) {
+      /* /radio/put مش طلب تشغيل — ده رفع أغنية، وله فرعه لوحده تحت */
+      if (req.path && req.path.indexOf('/radio') === 0 && path !== '/radio/put') {
         var qid = '';
         try { var qi = String(req.path).indexOf('id='); if (qi >= 0) { qid = String(req.path).slice(qi + 3).split('&')[0]; qid = decodeURIComponent(qid); } } catch (eq) {}
         if (qid && window.__sharedBlobs && window.__sharedBlobs[qid]) {
@@ -165,6 +166,24 @@
           };
           fr2.readAsDataURL(bb.slice(from2, end2));
           return;
+        }
+        if (qid) {
+          /* الأغنية اللي ضافها الضيف: بتتخدم من المكتبة المشتركة بالمعرّف نفسه */
+          var le = radioLib[qid];
+          if (le && le.bin) {
+            var f4 = 0, l4 = 262144;
+            try {
+              var q4 = String(req.path).split('?')[1] || '';
+              var mf4 = /(?:^|&)from=(\d+)/.exec(q4); if (mf4) f4 = parseInt(mf4[1], 10);
+              var ml4 = /(?:^|&)len=(\d+)/.exec(q4); if (ml4) l4 = parseInt(ml4[1], 10);
+            } catch (e4) {}
+            var e4b = Math.min(le.bin.length, f4 + l4), s4 = '';
+            for (var bj4 = f4; bj4 < e4b; bj4 += 8192) s4 += le.bin.slice(bj4, Math.min(e4b, bj4 + 8192));
+            return jsonResp(req, { ok: true, from: f4, total: le.bin.length, type: le.type || 'audio/mpeg', id: qid, data: btoa(s4) });
+          }
+          /* مش في المكتبة؟ لو هي نفس أغنية المضيف الشغالة نكمل زي الأول، غير كده نقول مش موجودة */
+          var curT4 = (window.MATAMNA_RADIO && window.MATAMNA_RADIO.cur) ? window.MATAMNA_RADIO.cur() : null;
+          if (!curT4 || String(curT4.id) !== String(qid)) return jsonResp(req, { ok: false, err: 'notfound', id: qid });
         }
         var rq = String(req.path).split('?')[1] || '';
         var mFrom = /(?:^|&)from=(\d+)/.exec(rq), mLen = /(?:^|&)len=(\d+)/.exec(rq);
@@ -193,14 +212,27 @@
       if (!rb.id) return jsonResp(req, { ok: false, err: 'noid' });
       var ent = radioLib[rb.id] || (radioLib[rb.id] = { name: rb.name || 'أغنية', size: rb.size || 0, type: rb.type || 'audio/mpeg', parts: {}, got: 0 });
       if (rb.data) {
-        ent.parts[rb.offset || 0] = rb.data;
-        ent.got += rb.data.length;
-        var totalB64 = Math.ceil((ent.size || 0) / 3) * 4;
-        if (ent.got >= totalB64 - 8) {
+        /* كل جزء بيتفك لوحده: لو لزقنا نصوص base64 على بعض، علامة = في النص بتقطع الفك */
+        var binChunk = '';
+        try { binChunk = atob(rb.data); } catch (eDc) { binChunk = ''; }
+        ent.parts[rb.offset || 0] = binChunk;
+        ent.got += binChunk.length;
+        if (!ent.size || ent.got >= ent.size) {
           var keys = Object.keys(ent.parts).map(Number).sort(function (a, b) { return a - b; });
           var all = '';
           for (var ki = 0; ki < keys.length; ki++) all += ent.parts[keys[ki]];
-          ent.b64 = all; ent.parts = null; ent.got = all.length;
+          ent.bin = all; ent.parts = null; ent.got = all.length;
+          /* المضيف يشوف أغنية الضيف في راديوه هو كمان */
+          try {
+            window.__sharedRadio = window.__sharedRadio || [];
+            var dupH = false;
+            for (var ih = 0; ih < window.__sharedRadio.length; ih++) if (window.__sharedRadio[ih].id === rb.id) dupH = true;
+            if (!dupH) {
+              window.__sharedRadio.push({ id: rb.id, name: ent.name || 'أغنية', size: ent.size || all.length, type: ent.type || 'audio/mpeg', fromGuest: true });
+              try { if (window.RADIO && window.RADIO.repaint) window.RADIO.repaint(); } catch (eRp) {}
+              try { if (window.MATAMNA_NET_TOAST) window.MATAMNA_NET_TOAST('صاحبك ضاف أغنية للراديو المشترك: ' + (ent.name || 'أغنية')); } catch (eT2) {}
+            }
+          } catch (eM) {}
         }
       }
       return jsonResp(req, { ok: true, got: ent.got, size: ent.size });
@@ -243,7 +275,7 @@
     var lib = (s.radioLib || []).slice();
     Object.keys(radioLib).forEach(function (id) {
       var e = radioLib[id];
-      if (!e || !e.b64) return;
+      if (!e || (!e.b64 && !e.bin)) return;
       var found = false;
       for (var i = 0; i < lib.length; i++) if (lib[i].id === id) found = true;
       if (!found) lib.push({ id: id, name: e.name, size: e.size, type: e.type });
