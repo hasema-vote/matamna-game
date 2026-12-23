@@ -39,3 +39,10 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - badge on the candidate's start screen: ``
 - screenshot: `relcand-shots/10-start-after-candidate.png`
 - the bridge returned an empty badge string (Arabic is dropped on that path); the start-screen screenshot 10-start-after-candidate is the check
+- screenshot: `relcand-shots/10-slot-after-candidate.png`
+- after the candidate install: slot-key count `3`
+- **save survived the candidate install**
+- installed:     versionCode=137 minSdk=23 targetSdk=35
+- installed:     versionName=3.10.3
+
+## summary
