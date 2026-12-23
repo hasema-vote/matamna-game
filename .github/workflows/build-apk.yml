@@ -150,13 +150,16 @@ jobs:
           if-no-files-found: error
 
       - name: Sign APK with fixed key
+        env:
+          OLD_KEYSTORE_B64: ${{ secrets.OLD_KEYSTORE_B64 }}
+          OLD_KEY_PASS: ${{ secrets.OLD_KEY_PASS }}
         run: |
-          base64 -d release.keystore.b64 > release.keystore
+          printf '%s' "$OLD_KEYSTORE_B64" | base64 -d > release.keystore
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           echo "build-tools: $BT"
           "$BT/zipalign" -f 4 android/app/build/outputs/apk/debug/app-debug.apk aligned.apk
           "$BT/apksigner" sign --ks release.keystore --ks-key-alias matamna \
-            --ks-pass pass:Matamna2026! --key-pass pass:Matamna2026! \
+            --ks-pass pass:"$OLD_KEY_PASS" --key-pass pass:"$OLD_KEY_PASS" \
             --out matamna.apk aligned.apk
           "$BT/apksigner" verify --print-certs matamna.apk | head -5
 
