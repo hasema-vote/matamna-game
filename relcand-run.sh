@@ -17,6 +17,7 @@ OUT=relcand-out; SHOTS=relcand-shots; RES=relcand-RESULTS.md
 mkdir -p "$OUT" "$SHOTS"; : > "$RES"
 say() { echo "$*" | tee -a "$RES"; }
 start_live_commit() {
+  return 0   # the background writer raced the publish step; evidence goes up once, at the end
   [ -n "${GITHUB_ACTIONS:-}" ] || return 0
   ( while true; do
       sleep 45
