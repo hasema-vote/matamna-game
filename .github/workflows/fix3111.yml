@@ -1,0 +1,49 @@
+name: fix3111
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Patch game.js (three small fixes, asserted)
+        run: |
+          set -euo pipefail
+          python3 - <<'PYEOF'
+          p = 'game.js'
+          s = open(p, encoding='utf-8').read()
+          orig = s
+          # 1) stove prompt: holding a cooked dish is not "chop it first"
+          old1 = "      if (hand && hand.stage === 'chopped') return 'دوس استخدم تحط ' + hand.dish.name + ' في الطاسة';\n      if (hand) return 'لازم تقطعه على اللوح الأول';"
+          new1 = "      if (hand && hand.stage === 'chopped') return 'دوس استخدم تحط ' + hand.dish.name + ' في الطاسة';\n      if (hand && hand.stage === 'cooked') return 'الأكل جاهز في إيدك — روح للزبون وقدمه';\n      if (hand) return 'لازم تقطعه على اللوح الأول';"
+          assert s.count(old1) == 1, 'stove prompt block not found exactly once'
+          s = s.replace(old1, new1, 1)
+          # 2) tell the player when the food they were making is thrown away because the customer left
+          old2 = "    if (hand && hand.ticket && hand.ticket.c === c) { hand = null; refreshCarry(); }\n    if (board && board.ticket && board.ticket.c === c) { board = null; showBoardItem(null); }\n    for (var q = cooks.length - 1; q >= 0; q--) if (cooks[q].ticket && cooks[q].ticket.c === c) cooks.splice(q, 1);"
+          new2 = "    var lostFood = false;\n    if (hand && hand.ticket && hand.ticket.c === c) { hand = null; refreshCarry(); lostFood = true; }\n    if (board && board.ticket && board.ticket.c === c) { board = null; showBoardItem(null); lostFood = true; }\n    for (var q = cooks.length - 1; q >= 0; q--) if (cooks[q].ticket && cooks[q].ticket.c === c) { cooks.splice(q, 1); lostFood = true; }\n    if (angry && lostFood) toast('الزبون مشي — الأكل اللي كنت بتعمله راح', 2.8);"
+          assert s.count(old2) == 1, 'removeCustomer block not found exactly once'
+          s = s.replace(old2, new2, 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          print('patched bytes', len(orig), '->', len(s))
+          PYEOF
+      - name: Verify the patch landed and the file still parses
+        run: |
+          set -euo pipefail
+          grep -n "الأكل جاهز في إيدك" game.js
+          grep -n "الأكل اللي كنت بتعمله راح" game.js
+          grep -c "lostFood" game.js
+          node --check game.js && echo "game.js parses"
+          grep -n "var BUILD = " game.js | head -2
+      - name: Commit to main
+        run: |
+          set -euo pipefail
+          git config user.name "fix-bot"
+          git config user.email "fix-bot@users.noreply.github.com"
+          git add game.js
+          git commit -m "3.11.1: explain lost food when a customer walks out + correct stove hint for a cooked dish"
+          git push origin HEAD:main
