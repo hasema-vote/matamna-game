@@ -1,0 +1,74 @@
+name: commit apk 138
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/applyapk138.yml
+permissions:
+  contents: write
+  actions: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: download the signed candidate from relcand run 50
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh run download 52739189333 -n matamna-release-candidate-50 -D /tmp/art -R "$GITHUB_REPOSITORY"
+          find /tmp/art -type f | head
+      - name: verify the apk before it goes public
+        run: |
+          set -euo pipefail
+          APK=$(find /tmp/art -name "matamna-*.apk" | head -1)
+          echo "apk: $APK"
+          stat -c "size bytes: %s" "$APK"
+          sha256sum "$APK"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/aapt" dump badging "$APK" | grep -m1 "^package:"
+          BADGE=$(unzip -p "$APK" assets/public/game.js | grep -o "var BUILD = '[^']*'" | head -1)
+          echo "badge inside the apk: $BADGE"
+          [ "$BADGE" = "var BUILD = '3.11.1'" ] || { echo "::error::the apk badge is not 3.11.1"; exit 1; }
+          unzip -p "$APK" assets/public/game.js | grep -q "الأكل اللي كنت بتعمله راح" || { echo "::error::lost-food toast missing from the apk"; exit 1; }
+          unzip -p "$APK" assets/public/game.js | grep -q "الأكل جاهز في إيدك" || { echo "::error::stove hint fix missing from the apk"; exit 1; }
+          VC=$("$BT/aapt" dump badging "$APK" | grep -m1 "^package:" | grep -o "versionCode='[0-9]*'" | tr -dc '0-9')
+          echo "versionCode $VC"
+          [ "$VC" = "138" ] || { echo "::error::versionCode is not 138"; exit 1; }
+          echo "APK=$APK" >> "$GITHUB_ENV"
+          echo "SHA=$(sha256sum "$APK" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: commit the apk, list it on the site, move the page badge to 3.11.1
+        run: |
+          set -euo pipefail
+          cp "$APK" matamna-138.apk
+          python3 - <<'PYEOF'
+          import re
+          p = '.github/workflows/pages.yml'
+          s = open(p, encoding='utf-8').read()
+          if 'matamna-138.apk' not in s:
+              s = s.replace('matamna-137.apk;', 'matamna-137.apk matamna-138.apk;', 1)
+              open(p, 'w', encoding='utf-8').write(s)
+              print('pages.yml lists 138')
+          g = 'game.js'
+          t = open(g, encoding='utf-8').read()
+          t2 = re.sub(r"var BUILD = '[^']*';", "var BUILD = '3.11.1';", t, count=1)
+          if t2 != t:
+              open(g, 'w', encoding='utf-8').write(t2)
+              print('page badge moved to 3.11.1')
+          PYEOF
+          git config user.name rot-test
+          git config user.email rot-test@users.noreply.github.com
+          git add -f matamna-138.apk .github/workflows/pages.yml game.js
+          git commit -m "matamna-138.apk 3.11.1 (lost-food toast, stove hint) sha $SHA"
+          for i in 1 2 3 4 5; do git push origin HEAD:main && break; echo push-failed-$i; git -c user.name=rot-test -c user.email=rot-test@users.noreply.github.com pull --rebase --autostash -q || true; sleep 6; done
+      - name: deploy the site
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sleep 5
+          gh workflow run pages.yml -R "$GITHUB_REPOSITORY" --ref main && echo "pages dispatched"
