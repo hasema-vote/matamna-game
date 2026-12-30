@@ -30,7 +30,7 @@ stop_live_commit() { [ -n "${LIVE_COMMIT_PID:-}" ] && kill "$LIVE_COMMIT_PID" 2>
 trap stop_live_commit EXIT
 start_live_commit
 fail() { say "- **FAIL**: $*"; FAILED=1; }
-ev() { node rottest-cdp.js --serial "$1" --wait-s 25 --expr "$2" 2>/dev/null; }
+ev() { node rottest-cdp.js --serial "$1" --wait-s 25 --expr "$2" 2>&1 | tail -1; }
 shot() { "$ADB" -s "$1" exec-out screencap -p > "$SHOTS/$2.png" 2>/dev/null; say "- screenshot: \`$SHOTS/$2.png\`"; }
 
 say "# release candidate check (published 3.9 -> dual-signed candidate)"
@@ -200,9 +200,12 @@ say "- after the candidate install: slot-key count \`${SLOT_AFTER:-?}\`"
 # --- play the game for real: three days, every screen, then save and multiplayer ---
 say ""
 say "## playing three days"
-tapf 849 360; sleep 8          # slot screen -> the save that is already there
-tapf 640 360; sleep 6          # the saved slot -> back into the kitchen
+say "- bridge probe: \`$(ev emulator-5554 "1+1")\`"
+tapf 849 360; sleep 8          # start screen -> the slot screen
+shot emulator-5554 19-slots
+tapf 1542 430; sleep 10        # slot 2 «كمل» -> back into the kitchen
 shot emulator-5554 20-kitchen
+say "- after entering: \`$(ev emulator-5554 "(function(){var M=window.MATAMNA; return M? 'game-ready':'no-game';})()")\`"
 
 st() { ev emulator-5554 "(function(){var g=window.MATAMNA&&window.MATAMNA.state; if(!g) return 'no-state'; var c=(window.MATAMNA.customers||[]).map(function(x){return x.state;}); return JSON.stringify({day:g.day,time:Math.round(g.time),money:g.money,served:g.served,missed:g.missed,mode:g.mode,cust:c});})()"; }
 takeorder() { ev emulator-5554 "(function(){var M=window.MATAMNA; if(!M) return 'no-game'; var c=null; for(var i=0;i<M.customers.length;i++){ if(M.customers[i].state==='wait_order'){c=M.customers[i];break;} } if(!c) return 'no-customer-waiting'; M.player.x=c.x+0.9; M.player.z=c.z; M.action(); return c.state;})()"; }
