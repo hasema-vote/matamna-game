@@ -1,0 +1,48 @@
+name: badge 3111
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/badge3111.yml
+permissions:
+  contents: write
+  actions: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: set the page badge to 3.11.1 through the api
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PYEOF' 2>&1 | tee /tmp/out.txt
+          import base64, json, os, re, subprocess
+          repo = os.environ['GITHUB_REPOSITORY']
+          def api(args, inp=None):
+              cmd = ['gh','api'] + args + (['--input','-'] if inp else [])
+              r = subprocess.run(cmd, input=inp, capture_output=True, text=True)
+              return r.returncode, (r.stdout or ''), (r.stderr or '')
+          rc, out, err = api(['repos/%s/contents/game.js' % repo])
+          if rc != 0:
+              raise SystemExit('read game.js failed: ' + err[:400])
+          g = json.loads(out)
+          s = base64.b64decode(g['content']).decode('utf-8')
+          s2 = re.sub(r"var BUILD = '[^']*';", "var BUILD = '3.11.1';", s, count=1)
+          if s2 == s:
+              print('badge already 3.11.1')
+              raise SystemExit(0)
+          payload = json.dumps({'message': 'page badge 3.11.1', 'content': base64.b64encode(s2.encode('utf-8')).decode(), 'sha': g['sha']})
+          rc, out, err = api(['-X','PUT','repos/%s/contents/game.js' % repo], inp=payload)
+          if rc != 0:
+              print('PUT game.js failed: ' + err.strip()[:400])
+              raise SystemExit(1)
+          print('game.js badge is now 3.11.1')
+          PYEOF
+          { echo "### badge"; sed -n '1,10p' /tmp/out.txt | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: deploy the site
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sleep 5
+          gh workflow run pages.yml -R "$GITHUB_REPOSITORY" --ref main && echo "pages dispatched" >> "$GITHUB_STEP_SUMMARY"
