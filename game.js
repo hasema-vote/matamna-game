@@ -98,7 +98,7 @@
   }
   function resetSlot() { try { localStorage.removeItem(slotKey(activeSlot)); } catch (e) {} location.reload(); }
 
-  var BUILD = '3.10.3';
+  var BUILD = '3.11.0';
   var firstRun = false;
   (function boot() {
     for (var i = 0; i < SLOT_COUNT; i++) {
@@ -1174,9 +1174,11 @@
     if (i >= 0) customers.splice(i, 1);
     // شيل تذكرته لو لسه موجودة
     for (var k = tickets.length - 1; k >= 0; k--) if (tickets[k].c === c) tickets.splice(k, 1);
-    if (hand && hand.ticket && hand.ticket.c === c) { hand = null; refreshCarry(); }
-    if (board && board.ticket && board.ticket.c === c) { board = null; showBoardItem(null); }
-    for (var q = cooks.length - 1; q >= 0; q--) if (cooks[q].ticket && cooks[q].ticket.c === c) cooks.splice(q, 1);
+    var lostFood = false;
+    if (hand && hand.ticket && hand.ticket.c === c) { hand = null; refreshCarry(); lostFood = true; }
+    if (board && board.ticket && board.ticket.c === c) { board = null; showBoardItem(null); lostFood = true; }
+    for (var q = cooks.length - 1; q >= 0; q--) if (cooks[q].ticket && cooks[q].ticket.c === c) { cooks.splice(q, 1); lostFood = true; }
+    if (angry && lostFood) toast('الزبون مشي — الأكل اللي كنت بتعمله راح', 2.8);
     if (angry) { game.missed++; if (window.AUDIO) window.AUDIO.sfx('angry'); else beep(150, 0.25, 'square'); floatEmoji(c.x, 2.05, c.z, '😡'); }
   }
 
@@ -1637,6 +1639,7 @@
         return 'بيستوي… ' + Math.round(pp * 100) + '%';
       }
       if (hand && hand.stage === 'chopped') return 'دوس استخدم تحط ' + hand.dish.name + ' في الطاسة';
+      if (hand && hand.stage === 'cooked') return 'الأكل جاهز في إيدك — روح للزبون وقدمه';
       if (hand) return 'لازم تقطعه على اللوح الأول';
       return 'هات مكونة متقطعة الأول';
     }
