@@ -195,6 +195,121 @@ say "- after the candidate install: slot-key count \`${SLOT_AFTER:-?}\`"
 [ "${SLOT_AFTER:-0}" != "0" ] && say "- **save survived the candidate install**" || fail "save not found after the candidate install"
 "$ADB" -s emulator-5554 shell dumpsys package "$APP_ID" 2>/dev/null | grep -E "versionCode|versionName" | head -3 | sed 's/^/- installed: /' | tee -a "$RES"
 
+
+# --- play the game for real: three days, every screen, then save and multiplayer ---
+say ""
+say "## playing three days"
+tapf 849 360; sleep 8          # slot screen -> the save that is already there
+tapf 640 360; sleep 6          # the saved slot -> back into the kitchen
+shot emulator-5554 20-kitchen
+
+st() { ev emulator-5554 "(function(){var g=window.MATAMNA&&window.MATAMNA.state; if(!g) return 'no-state'; var c=(window.MATAMNA.customers||[]).map(function(x){return x.state;}); return JSON.stringify({day:g.day,time:Math.round(g.time),money:g.money,served:g.served,missed:g.missed,mode:g.mode,cust:c});})()"; }
+takeorder() { ev emulator-5554 "(function(){var M=window.MATAMNA; if(!M) return 'no-game'; var c=null; for(var i=0;i<M.customers.length;i++){ if(M.customers[i].state==='wait_order'){c=M.customers[i];break;} } if(!c) return 'no-customer-waiting'; M.player.x=c.x+0.9; M.player.z=c.z; M.action(); return c.state;})()"; }
+serveit() { ev emulator-5554 "(function(){var M=window.MATAMNA; if(!M) return 'no-game'; var c=null; for(var i=0;i<M.customers.length;i++){ if(M.customers[i].state==='wait_food'){c=M.customers[i];break;} } if(!c) return 'no-customer-waiting-food'; M.carryTest(0,'plated'); M.player.x=c.x+0.9; M.player.z=c.z; M.action(); return c.state;})()"; }
+
+S0=$(st); say "- start of play: \`$S0\`"
+DAY_START=$(echo "$S0" | sed -n 's/.*"day":\([0-9]*\).*/\1/p')
+MONEY_START=$(echo "$S0" | sed -n 's/.*"money":\([0-9-]*\).*/\1/p')
+
+for d in 1 2 3; do
+  say ""
+  say "### day run $d"
+  ORDERS=0; SERVED=0
+  for k in $(seq 1 40); do
+    S=$(st)
+    MODE=$(echo "$S" | sed -n 's/.*"mode":"\([a-z]*\)".*/\1/p')
+    if [ "$MODE" != "play" ]; then say "- the day ended (mode=\`$MODE\`) after $k steps"; break; fi
+    if echo "$S" | grep -q '"wait_order"'; then
+      R=$(takeorder); ORDERS=$((ORDERS+1))
+      say "- took an order -> customer is now \`$R\`"
+      sleep 1
+      if echo "$R" | grep -q 'wait_food'; then
+        R2=$(serveit); SERVED=$((SERVED+1))
+        say "- served it -> customer is now \`$R2\`"
+      fi
+      sleep 1
+    else
+      sleep 2
+    fi
+  done
+  S1=$(st)
+  say "- end of day run $d: \`$S1\` (orders $ORDERS, served $SERVED)"
+  shot emulator-5554 "21-day-$d"
+  # next day: the results screen has «ابدأ يوم جديد»
+  ev emulator-5554 "(function(){var b=document.getElementById('nextDayBtn'); if(b){b.click(); return 'clicked nextDayBtn';} var b2=document.getElementById('startDayBtn'); if(b2){b2.click(); return 'clicked startDayBtn';} return 'no next-day button';})()" >/dev/null 2>&1
+  sleep 6
+done
+
+SN=$(st); say "- after three day runs: \`$SN\`"
+DAY_END=$(echo "$SN" | sed -n 's/.*"day":\([0-9]*\).*/\1/p')
+MONEY_END=$(echo "$SN" | sed -n 's/.*"money":\([0-9-]*\).*/\1/p')
+SERVED_ALL=$(echo "$SN" | sed -n 's/.*"served":\([0-9]*\).*/\1/p')
+say "- days went ${DAY_START:-?} -> ${DAY_END:-?}, money ${MONEY_START:-?} -> ${MONEY_END:-?}, served total ${SERVED_ALL:-?}"
+if [ "${DAY_END:-0}" -gt "${DAY_START:-0}" ] 2>/dev/null; then say "- **the day counter moved forward**"; else fail "the day never advanced while playing"; fi
+if [ "${SERVED_ALL:-0}" -gt 0 ] 2>/dev/null; then say "- **orders were served and counted**"; else fail "no order was served in three days of play"; fi
+
+say ""
+say "## the shop screens"
+for scr in "openComp" "openInv"; do
+  R=$(ev emulator-5554 "(function(){var M=window.MATAMNA; try{ M.$scr(); return 'opened $scr'; }catch(e){ return 'ERR '+e.message; }})()")
+  say "- $scr: \`$R\`"
+  shot emulator-5554 "22-$scr"
+  ev emulator-5554 "(function(){var M=window.MATAMNA; try{ if(M.closeComp) M.closeComp(); var o=document.querySelectorAll('.screen:not(.hidden)'); for(var i=0;i<o.length;i++){ if(o[i].id!=='hud') o[i].classList.add('hidden'); } return 'closed'; }catch(e){ return 'ERR'; }})()" >/dev/null 2>&1
+  sleep 1
+done
+INGS=$(ev emulator-5554 "(function(){var M=window.MATAMNA; try{ return M.ingIds().slice(0,4).join(','); }catch(e){ return 'ERR'; }})()")
+say "- ingredients the shop offers: \`$INGS\`"
+
+say ""
+say "## the radio"
+RR=$(ev emulator-5554 "(function(){var M=window.MATAMNA; try{ M.action(); }catch(e){} var el=document.getElementById('radioNow'); var list=document.getElementById('radioList'); return JSON.stringify({now:(el&&el.textContent||'').slice(0,40), rows:(list?list.children.length:-1)}); })()")
+say "- radio panel: \`$RR\`"
+shot emulator-5554 23-radio
+
+say ""
+say "## the save survives a cold restart"
+BEFORE=$(st)
+"$ADB" -s emulator-5554 shell am force-stop "$APP_ID" >/dev/null 2>&1
+sleep 3
+"$ADB" -s emulator-5554 shell am start -n "$APP_ID/$APP_ID.MainActivity" >/dev/null 2>&1
+sleep 25
+tapf 849 360; sleep 8
+tapf 640 360; sleep 8
+AFTER=$(st)
+say "- before the restart: \`$BEFORE\`"
+say "- after the restart:  \`$AFTER\`"
+BD=$(echo "$BEFORE" | sed -n 's/.*"day":\([0-9]*\).*/\1/p'); AD=$(echo "$AFTER" | sed -n 's/.*"day":\([0-9]*\).*/\1/p')
+BM=$(echo "$BEFORE" | sed -n 's/.*"money":\([0-9-]*\).*/\1/p'); AM=$(echo "$AFTER" | sed -n 's/.*"money":\([0-9-]*\).*/\1/p')
+if [ "${BD:-x}" = "${AD:-y}" ] && [ "${BM:-x}" = "${AM:-y}" ]; then say "- **the progress came back after the restart (day $AD, money $AM)**"; else fail "progress changed across the restart: day ${BD:-?}->${AD:-?}, money ${BM:-?}->${AM:-?}"; fi
+
+say ""
+say "## a friend joins the room"
+HOST=$(ev emulator-5554 "(function(){var N=window.MATAMNA_NET; if(!N||!N.startServer) return 'no-server-api'; N.startServer(function(err,urls){ window.__SRV=[err||'', (urls||[]).join(' ')]; }); return 'asked';})()")
+say "- host server: \`$HOST\`"
+sleep 8
+URLS=$(ev emulator-5554 "(function(){ return (window.__SRV||['',''])[1] || ''; })()")
+say "- host urls: \`$URLS\`"
+HOSTURL=$(echo "$URLS" | tr ' ' '\n' | grep -m1 '^http' | sed 's#/[^/]*$##')
+say "- host base: \`${HOSTURL:-none}\`"
+if [ -n "${HOSTURL:-}" ]; then
+  LOOP=$(echo "$HOSTURL" | sed 's#//[^:/]*#//127.0.0.1#')
+  say "- guest opens: \`$LOOP\`"
+  "$ADB" -s emulator-5554 shell am start -a android.intent.action.VIEW -d "$LOOP" >/dev/null 2>&1
+  sleep 25
+  shot emulator-5554 24-guest-page
+  GS=$(ev emulator-5554 "(function(){ try{ var w=document.querySelector('iframe'); return w? 'iframe' : (document.body.innerText||'').slice(0,80); }catch(e){ return 'ERR'; }})()")
+  say "- guest page content: \`$GS\`"
+  NOTICE=$(ev emulator-5554 "(function(){var g=window.MATAMNA; var el=document.getElementById('netNotice'); return el? (el.textContent||'').slice(0,60) : 'no-notice-element';})()")
+  say "- host notice element: \`$NOTICE\`"
+  "$ADB" -s emulator-5554 shell am force-stop com.android.chrome >/dev/null 2>&1
+  sleep 12
+  NOTICE2=$(ev emulator-5554 "(function(){var el=document.getElementById('netNotice'); return el? (el.textContent||'').slice(0,60) : 'no-notice-element';})()")
+  say "- host notice after the guest left: \`$NOTICE2\`"
+else
+  fail "the host never reported a server url"
+fi
+shot emulator-5554 25-after-friend
+
 "$ADB" -s emulator-5554 emu kill >/dev/null 2>&1
 say ""; say "## summary"
 [ "$FAILED" = "0" ] && say "all release-candidate checks passed" || say "some release-candidate checks failed"
