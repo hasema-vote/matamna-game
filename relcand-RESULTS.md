@@ -1,9 +1,16 @@
 # release candidate check (published 3.9 -> dual-signed candidate)
 
+<<<<<<< Updated upstream
 run: 47 · commit: 89bb2f7ac5a8d43c42fb7492d9087dba1aa3f93b
 code under test: net.js `47ab1747c7b46a0e` · netsrv.js `836ba2b6325da0ec` · game.js `f0e29f1d8800de71`
 tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager` sdkmanager=`/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager`
 - kvm: crw-rw-rw- 1 root kvm 10, 232 Dec 30 09:52 /dev/kvm
+=======
+run: 48 · commit: e44296025b88710a8e84a35d69876a403184d2ae
+code under test: net.js `47ab1747c7b46a0e` · netsrv.js `836ba2b6325da0ec` · game.js `f0e29f1d8800de71`
+tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager` sdkmanager=`/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager`
+- kvm: crw-rw-rw- 1 root kvm 10, 232 Dec 30 10:13 /dev/kvm
+>>>>>>> Stashed changes
 - apks: installed-base=ok release-candidate=ok
 
 - sdkmanager exit: 0 · log bytes: 31835
@@ -17,7 +24,11 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - files in AVD home: narrow30.avd narrow30.ini 
 - emulator -list-avds: `narrow30 `
 - **emulator lists narrow30** — same effective environment, safe to boot
+<<<<<<< Updated upstream
 - emulator started (pid 3244), log /tmp/emu.log
+=======
+- emulator started (pid 3229), log /tmp/emu.log
+>>>>>>> Stashed changes
 - boot_completed after ~45s: 1
 - **emulator booted** (API 30, headless)
 - install the published 3.9 (what players have): 0 · Success
@@ -29,12 +40,20 @@ tools: adb=`/usr/local/lib/android/sdk/platform-tools/adb` avdmanager=`/usr/loca
 - screenshot: `relcand-shots/5-name-ready.png`
 - screenshot: `relcand-shots/6-after-start-new.png`
 - screenshot: `relcand-shots/7-gameplay.png`
+<<<<<<< Updated upstream
 - storage listing: total 52 drwx------ 2 u0_a167 u0_a167 4096 2026-12-30 09:56 . drwx------ 3 u0_a167 u0_a167 4096 2026-12-30 09:56 .. -rw------- 1 u0_a167 u0_a167 1627 2026-12-30 09:59 000003.log -rw------- 1 u0_a167 u0_a167   16 2026-12-30 09:56 CURRENT -rw------- 1 u0_a167 u0_a167    0 2026-12-30 09:56 LOCK -rw----
+=======
+- storage listing: total 52 drwx------ 2 u0_a167 u0_a167 4096 2026-12-30 10:16 . drwx------ 3 u0_a167 u0_a167 4096 2026-12-30 10:16 .. -rw------- 1 u0_a167 u0_a167 1572 2026-12-30 10:18 000003.log -rw------- 1 u0_a167 u0_a167   16 2026-12-30 10:16 CURRENT -rw------- 1 u0_a167 u0_a167    0 2026-12-30 10:16 LOCK -rw----
+>>>>>>> Stashed changes
 - right after the UI save: `TESTSAVE1` count `0` · slot-key count `3`
 - screenshot: `relcand-shots/8-start-after-restart.png`
 - screenshot: `relcand-shots/9-slot-after-restart.png`
 - after cold restart on the old-key build: `TESTSAVE1` count `0` · slot-key count `3`
+<<<<<<< Updated upstream
 - install release candidate over 3.9: Install command complete in 223 ms
+=======
+- install release candidate over 3.9: Install command complete in 217 ms
+>>>>>>> Stashed changes
 - **release candidate accepted in place over 3.9**
 - badge on the candidate's start screen: `no webview devtools socket on emulator-5554 (adb ok)`
 - screenshot: `relcand-shots/10-start-after-candidate.png`
