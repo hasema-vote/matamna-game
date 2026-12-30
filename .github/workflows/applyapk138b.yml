@@ -1,0 +1,79 @@
+name: commit apk 138 via api
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/applyapk138b.yml
+permissions:
+  contents: write
+  actions: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: download the signed candidate from relcand run 50
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh run download 52739189333 -n matamna-release-candidate-50 -D /tmp/art -R "$GITHUB_REPOSITORY"
+          APK=$(find /tmp/art -name "matamna-*.apk" | head -1)
+          stat -c "size bytes: %s" "$APK"
+          sha256sum "$APK"
+          echo "APK=$APK" >> "$GITHUB_ENV"
+          echo "SHA=$(sha256sum "$APK" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          { echo "### apk"; echo "- size: $(stat -c%s "$APK")"; echo "- sha256: $(sha256sum "$APK" | cut -d' ' -f1)"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: commit the apk and the page badge through the api
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 - "$APK" "$SHA" <<'PYEOF' 2>&1 | tee /tmp/out.txt
+          import base64, json, os, re, subprocess, sys
+          apk, sha = sys.argv[1], sys.argv[2]
+          repo = os.environ['GITHUB_REPOSITORY']
+          def api(args, inp=None):
+              cmd = ['gh','api'] + args + (['--input','-'] if inp else [])
+              r = subprocess.run(cmd, input=inp, capture_output=True, text=True)
+              return r.returncode, (r.stdout or ''), (r.stderr or '')
+          def get_file(path):
+              rc, out, err = api(['repos/%s/contents/%s' % (repo, path)])
+              if rc != 0:
+                  return None
+              return json.loads(out)
+          def put_file(path, content_b64, message, sha_file=None):
+              payload = {'message': message, 'content': content_b64}
+              if sha_file: payload['sha'] = sha_file
+              rc, out, err = api(['-X','PUT','repos/%s/contents/%s' % (repo, path)], inp=json.dumps(payload))
+              if rc != 0:
+                  print('PUT %s failed: %s' % (path, err.strip()[:600]))
+                  return False
+              print('PUT %s ok' % path)
+              return True
+          ok = True
+          cur = get_file('matamna-138.apk')
+          if cur:
+              print('apk already on main')
+          else:
+              ok = put_file('matamna-138.apk', base64.b64encode(open(apk,'rb').read()).decode(), 'matamna-138.apk 3.11.1 sha ' + sha) and ok
+          g = get_file('game.js')
+          if g:
+              s = base64.b64decode(g['content']).decode('utf-8')
+              s2 = re.sub(r"var BUILD = '[^']*';", "var BUILD = '3.11.1';", s, count=1)
+              if s2 != s:
+                  ok = put_file('game.js', base64.b64encode(s2.encode('utf-8')).decode(), 'page badge 3.11.1') and ok
+              else:
+                  print('badge already 3.11.1')
+          else:
+              print('game.js not readable')
+              ok = False
+          print('RESULT', 'OK' if ok else 'FAILED')
+          PYEOF
+          { echo "### commit"; sed -n '1,20p' /tmp/out.txt | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
+          grep -q "^RESULT OK" /tmp/out.txt || { echo "::error::the api commit did not succeed"; exit 1; }
+      - name: deploy the site
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sleep 5
+          gh workflow run pages.yml -R "$GITHUB_REPOSITORY" --ref main && echo "pages dispatched" >> "$GITHUB_STEP_SUMMARY"
