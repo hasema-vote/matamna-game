@@ -27,7 +27,11 @@ function adb(...a) {
 }
 
 async function sockets() {
-  const out = adb('shell', 'cat /proc/net/unix');
+  let out = '';
+  for (const cmd of ['cat /proc/net/unix', 'su 0 cat /proc/net/unix']) {
+    try { out = adb('shell', cmd); } catch (e) { out = ''; }
+    if (/webview_devtools_remote_\d+/.test(out)) break;
+  }
   const all = out.match(/webview_devtools_remote_\d+/g) || [];
   const uniq = [...new Set(all)];
   const mine = wantPid ? uniq.filter(s => s.endsWith('_' + wantPid)) : [];
