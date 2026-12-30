@@ -200,6 +200,10 @@ say "- after the candidate install: slot-key count \`${SLOT_AFTER:-?}\`"
 # --- play the game for real: three days, every screen, then save and multiplayer ---
 say ""
 say "## playing three days"
+"$ADB" -s emulator-5554 root >/dev/null 2>&1
+sleep 4
+say "- unix socket list (first lines): \`$("$ADB" -s emulator-5554 shell cat /proc/net/unix 2>&1 | head -2 | tr '\n' ' ')\`"
+say "- webview sockets: \`$("$ADB" -s emulator-5554 shell cat /proc/net/unix 2>&1 | grep -o 'webview_devtools_remote_[0-9]*' | sort -u | tr '\n' ' ')\`"
 say "- bridge probe: \`$(ev emulator-5554 "1+1")\`"
 tapf 849 360; sleep 8          # start screen -> the slot screen
 shot emulator-5554 19-slots
